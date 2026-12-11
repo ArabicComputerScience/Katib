@@ -67,7 +67,8 @@ COPY --from=web /app/dist ./web
 COPY --from=web /app/node_modules/ws ./node_modules/ws
 COPY scripts/ws-bridge.mjs scripts/lsp-framing.mjs scripts/mock-lean-server.mjs ./scripts/
 COPY docker/entrypoint.sh /usr/local/bin/burhan-entrypoint
-RUN chmod +x /usr/local/bin/burhan-entrypoint
+# Strip Windows line endings in case the file was edited on Windows.
+RUN sed -i "s/\r$//" /usr/local/bin/burhan-entrypoint && chmod +x /usr/local/bin/burhan-entrypoint
 
 ENV BURHAN_HOST=0.0.0.0 \
     BURHAN_BRIDGE_PORT=8080 \
