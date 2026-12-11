@@ -15,6 +15,7 @@ if [ -z "$BURHAN_LSP_CMD" ] && ! command -v lake >/dev/null 2>&1; then
   echo "Set BURHAN_LSP_CMD to a language server, or rebuild without INSTALL_LEAN=0." >&2
   exit 1
 fi
+echo "Katib, the Burhan editor, is starting."
 echo "Open http://localhost:${BURHAN_PUBLIC_PORT:-8080} on this computer,"
 echo "or http://<this computer's IP address>:${BURHAN_PUBLIC_PORT:-8080} from a phone on the same Wi-Fi."
 exec node /opt/burhan/scripts/ws-bridge.mjs "$PROJECT"

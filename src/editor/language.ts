@@ -11,7 +11,7 @@ export const burhanLanguage = LRLanguage.define({
   parser: parser.configure({
     props: [
       styleTags({
-        "Keyword ArabicKeyword": t.keyword,
+        "Keyword ArabicKeyword HashCommand": t.keyword,
         "Tactic ArabicTactic": t.controlKeyword,
         "Identifier ArabicIdent": t.variableName,
         QuotedIdent: t.special(t.variableName),

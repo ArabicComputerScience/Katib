@@ -1,6 +1,11 @@
 // Right-to-left layout for code that mixes Arabic, Latin and math.
 //
-// The whole editor is `direction: rtl`, so every line starts on the right.
+// A file that contains Arabic opens right to left, so every line starts on
+// the right. A plain Lean file (no Arabic at all) opens left to right, like
+// any Lean editor. The direction is decided when the file opens, so typing
+// one Arabic comment does not flip the whole file; Ctrl-Alt-Shift-D (or the
+// button in the status bar) switches it by hand.
+//
 // Inside a line, the Unicode bidi algorithm alone would scramble Lean
 // expressions such as `n + 0 = n` or `ℕ → ℕ` (arrows and brackets get
 // reordered around Arabic words). So we split each line into runs:
@@ -128,19 +133,52 @@ const isolatePlugin = ViewPlugin.fromClass(class {
   provide: (plugin) => EditorView.bidiIsolatedRanges.of((view) => view.plugin(plugin)?.decorations ?? Decoration.none),
 });
 
+// ---- File direction -------------------------------------------------------
+
+export type TextDir = "rtl" | "ltr";
+const setFileDir = StateEffect.define<TextDir>();
+
+/** Direction a file opens in: right to left if it has any Arabic, or is empty. */
+export function initialDirection(text: string): TextDir {
+  return ARABIC.test(text) || text.trim() === "" ? "rtl" : "ltr";
+}
+
+const fileDir = StateField.define<TextDir>({
+  create: (state) => initialDirection(state.doc.toString()),
+  update(dir, tr) {
+    for (const e of tr.effects) if (e.is(setFileDir)) dir = e.value;
+    return dir;
+  },
+  provide: (f) => [
+    EditorView.editorAttributes.compute([f], (s) => ({ dir: s.field(f), class: "cm-dir-" + s.field(f) })),
+    EditorView.contentAttributes.compute([f], (s) => ({ dir: s.field(f) })),
+  ],
+});
+
+export function fileDirection(state: EditorState): TextDir {
+  return state.field(fileDir, false) ?? "rtl";
+}
+
+export function toggleFileDirection(view: EditorView): boolean {
+  view.dispatch({ effects: setFileDir.of(fileDirection(view.state) === "rtl" ? "ltr" : "rtl") });
+  return true;
+}
+
 // Per-line direction override: a teacher can flip one line (say, an English
-// comment) to left-to-right with Ctrl-Alt-D. Stored as a set of line starts.
+// comment in an Arabic file) with Ctrl-Alt-D. The line gets the opposite of
+// the file's direction. Stored as a set of line starts.
 const toggleLineDir = StateEffect.define<number>();
-const ltrLines = StateField.define<DecorationSet>({
+const flippedLines = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(set, tr) {
     set = set.map(tr.changes);
     for (const e of tr.effects) if (e.is(toggleLineDir)) {
       let found = false;
       set.between(e.value, e.value, () => { found = true; });
+      const dir = fileDirection(tr.state) === "rtl" ? "ltr" : "rtl";
       set = found
         ? set.update({ filter: (from) => from != e.value })
-        : set.update({ add: [Decoration.line({ attributes: { dir: "ltr", class: "cm-ltr-line" } }).range(e.value)] });
+        : set.update({ add: [Decoration.line({ attributes: { dir, class: `cm-${dir}-line` } }).range(e.value)] });
     }
     return set;
   },
@@ -154,13 +192,16 @@ export function toggleLineDirection(view: EditorView): boolean {
 }
 
 export const rtlCode = [
-  EditorView.contentAttributes.of({ dir: "rtl" }),
+  fileDir,
   EditorView.perLineTextDirection.of(true),
   // Lowest precedence makes each isolate the OUTER element (CodeMirror puts
   // higher-precedence marks inside). Otherwise syntax colours, a squiggle or
   // a search match split a run into many small isolates, which an RTL line
   // can lay out in reverse order.
   Prec.lowest(isolatePlugin),
-  ltrLines,
-  keymap.of([{ key: "Ctrl-Alt-d", run: toggleLineDirection }]),
+  flippedLines,
+  keymap.of([
+    { key: "Ctrl-Alt-d", run: toggleLineDirection },
+    { key: "Ctrl-Alt-Shift-d", run: toggleFileDirection },
+  ]),
 ];

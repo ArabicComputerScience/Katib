@@ -8,7 +8,7 @@
 @top File { element* }
 
 element {
-  Keyword | ArabicKeyword | Tactic | ArabicTactic |
+  Keyword | ArabicKeyword | Tactic | ArabicTactic | HashCommand |
   Identifier | ArabicIdent | QuotedIdent |
   Number | String | Char | Operator | MathSymbol | Punct |
   Paren | Brack | Brace | Angle | StrictBrace
@@ -60,9 +60,12 @@ StrictBrace { "⦃" element* "⦄" }
   }
   Punct { $[,،؛`] }
 
+  // #eval, #check, #print ... (Lean's commands that start with #)
+  HashCommand { "#" $[a-zA-Z_]+ }
+
   "(" ")" "[" "]" "{" "}" "⟨" "⟩" "⦃" "⦄"
 
-  @precedence { LineComment, Number, Operator }
+  @precedence { LineComment, Number, HashCommand, Operator }
   @precedence { Char, Identifier }
 }
 

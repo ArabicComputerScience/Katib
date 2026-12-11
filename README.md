@@ -1,8 +1,15 @@
-# برهان · Burhan editor (prototype, phase 1)
+# كاتب · Katib, the Burhan editor (prototype, phase 1)
 
-A desktop editor for Burhan and Lean 4 that is right-to-left from the
-ground up: CodeMirror 6 inside a Tauri 2 app, talking to Lean's own
-language server (`lake serve`).
+Katib (كاتب) is a desktop editor for Burhan and Lean 4 that is
+right-to-left from the ground up: CodeMirror 6 inside a Tauri 2 app,
+talking to Lean's own language server (`lake serve`). Its name comes from
+Al-Baqarah 2:282, «وَلْيَكْتُب بَّيْنَكُمْ كَاتِبٌ بِالْعَدْلِ». Burhan is the
+language; Katib is the editor. Folder, package and image names still say
+`burhan-editor`, so earlier build steps keep working.
+
+It also edits **plain Lean**: an ordinary English `.lean` file opens left
+to right, like in any Lean editor, with goals, errors and hover from Lean
+(see `examples/hello/Hello/PlainLean.lean`).
 
 This is the first phase of the plan "Burhan desktop editor: implementation
 plan". It is a working prototype, not a release.
@@ -20,7 +27,7 @@ cd burhan-editor            # the folder with this README
 docker compose up --build
 ```
 
-Then open **http://localhost:8080** in your browser.
+Then open **http://localhost:8080** in your browser to get Katib.
 
 * **The first build takes a while**: it downloads Lean (a large download)
   and builds the starter project. Later starts take seconds.
@@ -59,6 +66,8 @@ open another Lake project inside `burhan-projects`).
 
 ![The editor on a phone-sized screen](docs/screenshots/phone.png)
 
+![A plain Lean file, left to right, with its goal](docs/screenshots/plain-lean.png)
+
 ## What works
 
 | Feature | How |
@@ -74,22 +83,28 @@ open another Lake project inside `burhan-projects`).
 | Files | File list of the project's `.lean` files, Ctrl+S to save, "فتح مجلد…" to open another Lean project. |
 | Server restarts | If Lean exits, the editor restarts it and reopens the file. |
 | Hamza check | A warning when two names in the file differ only in hamza, like `«أمر»` and `«امر»`. The names stay exactly as written; nothing is merged (`src/editor/hamza.ts`, see below). |
-| Per-line direction | Ctrl+Alt+D flips the current line to left-to-right (for an English comment, say). |
+| Plain Lean files | A file with no Arabic in it opens left to right, with line numbers on the left, like any Lean editor; goals, errors, hover and `\` input work the same. A file with Arabic opens right to left. Typing an Arabic comment into a plain file does not flip it; Ctrl+Alt+Shift+D or the direction button in the status bar (من اليمين / من اليسار) switches the whole file. The goal rows follow the file's direction; the panel's labels stay Arabic. |
+| Per-line direction | Ctrl+Alt+D flips the current line to the opposite of the file's direction (an English comment in an Arabic file, say). |
 
 ## What was tested, and what was not
 
 Tested in a Linux sandbox:
 
 * **Rust core**: builds; unit tests for LSP framing (UTF-8, Arabic, math) and for refusing file paths outside the project (`cargo test`).
-* **Unit tests**: grammar tokens, bidi runs, abbreviations, goal parsing, Windows and Unix file URIs, and the hamza check (`npm test`, 13 tests).
-* **End to end in WebKitGTK**, the engine Tauri uses on Linux, with real key presses: 24 checks pass (`tests/run-webkit-checks.sh`): goals in the panel, the `sorry` warning and squiggle, `\forall \in \to \N` typed at the end of an Arabic line, the `\لكل` alias, the `\lam` completion list, hover, Ctrl+S, the hamza warning shown next to Lean's own warnings, the left-to-right runs, and a cursor walk across a mixed Arabic/Latin line where every Left press moves the caret left.
+* **Unit tests**: grammar tokens, bidi runs, abbreviations, goal parsing, Windows and Unix file URIs, the hamza check, and which direction a file opens in (`npm test`, 17 tests).
+* **End to end in WebKitGTK**, the engine Tauri uses on Linux, with real key presses: 40 checks pass (`tests/run-webkit-checks.sh`): goals in the panel, the `sorry` warning and squiggle, `\forall \in \to \N` typed at the end of an Arabic line, the `\لكل` alias, the `\lam` completion list, hover, Ctrl+S, the hamza warning shown next to Lean's own warnings, the left-to-right runs, the plain Lean file (opens left to right with line numbers on the left, goal, `sorry` warning, an error, hover, switching direction and back, and the Arabic file still right to left), and a cursor walk across a mixed Arabic/Latin line where every Left press moves the caret left.
 * **The Tauri desktop app itself** ran under a virtual display: the Rust bridge started the server, diagnostics, goals and hover came through, and a killed server was restarted automatically.
 * **The Docker version**, built without its Lean step: `docker compose up`
   served the editor, the starter project was copied into
-  `burhan-projects`, the 18 editor checks passed against the container,
+  `burhan-projects`, the 18 editor checks and the 16 plain Lean checks
+  passed against the container,
   Ctrl+S saved into the `burhan-projects` folder on the host, and the phone
   check passed at 390 px wide through the machine's network address (not
-  `localhost`), the way a phone on the same Wi-Fi connects.
+  `localhost`), the way a phone on the same Wi-Fi connects. The image was
+  built from this Dockerfile with the plain Lean example; for the final
+  rename to Katib, Docker Hub refused new downloads (too many requests),
+  so the renamed page and server script were laid over that image and the
+  same checks passed again.
 
 **Not tested: a real Lean server.** The sandbox could not download Lean
 (its network does not allow the Lean release server), so all of the above
@@ -137,7 +152,8 @@ npm run tauri dev
 
 The first `tauri dev` compiles the Rust side, which takes a few minutes.
 The editor opens `examples/hello`. Put the cursor inside a proof in
-`Hello/Basic.lean` and the goals appear on the left.
+`Hello/Basic.lean` (Arabic) or `Hello/PlainLean.lean` (plain Lean) and
+the goals appear on the left.
 
 The editor finds `lake` in this order: `BURHAN_LSP_CMD` (a full command,
 for testing), a toolchain bundled inside the app (later phases), `lake` on
@@ -152,7 +168,7 @@ npm run tauri build
 ```
 
 The installer lands in `src-tauri/target/release/bundle/`: `nsis/` on
-Windows (`Burhan_0.1.0_x64-setup.exe`), `dmg/` on macOS, `deb/` and
+Windows (`Katib_0.1.0_x64-setup.exe`), `dmg/` on macOS, `deb/` and
 `appimage/` on Linux. This prototype's installer does **not** bundle Lean
 yet (that is phase 4), so Lean must be installed with elan. On first launch
 the installed app copies the starter project to `Documents/Burhan/hello`.
@@ -182,6 +198,7 @@ $env:BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"; npm run tauri dev
 | `\` + name | math symbol (`\to` → `→`); Tab completes, Escape cancels |
 | Ctrl+S | save |
 | Ctrl+Alt+D | flip the current line's direction |
+| Ctrl+Alt+Shift+D | switch the whole file between right to left and left to right |
 | F12 / Shift+F12 | go to definition / find references (when the server supports them) |
 | Ctrl+Space | completion |
 | Ctrl+F | search |
@@ -215,7 +232,8 @@ scripts/
   ws-bridge.mjs        serves the web page and bridges Lean over a WebSocket
                        (browser and Docker versions)
   mock-lean-server.mjs stand-in Lean server for tests
-examples/hello/        starter Lake project with Arabic examples
+examples/hello/        starter Lake project: Arabic examples (Hello/Basic.lean)
+                       and a plain Lean file (Hello/PlainLean.lean)
 tests/                 unit tests, WebKit end-to-end checks, bidi test lines
 ```
 
@@ -233,6 +251,7 @@ REAL=1 bash tests/run-webkit-checks.sh      # same checks against real `lake ser
 # The Docker version without Lean, with the stand-in server:
 docker compose -f docker-compose.yml -f tests/docker-compose.mock.yml up --build
 python3 tests/check_editor.py http://localhost:8080/ /tmp/out main     # under xvfb-run
+python3 tests/check_editor.py http://localhost:8080/ /tmp/out plain    # plain Lean file
 python3 tests/check_phone.py http://<your IP>:8080/ /tmp/out           # phone-sized
 ```
 

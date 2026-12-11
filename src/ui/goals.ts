@@ -77,6 +77,12 @@ export class GoalsPanel {
   private termBox: HTMLElement;
   private msgBox: HTMLElement;
 
+  /** Goal rows follow the file's direction: right to left in an Arabic
+   *  file, left to right in a plain Lean file. Labels stay Arabic. */
+  setCodeDirection(dir: "rtl" | "ltr") {
+    this.dom.dataset.codeDir = dir;
+  }
+
   constructor() {
     this.dom = el("aside", "goals-panel");
     this.dom.setAttribute("aria-label", ar.goals);

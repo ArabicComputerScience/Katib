@@ -1,4 +1,4 @@
-// Burhan editor: application shell.
+// Katib, the Burhan editor: application shell.
 //
 // Layout (right to left): file list | editor | goals panel, with a status
 // bar underneath. One CodeMirror view shows the open file; each file keeps
@@ -17,7 +17,7 @@ import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { createHost, pathToUri, joinPath, type Host, type ProjectInfo } from "./host";
 import { LeanConnection, type FileProgress, type PlainGoal, type PlainTermGoal } from "./lsp/lean";
 import { burhan, burhanLanguage } from "./editor/language";
-import { rtlCode } from "./editor/bidi";
+import { rtlCode, fileDirection, toggleFileDirection } from "./editor/bidi";
 import { abbreviations, abbrevCompletions } from "./editor/abbrev";
 import { hamzaCheck } from "./editor/hamza";
 import { GoalsPanel } from "./ui/goals";
@@ -36,7 +36,8 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: s
 const root = document.getElementById("app")!;
 const header = h("header", "app-header");
 const brand = h("div", "brand");
-brand.append(h("span", "brand-ar", "برهان"), h("span", "brand-lat", "Burhan"));
+// The editor is called Katib (كاتب, from Al-Baqarah 2:282); Burhan is the language.
+brand.append(h("span", "brand-ar", ar.appName), h("span", "brand-lat", "Katib"), h("span", "brand-tag", ar.appTagline));
 const openFolderBtn = h("button", "btn", ar.openFolder);
 const projectLabel = h("bdi", "project-path");
 header.append(brand, projectLabel, openFolderBtn);
@@ -58,8 +59,11 @@ const serverStatus = h("span", "status-server", ar.serverStarting);
 const progressStatus = h("span", "status-progress");
 const saveStatus = h("span", "status-save");
 const posStatus = h("span", "status-pos");
+const dirToggle = h("button", "btn link status-dir", "");
+dirToggle.title = ar.dirHint;
+dirToggle.onclick = () => { if (view) { toggleFileDirection(view); view.focus(); } };
 const logToggle = h("button", "btn link", ar.log);
-statusBar.append(serverStatus, progressStatus, saveStatus, posStatus, logToggle);
+statusBar.append(serverStatus, progressStatus, saveStatus, posStatus, dirToggle, logToggle);
 
 const logPanel = h("pre", "log-panel");
 logPanel.setAttribute("dir", "ltr");
@@ -121,7 +125,7 @@ function editorExtensions(rel: string): Extension[] {
     EditorView.updateListener.of((u) => {
       if (u.docChanged && currentFile) { dirty.add(currentFile); updateTabs(); }
       if (u.docChanged || u.selectionSet) scheduleGoals();
-      if (u.selectionSet || u.docChanged) updatePos();
+      if (u.selectionSet || u.docChanged || u.transactions.some((t) => t.effects.length)) updatePos();
     }),
     EditorView.theme({}, { dark: false }),
   ];
@@ -189,6 +193,10 @@ function updatePos() {
   const head = view.state.selection.main.head;
   const line = view.state.doc.lineAt(head);
   posStatus.textContent = ar.position(line.number, head - line.from + 1);
+  const dir = fileDirection(view.state);
+  dirToggle.textContent = dir === "rtl" ? ar.dirRtl : ar.dirLtr;
+  dirToggle.dataset.dir = dir;
+  goals.setCodeDirection(dir);
 }
 
 // ---- Goals at the cursor ------------------------------------------------

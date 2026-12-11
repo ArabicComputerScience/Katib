@@ -15,6 +15,7 @@ trap 'kill $VITE $BRIDGE 2>/dev/null || true; rm -rf "$WORK"' EXIT
 BURHAN_LSP_CMD="$CMD" node scripts/ws-bridge.mjs "$WORK/hello" >/dev/null 2>&1 & BRIDGE=$!
 sleep 3
 xvfb-run -a -s "-screen 0 1400x900x24" "$PY" tests/check_editor.py http://127.0.0.1:1420 "$OUT" main
+xvfb-run -a -s "-screen 0 1400x900x24" "$PY" tests/check_editor.py http://127.0.0.1:1420 "$OUT" plain
 kill $BRIDGE; sleep 1
 BURHAN_LSP_CMD="$CMD" node scripts/ws-bridge.mjs "$WORK/bidi-project" >/dev/null 2>&1 & BRIDGE=$!
 sleep 1

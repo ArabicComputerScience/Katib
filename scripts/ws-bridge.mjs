@@ -82,7 +82,7 @@ if (staticDir) {
   const server = http.createServer(serveStatic);
   wss = new WebSocketServer({ server, path: "/lsp" });
   server.listen(port, host);
-  console.log(`Burhan editor on http://${host}:${port}/ (WebSocket /lsp), project ${root}, server: ${cmdLine.join(" ")}`);
+  console.log(`Katib, the Burhan editor, on http://${host}:${port}/ (WebSocket /lsp), project ${root}, server: ${cmdLine.join(" ")}`);
 } else {
   wss = new WebSocketServer({ host, port });
   console.log(`Burhan bridge on ws://${host}:${port}, project ${root}, server: ${cmdLine.join(" ")}`);

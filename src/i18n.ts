@@ -2,7 +2,8 @@
 // them (English) for now; translating them is a later phase.
 
 export const ar = {
-  appName: "برهان",
+  appName: "كاتب",
+  appTagline: "محرّر برهان",
   files: "الملفات",
   openFolder: "فتح مجلد…",
   goals: "الأهداف",
@@ -28,5 +29,8 @@ export const ar = {
   unsaved: "غير محفوظ",
   saveFailed: "تعذّر الحفظ",
   log: "سجلّ الخادم",
+  dirRtl: "من اليمين",
+  dirLtr: "من اليسار",
+  dirHint: "اتجاه الملف: اضغط للتبديل (Ctrl+Alt+Shift+D)",
   loading: "…",
 };

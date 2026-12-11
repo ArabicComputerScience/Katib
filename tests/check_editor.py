@@ -2,7 +2,7 @@
 """End-to-end checks of the editor in WebKitGTK against a running bridge.
 
 Usage (see tests/run-webkit-checks.sh):
-  xvfb-run python3 tests/check_editor.py http://127.0.0.1:1420 OUTDIR main|bidi
+  xvfb-run python3 tests/check_editor.py http://127.0.0.1:1420 OUTDIR main|plain|bidi
 """
 import json, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
@@ -56,6 +56,67 @@ if mode == "bidi":
           f"x: {[round(x) for x in xs if x is not None][:22]}")
     check("Left arrow visits every position", len(set(positions)) >= 20, f"{len(set(positions))} distinct positions")
     set_cursor(line[0])
+elif mode == "plain":
+    # A plain English Lean file: no Arabic, so it must read left to right.
+    b.js("([...document.querySelectorAll('.file-btn')].find(x => x.textContent.endsWith('PlainLean.lean')).click(), true)")
+    ok = b.wait_for(f"{V}.state.doc.toString().includes('namespace PlainLean')", 10)
+    check("plain Lean file opens", ok)
+    b.pump(1.0)
+    check("editor is left to right", b.js(f"{V}.contentDOM.getAttribute('dir') === 'ltr' && {V}.dom.getAttribute('dir') === 'ltr'"),
+          b.js(f"{V}.contentDOM.getAttribute('dir')"))
+    check("line numbers sit on the left",
+          b.js(f"{V}.dom.querySelector('.cm-gutters').getBoundingClientRect().right <= {V}.contentDOM.getBoundingClientRect().left + 1"))
+    n = find_line("def double")
+    set_cursor(line_start(n))
+    x0 = b.js("document.querySelector('.cm-cursor-primary')?.getBoundingClientRect().left")
+    left = b.js(f"{V}.contentDOM.getBoundingClientRect().left")
+    check("lines start at the left edge", x0 is not None and x0 - left < 20, f"caret x {x0}, content left {left}")
+    b.keys("End")
+    b.pump(0.3)
+    x1 = b.js("document.querySelector('.cm-cursor-primary')?.getBoundingClientRect().left")
+    check("End moves the caret to the right", x1 is not None and x0 is not None and x1 > x0 + 100, f"{x0} -> {x1}")
+    check("status bar shows left to right", b.js("document.querySelector('.status-dir')?.dataset.dir") == "ltr",
+          b.js("document.querySelector('.status-dir')?.textContent"))
+    b.snapshot(os.path.join(out, "07-plain-lean.png"))
+
+    # Goals, errors and hover from the server.
+    n = find_line("  unfold double")
+    set_cursor(line_start(n) + 2)
+    ok = b.wait_for("document.querySelector('.goal-row.target .expr')?.textContent === 'double n = n + n'", 10)
+    check("goal shows in a plain Lean proof", ok, b.js("document.querySelector('.goals-panel .goal')?.innerText"))
+    b.snapshot(os.path.join(out, "08-plain-goals.png"))
+    n = find_line("  sorry")
+    set_cursor(line_start(n) + 3)
+    ok = b.wait_for("document.querySelector('.message.warning')?.textContent.includes('sorry')", 10)
+    check("sorry warning in a plain Lean file", ok)
+    n = find_line("#eval double 21")
+    b.js(f"(() => {{ const v = {V}; const l = v.state.doc.line({n}); v.dispatch({{changes: {{from: l.to, insert: ' + BAD'}}, userEvent: 'input.type'}}); return true; }})()")
+    set_cursor(f"{V}.state.doc.line({n}).to - 1")
+    ok = b.wait_for("[...document.querySelectorAll('.message.error')].some(m => m.textContent.includes('BAD'))", 10)
+    check("error from the server in a plain Lean file", ok)
+    check("error squiggle drawn", b.js("document.querySelectorAll('.cm-lintRange-error').length") > 0)
+    b.snapshot(os.path.join(out, "09-plain-error.png"))
+    n = find_line("  omega")
+    b.js(f"(() => {{ const pos = {V}.state.doc.line({n}).from + 4; const c = {V}.coordsAtPos(pos); "
+         f"const t = document.elementFromPoint(c.left + 2, (c.top + c.bottom) / 2); "
+         f"t.dispatchEvent(new MouseEvent('mousemove', {{bubbles: true, clientX: c.left + 2, clientY: (c.top + c.bottom) / 2}})); return true; }})()")
+    ok = b.wait_for("!!document.querySelector('.cm-tooltip-hover')", 5)
+    check("hover in a plain Lean file", ok, b.js("document.querySelector('.cm-tooltip-hover')?.innerText ?? ''"))
+    b.keys("Escape")
+
+    # Switch the file's direction and back.
+    b.js(f"({V}.focus(), true)")
+    b.keys("ctrl+alt+shift+d")
+    b.pump(0.4)
+    check("Ctrl+Alt+Shift+D switches the file to right to left", b.js(f"{V}.contentDOM.getAttribute('dir')") == "rtl")
+    b.js("(document.querySelector('.status-dir').click(), true)")
+    b.pump(0.4)
+    check("the status-bar button switches it back", b.js(f"{V}.contentDOM.getAttribute('dir')") == "ltr")
+
+    # The Arabic file still opens right to left.
+    b.js("([...document.querySelectorAll('.file-btn')].find(x => x.textContent.endsWith('Basic.lean')).click(), true)")
+    b.pump(1.0)
+    check("Arabic file still opens right to left", b.js(f"{V}.contentDOM.getAttribute('dir')") == "rtl")
 else:
     b.snapshot(os.path.join(out, "01-opened.png"))
     # Goals inside a proof.

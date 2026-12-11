@@ -85,3 +85,8 @@ test("file URIs for Unix and Windows paths", () => {
   assert.equal(pathToUri("/home/u/My Proj/A.lean"), "file:///home/u/My%20Proj/A.lean");
   assert.equal(pathToUri("C:\\Users\\u\\Burhan\\A.lean"), "file:///C:/Users/u/Burhan/A.lean");
 });
+
+test("tokens: plain Lean commands like #eval and #check", () => {
+  assert.deepEqual(tokens("#eval double 21"), ["HashCommand:#eval", "Identifier:double", "Number:21"]);
+  assert.deepEqual(tokens("#check Nat.add"), ["HashCommand:#check", "Identifier:Nat.add"]);
+});
