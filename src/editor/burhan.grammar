@@ -1,0 +1,69 @@
+// Lezer grammar for Burhan / Lean 4 source.
+//
+// Deliberately shallow: Lean's syntax is extensible, so this grammar only
+// knows tokens and bracket nesting. That is enough for highlighting,
+// bracket matching, folding, and for finding which runs of a line are
+// Arabic and which are Latin or math (see bidi.ts).
+
+@top File { element* }
+
+element {
+  Keyword | ArabicKeyword | Tactic | ArabicTactic |
+  Identifier | ArabicIdent | QuotedIdent |
+  Number | String | Char | Operator | MathSymbol | Punct |
+  Paren | Brack | Brace | Angle | StrictBrace
+}
+
+Paren { "(" element* ")" }
+Brack { "[" element* "]" }
+Brace { "{" element* "}" }
+Angle { "⟨" element* "⟩" }
+StrictBrace { "⦃" element* "⦄" }
+
+@external tokens blockComment from "./tokens" { BlockComment, DocComment }
+
+@external specialize { Identifier } latinKeyword from "./tokens" { Keyword, Tactic }
+@external specialize { ArabicIdent } arabicKeyword from "./tokens" { ArabicKeyword, ArabicTactic }
+
+@skip { space | LineComment | BlockComment | DocComment }
+
+@tokens {
+  space { $[ \t\r\n ‏‎]+ }
+
+  LineComment { "--" ![\n]* }
+
+  latinStart { $[a-zA-Z_α-ωΑ-Ωϊ-ϻἀ-῾℀-⅏] }
+  arabicLetter { $[ؠ-يٮ-ۓەۺ-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-ﻼ] }
+  arabicMark { $[ً-ٰٟۖ-ۭـ] }
+  digit { $[0-9٠-٩۰-۹] }
+  idRest { latinStart | arabicLetter | arabicMark | digit | $[!?'₀-ₜ] }
+
+  latinSegment { latinStart idRest* }
+  arabicSegment { arabicLetter (idRest)* }
+
+  Identifier { latinSegment ("." (latinSegment | arabicSegment))* }
+  ArabicIdent { arabicSegment ("." (latinSegment | arabicSegment))* }
+  QuotedIdent { "«" ![»]* "»" }
+
+  Number {
+    "0x" $[0-9a-fA-F_]+ |
+    "0b" $[01_]+ |
+    digit+ ("." digit+)? ($[eE] $[+\-]? digit+)?
+  }
+
+  String { "\"" (!["\\] | "\\" _)* "\"" }
+  Char { "'" (![\\'\n] | "\\" ![\n]+) "'" }
+
+  Operator { $[:=<>+\-*/%&|^!?~@$#;.\\]+ }
+  MathSymbol {
+    $[\u00ac\u00d7\u00b7\u2190-\u21ff\u2200-\u22ff\u2300-\u23ff\u25a0-\u25ff\u27c0-\u27e5\u27f0-\u27ff\u2900-\u297f\u2987-\u29ff\u2a00-\u2aff\u207a-\u207e]+
+  }
+  Punct { $[,،؛`] }
+
+  "(" ")" "[" "]" "{" "}" "⟨" "⟩" "⦃" "⦄"
+
+  @precedence { LineComment, Number, Operator }
+  @precedence { Char, Identifier }
+}
+
+@detectDelim

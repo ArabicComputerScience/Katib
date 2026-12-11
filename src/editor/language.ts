@@ -1,0 +1,64 @@
+// The Burhan language for CodeMirror: parser, highlighting, folding and
+// bracket matching, all from one Lezer grammar.
+
+import { LRLanguage, LanguageSupport, foldNodeProp, foldInside, indentNodeProp,
+  HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { styleTags, tags as t } from "@lezer/highlight";
+import { parser } from "./burhan.grammar.js";
+
+export const burhanLanguage = LRLanguage.define({
+  name: "burhan",
+  parser: parser.configure({
+    props: [
+      styleTags({
+        "Keyword ArabicKeyword": t.keyword,
+        "Tactic ArabicTactic": t.controlKeyword,
+        "Identifier ArabicIdent": t.variableName,
+        QuotedIdent: t.special(t.variableName),
+        Number: t.number,
+        String: t.string,
+        Char: t.character,
+        LineComment: t.lineComment,
+        BlockComment: t.blockComment,
+        DocComment: t.docComment,
+        Operator: t.operator,
+        MathSymbol: t.special(t.operator),
+        Punct: t.separator,
+        "( )": t.paren,
+        "[ ]": t.squareBracket,
+        "{ } ⦃ ⦄": t.brace,
+        "⟨ ⟩": t.angleBracket,
+      }),
+      foldNodeProp.add({
+        "Paren Brack Brace Angle StrictBrace": foldInside,
+        "BlockComment DocComment": (node) => ({ from: node.from + 2, to: node.to - 2 }),
+      }),
+      indentNodeProp.add({
+        "Paren Brack Brace Angle StrictBrace": (cx) => cx.baseIndent + cx.unit,
+      }),
+    ],
+  }),
+  languageData: {
+    commentTokens: { line: "--", block: { open: "/-", close: "-/" } },
+    closeBrackets: { brackets: ["(", "[", "{", "⟨", "⦃", "\"", "«"] },
+  },
+});
+
+// Colours meant for a light background, readable for Arabic and Latin.
+export const burhanHighlight = HighlightStyle.define([
+  { tag: t.keyword, color: "#7a1fa2", fontWeight: "bold" },
+  { tag: t.controlKeyword, color: "#a3460c" },
+  { tag: t.special(t.variableName), color: "#0b5e8a" },
+  { tag: t.variableName, color: "#1d2733" },
+  { tag: t.number, color: "#0a7d55" },
+  { tag: [t.string, t.character], color: "#b3261e" },
+  { tag: [t.lineComment, t.blockComment], color: "#6b7a85", fontStyle: "italic" },
+  { tag: t.docComment, color: "#2f6f3e", fontStyle: "italic" },
+  { tag: t.operator, color: "#5d4ab1" },
+  { tag: t.special(t.operator), color: "#026573", fontWeight: "bold" },
+  { tag: [t.paren, t.squareBracket, t.brace, t.angleBracket], color: "#55606b" },
+]);
+
+export function burhan() {
+  return new LanguageSupport(burhanLanguage, [syntaxHighlighting(burhanHighlight)]);
+}

@@ -1,0 +1,189 @@
+# برهان · Burhan editor (prototype, phase 1)
+
+A desktop editor for Burhan and Lean 4 that is right-to-left from the
+ground up: CodeMirror 6 inside a Tauri 2 app, talking to Lean's own
+language server (`lake serve`).
+
+This is the first phase of the plan "Burhan desktop editor: implementation
+plan". It is a working prototype, not a release.
+
+![Goals at the cursor](docs/screenshots/goals.png)
+
+## What works
+
+| Feature | How |
+|---|---|
+| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line is split into Arabic parts and Latin/math runs; every Latin/math run is a left-to-right isolate, so `ℕ → ℕ` or `n + 0 = n` never flips (`src/editor/bidi.ts`). |
+| Visual cursor motion | The Left arrow always moves left on screen, also across Arabic/Latin boundaries (CodeMirror's visual motion plus `bidiIsolatedRanges`). Backspace and Delete stay logical. |
+| Burhan/Lean highlighting | Lezer grammar (`src/editor/burhan.grammar`): Lean and Arabic keywords, tactics, `«…»` names, Western and Arabic-Indic digits, strings, nested `/- -/` comments, math symbols, bracket matching and folding. |
+| Backslash math input | `\lambda` `\forall` `\to` `\N` `\l` → `λ ∀ → ℕ ←`, using Lean's own table from `@leanprover/unicode-input`. Pending input is underlined, a completion list appears after `\`, Tab completes, Escape cancels. Arabic aliases: `\لكل` → `∀`, `\يوجد` → `∃`, `\طبيعي` → `ℕ`, `\يستلزم` → `→` … (`src/editor/abbrev.ts`). |
+| Errors and warnings as you type | From the Lean server: squiggles, gutter markers, and the messages at the cursor in the side panel. |
+| Checking progress | Lean's `$/lean/fileProgress`, drawn as an orange bar in the gutter, plus a status line. |
+| Goal at the cursor | `$/lean/plainGoal` and `$/lean/plainTermGoal` on every cursor move. The panel is right to left with Arabic labels (الأهداف، النوع المتوقع، الرسائل); each hypothesis shows its names on the right and its type as a left-to-right isolate. |
+| Hover | Types and docs from the server. |
+| Files | File list of the project's `.lean` files, Ctrl+S to save, "فتح مجلد…" to open another Lean project. |
+| Server restarts | If Lean exits, the editor restarts it and reopens the file. |
+| Per-line direction | Ctrl+Alt+D flips the current line to left-to-right (for an English comment, say). |
+
+## What was tested, and what was not
+
+Tested in a Linux sandbox:
+
+* **Rust core**: builds; unit tests for LSP framing (UTF-8, Arabic, math) and for refusing file paths outside the project (`cargo test`).
+* **Unit tests**: grammar tokens, bidi runs, abbreviations, goal parsing, Windows and Unix file URIs (`npm test`, 8 tests).
+* **End to end in WebKitGTK**, the engine Tauri uses on Linux, with real key presses: 20 checks pass (`tests/run-webkit-checks.sh`): goals in the panel, the `sorry` warning and squiggle, `\forall \in \to \N` typed at the end of an Arabic line, the `\لكل` alias, the `\lam` completion list, hover, Ctrl+S, the left-to-right runs, and a cursor walk across a mixed Arabic/Latin line where every Left press moves the caret left.
+* **The Tauri desktop app itself** ran under a virtual display: the Rust bridge started the server, diagnostics, goals and hover came through, and a killed server was restarted automatically.
+
+**Not tested: a real Lean server.** The sandbox could not download Lean
+(its network does not allow the Lean release server), so all of the above
+ran against `scripts/mock-lean-server.mjs`, a small stand-in that speaks
+the same protocol (initialize, diagnostics, fileProgress, plainGoal,
+plainTermGoal, hover). The editor uses only standard LSP plus Lean's
+documented `$/lean/*` requests, but the first run against real Lean on
+your PC is the real test. Also not tested: Windows (WebView2) and macOS
+(WebKit) rendering.
+
+## Run it on your PC
+
+### 1. Install the tools (once)
+
+| | Windows 10/11 | macOS | Linux (Ubuntu/Debian) |
+|---|---|---|---|
+| Node.js 20 or newer | nodejs.org installer | `brew install node` | `sudo apt install nodejs npm` or nodejs.org |
+| Rust | rustup.rs (`rustup-init.exe`) | `curl https://sh.rustup.rs -sSf \| sh` | same |
+| System parts for Tauri | "Desktop development with C++" from Visual Studio Build Tools; WebView2 is already in Windows 10/11 | `xcode-select --install` | `sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev` |
+| Lean (elan) | `curl -O --location https://elan.lean-lang.org/elan-init.ps1` then `powershell -ExecutionPolicy Bypass -f elan-init.ps1` | `curl https://elan.lean-lang.org/elan-init.sh -sSf \| sh` | same as macOS |
+
+The official Tauri prerequisites page has the details for each system:
+https://v2.tauri.app/start/prerequisites/
+
+### 2. Prepare the starter project
+
+`examples/hello/lean-toolchain` pins `leanprover/lean4:v4.36.0`. If you
+use another Lean version, put it there. Then:
+
+```bash
+cd examples/hello
+lake build        # downloads that Lean version once, builds and checks the examples
+lake exe hello    # should print: مرحبا بالعالم!
+cd ../..
+```
+
+### 3. Start the editor
+
+```bash
+npm install
+npm run tauri dev
+```
+
+The first `tauri dev` compiles the Rust side, which takes a few minutes.
+The editor opens `examples/hello`. Put the cursor inside a proof in
+`Hello/Basic.lean` and the goals appear on the left.
+
+The editor finds `lake` in this order: `BURHAN_LSP_CMD` (a full command,
+for testing), a toolchain bundled inside the app (later phases), `lake` on
+your PATH, then `~/.elan/bin/lake`. To open another project at start, pass
+its folder: `BURHAN_PROJECT=/path/to/project npm run tauri dev` (on
+Windows PowerShell: `$env:BURHAN_PROJECT="C:\path\to\project"; npm run tauri dev`).
+
+### 4. Build an installer
+
+```bash
+npm run tauri build
+```
+
+The installer lands in `src-tauri/target/release/bundle/`: `nsis/` on
+Windows (`Burhan_0.1.0_x64-setup.exe`), `dmg/` on macOS, `deb/` and
+`appimage/` on Linux. This prototype's installer does **not** bundle Lean
+yet (that is phase 4), so Lean must be installed with elan. On first launch
+the installed app copies the starter project to `Documents/Burhan/hello`.
+The installers are unsigned: Windows SmartScreen will warn, and on macOS
+you open it once with right-click → Open.
+
+### Try it in a browser, or without Lean
+
+```bash
+npm run bridge     # starts lake serve for examples/hello behind ws://127.0.0.1:1421
+npm run dev        # then open http://127.0.0.1:1420
+```
+
+To use the stand-in server instead of Lean (no Lean needed):
+
+```bash
+# macOS / Linux
+BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs" npm run tauri dev
+# Windows PowerShell
+$env:BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"; npm run tauri dev
+```
+
+## Keyboard
+
+| Keys | Action |
+|---|---|
+| `\` + name | math symbol (`\to` → `→`); Tab completes, Escape cancels |
+| Ctrl+S | save |
+| Ctrl+Alt+D | flip the current line's direction |
+| F12 / Shift+F12 | go to definition / find references (when the server supports them) |
+| Ctrl+Space | completion |
+| Ctrl+F | search |
+| Ctrl+Shift+M | list of problems |
+
+## Layout of the source
+
+```
+src/
+  main.ts              app shell: file list, editor, goals panel, status bar
+  editor/
+    burhan.grammar     Lezer grammar (npm run grammar regenerates burhan.grammar.js)
+    tokens.ts          nested comments, keyword lookup
+    keywords.ts        Lean keywords and tactics
+    burhan-keywords.json  Arabic keywords: PLACEHOLDERS until generated from the Burhan library
+    language.ts        highlighting colours, folding
+    bidi.ts            right-to-left layout of mixed lines
+    abbrev.ts          backslash input and Arabic aliases
+  lsp/lean.ts          LSP client setup and Lean's $/lean/* requests
+  host/                the only place that talks to Tauri (or to the WebSocket bridge)
+  ui/goals.ts          goals panel
+  ui/progress.ts       checking-progress gutter
+  i18n.ts              Arabic labels
+src-tauri/
+  src/lsp.rs           starts lake serve, frames LSP messages, restarts
+  src/files.rs         project files, starter project on first run
+scripts/
+  ws-bridge.mjs        WebSocket bridge for browser use (seed of a web version)
+  mock-lean-server.mjs stand-in Lean server for tests
+examples/hello/        starter Lake project with Arabic examples
+tests/                 unit tests, WebKit end-to-end checks, bidi test lines
+```
+
+## Notes and decisions
+
+* **Arabic names in plain Lean need `«…»`.** Lean's identifiers accept
+  Greek and letter-like symbols but not Arabic letters, so the examples write
+  `«مجموع»`. If Burhan changes this (open question 1 in the plan), the
+  grammar already accepts bare Arabic identifiers.
+* **Arabic keywords are placeholders.** `burhan-keywords.json` lists words
+  like نظرية، تعريف، بـ only for highlighting; replace the list with one
+  generated from the Burhan library.
+* **How mixed lines are laid out.** Arabic keywords, the Arabic name after
+  them, and Arabic comments or strings follow right-to-left order. Every
+  stretch of Lean between them is one left-to-right block. A `:` or `:=` at
+  the edge of a block stays next to the Arabic word it belongs to. See
+  `docs/screenshots/bidi-lines.png` for the test lines.
+* **Fonts** are bundled so every student sees the same glyphs: DejaVu Sans
+  Mono (covers ℕ ∀ λ ⟨ ⟩ ≤ ⊢) for code, Noto Naskh Arabic for Arabic in
+  code, Noto Kufi Arabic for the interface. Licences are in
+  `src/assets/fonts/`.
+* **App icons** are Tauri's defaults until a Burhan logo is chosen
+  (`npx tauri icon path/to/logo.png` regenerates them all).
+
+## Next phases (from the plan)
+
+* Phase 2: Lean's interactive infoview (clickable subexpressions, widgets) in place of the plain-text goals panel.
+* Phase 3: semantic highlighting from Lean, completion polish, tabs, command palette, build-and-run with a terminal panel.
+* Phase 4: one installer per platform with Lean and the prebuilt Burhan library inside, signing and auto-update.
+
+## Licence
+
+Apache-2.0, like the Lean libraries it builds on. Fonts keep their own
+licences (OFL for Noto, Bitstream Vera/DejaVu licence for DejaVu).

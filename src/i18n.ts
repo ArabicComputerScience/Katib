@@ -1,0 +1,32 @@
+// Arabic labels for the interface. Lean's own messages stay as Lean sends
+// them (English) for now; translating them is a later phase.
+
+export const ar = {
+  appName: "برهان",
+  files: "الملفات",
+  openFolder: "فتح مجلد…",
+  goals: "الأهداف",
+  goalN: (i: number, n: number) => n > 1 ? `الهدف ${i} من ${n}` : "الهدف",
+  noGoals: "لا توجد أهداف",
+  noGoalsHere: "ضع المؤشر داخل برهان لترى أهدافه",
+  expectedType: "النوع المتوقع",
+  messages: "الرسائل",
+  noMessages: "لا توجد رسائل عند المؤشر",
+  caseLabel: "حالة",
+  error: "خطأ",
+  warning: "تحذير",
+  info: "معلومة",
+  hint: "تلميح",
+  serverStarting: "جارٍ تشغيل Lean…",
+  serverReady: "Lean جاهز",
+  serverRestarting: "توقف Lean، إعادة التشغيل…",
+  serverFailed: "تعذّر تشغيل Lean",
+  checking: (line: number) => `جارٍ التحقق… السطر ${line}`,
+  checked: "تم التحقق",
+  position: (line: number, col: number) => `السطر ${line}، العمود ${col}`,
+  saved: "محفوظ",
+  unsaved: "غير محفوظ",
+  saveFailed: "تعذّر الحفظ",
+  log: "سجلّ الخادم",
+  loading: "…",
+};

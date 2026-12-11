@@ -1,0 +1,10 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+examples/*/.lake/
+tests/bidi-project/.lake/
+tests/results-*.json
+tests/*.png
+__pycache__/
+*.log

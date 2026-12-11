@@ -1,0 +1,119 @@
+// Lean's language server, seen from the editor.
+//
+// @codemirror/lsp-client does the standard LSP work (initialize, document
+// sync, diagnostics, hover, completion). This file adds what is specific
+// to Lean: goals at the cursor ($/lean/plainGoal, $/lean/plainTermGoal)
+// and the checking progress notification ($/lean/fileProgress).
+
+import { LSPClient, type Transport, serverDiagnostics, hoverTooltips,
+  serverCompletion, jumpToDefinitionKeymap, findReferencesKeymap } from "@codemirror/lsp-client";
+import { keymap } from "@codemirror/view";
+import type { Host } from "../host";
+
+export interface Position { line: number; character: number }
+export interface Range { start: Position; end: Position }
+
+/** Result of $/lean/plainGoal. */
+export interface PlainGoal { rendered: string; goals: string[] }
+/** Result of $/lean/plainTermGoal. */
+export interface PlainTermGoal { goal: string; range: Range }
+/** Params of $/lean/fileProgress. */
+export interface FileProgress {
+  textDocument: { uri: string; version?: number };
+  processing: Array<{ range: Range; kind?: number }>;
+}
+
+type Listener<T> = (value: T) => void;
+
+/** A Transport for lsp-client that goes through the host. */
+class HostTransport implements Transport {
+  private handlers = new Set<(m: string) => void>();
+  constructor(private host: Host) {}
+  send(message: string) {
+    this.host.sendLsp(message).catch((e) => console.error("LSP send failed", e));
+  }
+  subscribe(h: (m: string) => void) { this.handlers.add(h); }
+  unsubscribe(h: (m: string) => void) { this.handlers.delete(h); }
+  deliver(m: string) { for (const h of this.handlers) h(m); }
+}
+
+export type ServerState = "starting" | "ready" | "restarting" | "failed";
+
+export class LeanConnection {
+  readonly client: LSPClient;
+  private transport: HostTransport;
+  private progressListeners = new Set<Listener<FileProgress>>();
+  private stateListeners = new Set<Listener<ServerState>>();
+  private logListeners = new Set<Listener<string>>();
+  private restarts = 0;
+  command = "";
+
+  constructor(private host: Host, rootUri: string) {
+    this.transport = new HostTransport(host);
+    this.client = new LSPClient({
+      rootUri,
+      // Lean answers goal requests only once the file is checked up to the
+      // cursor, which can take a while on a big file.
+      timeout: 120_000,
+      extensions: [
+        serverDiagnostics(),
+        hoverTooltips({ hoverTime: 350 }),
+        serverCompletion(),
+        keymap.of([...jumpToDefinitionKeymap, ...findReferencesKeymap]),
+      ],
+      notificationHandlers: {
+        "$/lean/fileProgress": (_c, params: FileProgress) => {
+          for (const l of this.progressListeners) l(params);
+          return true;
+        },
+      },
+    });
+  }
+
+  async start() {
+    this.setState("starting");
+    try {
+      const { command } = await this.host.startLsp(
+        (m) => this.transport.deliver(m),
+        (code) => this.onExit(code),
+        (line) => { for (const l of this.logListeners) l(line); },
+      );
+      this.command = command;
+      this.client.connect(this.transport);
+      await this.client.initializing;
+      this.setState("ready");
+      // A server that stays up for a minute resets the restart budget.
+      const restartsNow = this.restarts;
+      setTimeout(() => { if (this.restarts === restartsNow) this.restarts = 0; }, 60_000);
+    } catch (e) {
+      this.log(String(e));
+      this.setState("failed");
+    }
+  }
+
+  private async onExit(code: number | null) {
+    this.client.disconnect();
+    this.log(`Lean server stopped (exit code ${code ?? "?"})`);
+    if (++this.restarts > 5) { this.setState("failed"); return; }
+    this.setState("restarting");
+    await new Promise((r) => setTimeout(r, 1000));
+    await this.start();
+  }
+
+  private setState(s: ServerState) { for (const l of this.stateListeners) l(s); }
+  private log(line: string) { for (const l of this.logListeners) l(line); }
+
+  onProgress(l: Listener<FileProgress>) { this.progressListeners.add(l); }
+  onState(l: Listener<ServerState>) { this.stateListeners.add(l); }
+  onLog(l: Listener<string>) { this.logListeners.add(l); }
+
+  plainGoal(uri: string, position: Position) {
+    return this.client.request<object, PlainGoal | null>("$/lean/plainGoal",
+      { textDocument: { uri }, position });
+  }
+
+  plainTermGoal(uri: string, position: Position) {
+    return this.client.request<object, PlainTermGoal | null>("$/lean/plainTermGoal",
+      { textDocument: { uri }, position });
+  }
+}

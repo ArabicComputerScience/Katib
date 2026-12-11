@@ -1,0 +1,41 @@
+{
+  "name": "burhan-editor",
+  "version": "0.1.0",
+  "description": "Burhan: a right-to-left editor for Burhan and Lean 4",
+  "scripts": {
+    "grammar": "lezer-generator src/editor/burhan.grammar -o src/editor/burhan.grammar.js",
+    "dev": "npm run grammar && vite",
+    "build": "npm run grammar && tsc && vite build",
+    "tauri": "tauri",
+    "bridge": "node scripts/ws-bridge.mjs",
+    "test": "npm run grammar && tsx --test tests/unit/*.test.ts"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/lsp-client": "^6.3.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@leanprover/unicode-input": "^0.1.13",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/lr": "^1.4.13",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "codemirror": "^6.0.2"
+  },
+  "devDependencies": {
+    "@lezer/generator": "^1.8.1",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/ws": "^8.18.2",
+    "playwright": "^1.66.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "ws": "^8.23.2"
+  },
+  "private": true,
+  "type": "module"
+}
