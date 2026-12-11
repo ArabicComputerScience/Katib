@@ -8,3 +8,4 @@ tests/results-*.json
 tests/*.png
 __pycache__/
 *.log
+burhan-projects/

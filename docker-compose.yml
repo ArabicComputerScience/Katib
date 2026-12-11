@@ -1,0 +1,16 @@
+# Burhan editor with Lean, in the browser.
+#   docker compose up --build      then open http://localhost:8080
+# Your projects are kept in the burhan-projects folder next to this file.
+services:
+  burhan:
+    build: .
+    image: burhan-editor:0.1.0
+    ports:
+      # 0.0.0.0 lets a phone on the same Wi-Fi connect. Set BURHAN_BIND=127.0.0.1
+      # to allow this computer only.
+      - "${BURHAN_BIND:-0.0.0.0}:${BURHAN_PORT:-8080}:8080"
+    environment:
+      BURHAN_PUBLIC_PORT: "${BURHAN_PORT:-8080}"
+    volumes:
+      - ./burhan-projects:/projects
+    restart: unless-stopped

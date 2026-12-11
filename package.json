@@ -30,7 +30,6 @@
     "@lezer/generator": "^1.8.1",
     "@tauri-apps/cli": "^2.13.0",
     "@types/ws": "^8.18.2",
-    "playwright": "^1.66.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

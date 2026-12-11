@@ -9,6 +9,56 @@ plan". It is a working prototype, not a release.
 
 ![Goals at the cursor](docs/screenshots/goals.png)
 
+## Try it with Docker (nothing else to install)
+
+All you need is Docker (Docker Desktop on Windows or macOS, or Docker
+Engine on Linux). Lean, the editor and the starter project are inside the
+image.
+
+```bash
+cd burhan-editor            # the folder with this README
+docker compose up --build
+```
+
+Then open **http://localhost:8080** in your browser.
+
+* **The first build takes a while**: it downloads Lean (a large download)
+  and builds the starter project. Later starts take seconds.
+* **Your files** are in the `burhan-projects` folder next to this README,
+  so they stay when you stop the container. The editor opens
+  `burhan-projects/hello`.
+* **From a phone or tablet on the same Wi-Fi**, open
+  `http://<your computer's IP address>:8080`, for example
+  `http://192.168.1.20:8080`. To find the address: on Windows run
+  `ipconfig` (IPv4 Address), on macOS `ipconfig getifaddr en0`, on Linux
+  `hostname -I`. Windows may ask once whether to let Docker through the
+  firewall; allow it on private networks. On a narrow screen the goals
+  panel moves under the editor.
+* **Only on a network you trust.** There is no login: anyone who can reach
+  that address can edit your Burhan files and run Lean code, and Lean code
+  can run programs inside the container. To allow this computer only, start
+  it with `BURHAN_BIND=127.0.0.1 docker compose up`.
+* **Another port**: `BURHAN_PORT=9000 docker compose up`, then
+  http://localhost:9000.
+* **Stop it** with Ctrl+C, or `docker compose down` if it runs in the
+  background (`docker compose up -d`).
+* **On Linux**, files the editor creates in `burhan-projects` belong to
+  root; `sudo chown -R $USER burhan-projects` gives them back to you.
+* **Lean's version** comes from `examples/hello/lean-toolchain`. If that
+  version can't be downloaded, the build uses the latest stable Lean
+  instead and says so in its output.
+* **Behind a network that inspects HTTPS** (some school or company
+  networks), the downloads fail with certificate errors. Pass the network's
+  root certificate: `docker build --secret id=extra_ca,src=root-ca.pem -t burhan-editor:0.1.0 .`
+  then `docker compose up`.
+
+The browser version is the same editor as the desktop app; only the
+"open folder" button is missing, because the server decides which project
+is open (set `BURHAN_PROJECT=/projects/other` in `docker-compose.yml` to
+open another Lake project inside `burhan-projects`).
+
+![The editor on a phone-sized screen](docs/screenshots/phone.png)
+
 ## What works
 
 | Feature | How |
@@ -34,6 +84,12 @@ Tested in a Linux sandbox:
 * **Unit tests**: grammar tokens, bidi runs, abbreviations, goal parsing, Windows and Unix file URIs, and the hamza check (`npm test`, 13 tests).
 * **End to end in WebKitGTK**, the engine Tauri uses on Linux, with real key presses: 24 checks pass (`tests/run-webkit-checks.sh`): goals in the panel, the `sorry` warning and squiggle, `\forall \in \to \N` typed at the end of an Arabic line, the `\لكل` alias, the `\lam` completion list, hover, Ctrl+S, the hamza warning shown next to Lean's own warnings, the left-to-right runs, and a cursor walk across a mixed Arabic/Latin line where every Left press moves the caret left.
 * **The Tauri desktop app itself** ran under a virtual display: the Rust bridge started the server, diagnostics, goals and hover came through, and a killed server was restarted automatically.
+* **The Docker version**, built without its Lean step: `docker compose up`
+  served the editor, the starter project was copied into
+  `burhan-projects`, the 18 editor checks passed against the container,
+  Ctrl+S saved into the `burhan-projects` folder on the host, and the phone
+  check passed at 390 px wide through the machine's network address (not
+  `localhost`), the way a phone on the same Wi-Fi connects.
 
 **Not tested: a real Lean server.** The sandbox could not download Lean
 (its network does not allow the Lean release server), so all of the above
@@ -41,8 +97,10 @@ ran against `scripts/mock-lean-server.mjs`, a small stand-in that speaks
 the same protocol (initialize, diagnostics, fileProgress, plainGoal,
 plainTermGoal, hover). The editor uses only standard LSP plus Lean's
 documented `$/lean/*` requests, but the first run against real Lean on
-your PC is the real test. Also not tested: Windows (WebView2) and macOS
-(WebKit) rendering.
+your PC is the real test. For the same reason the Docker image's Lean
+step (installing elan and Lean, then `lake build`) has not been run here.
+Also not tested: Windows (WebView2) and macOS (WebKit) rendering, and a
+real phone.
 
 ## Run it on your PC
 
@@ -151,8 +209,11 @@ src/
 src-tauri/
   src/lsp.rs           starts lake serve, frames LSP messages, restarts
   src/files.rs         project files, starter project on first run
+Dockerfile, docker-compose.yml, docker/entrypoint.sh
+                       the browser version with Lean inside
 scripts/
-  ws-bridge.mjs        WebSocket bridge for browser use (seed of a web version)
+  ws-bridge.mjs        serves the web page and bridges Lean over a WebSocket
+                       (browser and Docker versions)
   mock-lean-server.mjs stand-in Lean server for tests
 examples/hello/        starter Lake project with Arabic examples
 tests/                 unit tests, WebKit end-to-end checks, bidi test lines
@@ -168,6 +229,11 @@ npm test                          # unit tests (Node, no browser needed)
 # (python3-gi, python3-gi-cairo, gir1.2-webkit2-4.1).
 bash tests/run-webkit-checks.sh             # or PYTHON=python3.12 if your default python lacks gi
 REAL=1 bash tests/run-webkit-checks.sh      # same checks against real `lake serve`
+
+# The Docker version without Lean, with the stand-in server:
+docker compose -f docker-compose.yml -f tests/docker-compose.mock.yml up --build
+python3 tests/check_editor.py http://localhost:8080/ /tmp/out main     # under xvfb-run
+python3 tests/check_phone.py http://<your IP>:8080/ /tmp/out           # phone-sized
 ```
 
 Screenshots and a results file land in `/tmp/burhan-shots` (set `OUT` to change it).

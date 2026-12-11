@@ -1,0 +1,10 @@
+# Test the Docker version without Lean, with the stand-in server:
+#   docker compose -f docker-compose.yml -f tests/docker-compose.mock.yml up --build
+services:
+  burhan:
+    build:
+      args:
+        INSTALL_LEAN: "0"
+    image: burhan-editor:mock
+    environment:
+      BURHAN_LSP_CMD: node /opt/burhan/scripts/mock-lean-server.mjs
