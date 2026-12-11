@@ -28,7 +28,7 @@ def line_start(n):
     return b.js(f"{V}.state.doc.line({n}).from")
 
 def set_cursor(pos):
-    b.js(f"({V}.dispatch({{selection: {{anchor: {pos}}}}}), {V}.focus(), true)")
+    b.js(f"({V}.dispatch({{selection: {{anchor: {pos}}}, scrollIntoView: true}}), {V}.focus(), true)")
     b.pump(0.6)
 
 def find_line(substr):
@@ -119,6 +119,28 @@ else:
     b.keys("ctrl+s")
     ok = b.wait_for("document.querySelector('.status-save')?.textContent === 'محفوظ'", 5)
     check("Ctrl+S saves the file", ok)
+
+    # Hamza check: two names that differ only in hamza get a warning,
+    # and Lean's own warnings stay alongside it.
+    b.js(f"(() => {{ const v = {V}; const end = v.state.doc.length; v.dispatch({{changes: {{from: end, insert: '\\ndef «أمر» : ℕ := 1\\ndef «امر» : ℕ := 2\\n'}}, userEvent: 'input.paste'}}); return true; }})()")
+    n = find_line("def «امر»")
+    set_cursor(f"{V}.state.doc.line({n}).from + 6")
+    ok = b.wait_for("[...document.querySelectorAll('.message.warning')].some(m => m.textContent.includes('الهمزة'))", 10)
+    check("names differing only in hamza get a warning", ok,
+          b.js("[...document.querySelectorAll('.message')].map(m => m.textContent).join(' | ')"))
+    b.snapshot(os.path.join(out, "06-hamza.png"))
+    # The squiggle must not break the line's left-to-right run: the whole
+    # `def «امر» : ℕ := 2` stays inside one dir=ltr isolate.
+    runs = b.js(f"(() => {{ const v = {V}; const l = v.state.doc.line({n}); "
+                f"const el = v.domAtPos(l.from + 1).node; const line = (el.nodeType === 1 ? el : el.parentElement).closest('.cm-line'); "
+                f"return [...line.children].filter(c => c.getAttribute('dir') === 'ltr').map(c => c.textContent); }})()")
+    check("a squiggle inside a Lean run keeps the run in one piece", runs == ["def «امر» : ℕ := 2"], str(runs))
+    n = find_line("  sorry")
+    set_cursor(f"{V}.state.doc.line({n}).from + 3")
+    ok = b.wait_for("document.querySelector('.message.warning')?.textContent.includes('sorry')", 10)
+    check("Lean's sorry warning is still shown next to the hamza warnings", ok)
+    check("both names keep their hamza as written",
+          b.js(f"{V}.state.doc.toString().includes('def «أمر»') && {V}.state.doc.toString().includes('def «امر»')"))
 
 json.dump(results, open(os.path.join(out, f"results-{mode}.json"), "w"), ensure_ascii=False, indent=2)
 sys.exit(0 if all(r["ok"] for r in results) else 1)

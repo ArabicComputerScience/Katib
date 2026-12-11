@@ -19,6 +19,7 @@ import { LeanConnection, type FileProgress, type PlainGoal, type PlainTermGoal }
 import { burhan, burhanLanguage } from "./editor/language";
 import { rtlCode } from "./editor/bidi";
 import { abbreviations, abbrevCompletions } from "./editor/abbrev";
+import { hamzaCheck } from "./editor/hamza";
 import { GoalsPanel } from "./ui/goals";
 import { progressGutter, setProcessing } from "./ui/progress";
 import { ar } from "./i18n";
@@ -110,6 +111,7 @@ function editorExtensions(rel: string): Extension[] {
     burhanLanguage.data.of({ autocomplete: abbrevCompletions }),
     rtlCode,
     abbreviations,
+    hamzaCheck,
     conn.client.plugin(uriOf(rel), "lean4"),
     keymap.of([
       { key: "Mod-s", run: () => { void save(); return true; } },

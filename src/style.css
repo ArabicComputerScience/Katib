@@ -4,8 +4,8 @@
 @font-face { font-family: "Burhan Naskh"; src: url("./assets/fonts/NotoNaskhArabic-Regular.ttf") format("truetype"); font-weight: 400; }
 @font-face { font-family: "Burhan Naskh"; src: url("./assets/fonts/NotoNaskhArabic-Bold.ttf") format("truetype"); font-weight: 700; }
 @font-face { font-family: "Burhan Kufi"; src: url("./assets/fonts/NotoKufiArabic-Regular.ttf") format("truetype"); }
-@font-face { font-family: "Burhan Mono"; src: url("./assets/fonts/DejaVuSansMono.ttf") format("truetype"); font-weight: 400; }
-@font-face { font-family: "Burhan Mono"; src: url("./assets/fonts/DejaVuSansMono-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "Burhan Mono"; src: url("./assets/fonts/DejaVuSansMono.ttf") format("truetype"); font-weight: 400; unicode-range: U+0000-05FF, U+0700-074F, U+0780-089F, U+0900-FB4F, U+FE00-FE6F, U+FF00-10FFFF; }
+@font-face { font-family: "Burhan Mono"; src: url("./assets/fonts/DejaVuSansMono-Bold.ttf") format("truetype"); font-weight: 700; unicode-range: U+0000-05FF, U+0700-074F, U+0780-089F, U+0900-FB4F, U+FE00-FE6F, U+FF00-10FFFF; }
 
 :root {
   --teal: #026573;
@@ -18,7 +18,8 @@
   --error: #b3261e;
   --warning: #a36a00;
   --info: #0b5e8a;
-  /* Monospace first for Latin and math, Naskh for Arabic letters. */
+  /* Monospace for Latin and math; "Burhan Mono" leaves out the Arabic
+     blocks (unicode-range), so Arabic letters are drawn in Naskh. */
   --code-font: "Burhan Mono", "Burhan Naskh", monospace;
   --ui-font: "Burhan Kufi", "Burhan Naskh", system-ui, sans-serif;
 }

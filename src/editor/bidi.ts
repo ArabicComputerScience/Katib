@@ -18,7 +18,7 @@
 
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, Direction, keymap } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
-import { RangeSetBuilder, StateEffect, StateField, type EditorState } from "@codemirror/state";
+import { Prec, RangeSetBuilder, StateEffect, StateField, type EditorState } from "@codemirror/state";
 
 const ARABIC_SIDE = new Set(["ArabicKeyword", "ArabicTactic"]);
 const OWN_ISOLATE = new Set(["LineComment", "BlockComment", "DocComment", "String"]);
@@ -156,7 +156,11 @@ export function toggleLineDirection(view: EditorView): boolean {
 export const rtlCode = [
   EditorView.contentAttributes.of({ dir: "rtl" }),
   EditorView.perLineTextDirection.of(true),
-  isolatePlugin,
+  // Lowest precedence makes each isolate the OUTER element (CodeMirror puts
+  // higher-precedence marks inside). Otherwise syntax colours, a squiggle or
+  // a search match split a run into many small isolates, which an RTL line
+  // can lay out in reverse order.
+  Prec.lowest(isolatePlugin),
   ltrLines,
   keymap.of([{ key: "Ctrl-Alt-d", run: toggleLineDirection }]),
 ];

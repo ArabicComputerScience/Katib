@@ -23,6 +23,7 @@ plan". It is a working prototype, not a release.
 | Hover | Types and docs from the server. |
 | Files | File list of the project's `.lean` files, Ctrl+S to save, "فتح مجلد…" to open another Lean project. |
 | Server restarts | If Lean exits, the editor restarts it and reopens the file. |
+| Hamza check | A warning when two names in the file differ only in hamza, like `«أمر»` and `«امر»`. The names stay exactly as written; nothing is merged (`src/editor/hamza.ts`, see below). |
 | Per-line direction | Ctrl+Alt+D flips the current line to left-to-right (for an English comment, say). |
 
 ## What was tested, and what was not
@@ -30,8 +31,8 @@ plan". It is a working prototype, not a release.
 Tested in a Linux sandbox:
 
 * **Rust core**: builds; unit tests for LSP framing (UTF-8, Arabic, math) and for refusing file paths outside the project (`cargo test`).
-* **Unit tests**: grammar tokens, bidi runs, abbreviations, goal parsing, Windows and Unix file URIs (`npm test`, 8 tests).
-* **End to end in WebKitGTK**, the engine Tauri uses on Linux, with real key presses: 20 checks pass (`tests/run-webkit-checks.sh`): goals in the panel, the `sorry` warning and squiggle, `\forall \in \to \N` typed at the end of an Arabic line, the `\لكل` alias, the `\lam` completion list, hover, Ctrl+S, the left-to-right runs, and a cursor walk across a mixed Arabic/Latin line where every Left press moves the caret left.
+* **Unit tests**: grammar tokens, bidi runs, abbreviations, goal parsing, Windows and Unix file URIs, and the hamza check (`npm test`, 13 tests).
+* **End to end in WebKitGTK**, the engine Tauri uses on Linux, with real key presses: 24 checks pass (`tests/run-webkit-checks.sh`): goals in the panel, the `sorry` warning and squiggle, `\forall \in \to \N` typed at the end of an Arabic line, the `\لكل` alias, the `\lam` completion list, hover, Ctrl+S, the hamza warning shown next to Lean's own warnings, the left-to-right runs, and a cursor walk across a mixed Arabic/Latin line where every Left press moves the caret left.
 * **The Tauri desktop app itself** ran under a virtual display: the Rust bridge started the server, diagnostics, goals and hover came through, and a killed server was restarted automatically.
 
 **Not tested: a real Lean server.** The sandbox could not download Lean
@@ -141,6 +142,7 @@ src/
     language.ts        highlighting colours, folding
     bidi.ts            right-to-left layout of mixed lines
     abbrev.ts          backslash input and Arabic aliases
+    hamza.ts           warning for names that differ only in hamza
   lsp/lean.ts          LSP client setup and Lean's $/lean/* requests
   host/                the only place that talks to Tauri (or to the WebSocket bridge)
   ui/goals.ts          goals panel
@@ -156,6 +158,20 @@ examples/hello/        starter Lake project with Arabic examples
 tests/                 unit tests, WebKit end-to-end checks, bidi test lines
 ```
 
+## Running the tests
+
+```bash
+npm test                          # unit tests (Node, no browser needed)
+(cd src-tauri && cargo test)      # Rust: LSP framing, project file safety
+# End-to-end checks in WebKitGTK on Linux, against the stand-in server.
+# Needs xvfb, xdotool and Python with GTK bindings
+# (python3-gi, python3-gi-cairo, gir1.2-webkit2-4.1).
+bash tests/run-webkit-checks.sh             # or PYTHON=python3.12 if your default python lacks gi
+REAL=1 bash tests/run-webkit-checks.sh      # same checks against real `lake serve`
+```
+
+Screenshots and a results file land in `/tmp/burhan-shots` (set `OUT` to change it).
+
 ## Notes and decisions
 
 * **Arabic names in plain Lean need `«…»`.** Lean's identifiers accept
@@ -170,9 +186,23 @@ tests/                 unit tests, WebKit end-to-end checks, bidi test lines
   stretch of Lean between them is one left-to-right block. A `:` or `:=` at
   the edge of a block stays next to the Arabic word it belongs to. See
   `docs/screenshots/bidi-lines.png` for the test lines.
+* **Hamza check.** Hamza forms are different letters, so `«أمر»` and
+  `«امر»`, or `«سئل»` and `«سيل»`, are different names and the editor never
+  folds them together. Because the forms look so alike, it shows a warning
+  (يختلفان إلا في الهمزة) on every name in the file that has a twin
+  differing only in hamza: أ إ آ ٱ against ا, ؤ against و, ئ against ي or ى,
+  and ء against nothing. When comparing, it ignores only what does not
+  change the word: kashida (ـ), ى versus ي, and a hamza typed as a
+  separate combining mark. It looks at names in code, not comments or
+  strings, and at the open file only (whole-project checking can come with
+  the Burhan library). The warning sits beside Lean's own diagnostics; a
+  transaction filter merges the two lists so neither replaces the other.
+  See `docs/screenshots/hamza.png`.
 * **Fonts** are bundled so every student sees the same glyphs: DejaVu Sans
-  Mono (covers ℕ ∀ λ ⟨ ⟩ ≤ ⊢) for code, Noto Naskh Arabic for Arabic in
-  code, Noto Kufi Arabic for the interface. Licences are in
+  Mono (covers ℕ ∀ λ ⟨ ⟩ ≤ ⊢) for Latin and math in code, Noto Naskh
+  Arabic for Arabic letters in code (the mono font is limited with
+  `unicode-range` so Arabic always falls through to Naskh), and Noto Kufi
+  Arabic for the interface. Licences are in
   `src/assets/fonts/`.
 * **App icons** are Tauri's defaults until a Burhan logo is chosen
   (`npx tauri icon path/to/logo.png` regenerates them all).
