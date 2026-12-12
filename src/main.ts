@@ -39,12 +39,12 @@ import { FileTree } from "./ui/filetree";
 import { RelationsPanel, showGraph } from "./ui/relations";
 import { buildGraph, dependentsOf, parseImports, sourceDirs, resolveModule, type ProjectGraph } from "./project/imports";
 import { learnVocabulary, type Vocabulary } from "./project/vocabulary";
-import { applyEdits, previewLines, movedFiles, moduleRenames, importEdits, nameAt, asLeanName, wordEdits,
+import { applyEdits, previewLines, movedFiles, moduleRenames, importEdits, nameAt, asLeanName, wordEdits, burhanSpelling,
   lspEdits, countEdits, cleanPath, type FileEdits, type Edit } from "./project/refactor";
 import { showPreview, askText, askYes } from "./ui/preview";
 import { Layout, movableDialogs } from "./ui/layout";
 import { pickProject } from "./ui/folderpicker";
-import { isSource, isBurhan, sourceExtension, BURHAN_HEADER } from "./project/sources";
+import { isSource, isBurhan, sourceExtension, BURHAN_HEADER, speaksBurhan } from "./project/sources";
 import { ar } from "./i18n";
 import katibIcon from "./assets/logo/katib-icon.svg";
 
@@ -806,7 +806,11 @@ projectSelect.onchange = async () => {
 async function chooseFolder() {
   if (host.kind === "tauri") { await switchProject(() => host.chooseProject()); return; }
   if (!host.browse) { note(ar.pickerUnsupported); return; }
-  const parent = project.root.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]*$/, "");
+  // Start next to the open project when it is a folder of the computer; a
+  // project inside Katib's Docker container starts where the server says
+  // (the user's folder when the computer's drives are shared).
+  const onComputer = project.shownRoot === undefined || project.shownRoot !== project.root;
+  const parent = onComputer ? project.root.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]*$/, "") : "";
   const picked = await pickProject({
     browse: (p) => host.browse!(p).catch((e) => {
       // A server from before this window existed does not know "browse".
@@ -1031,6 +1035,7 @@ async function renameSymbol() {
     } catch (e) { log("rename: " + e); }
   }
   if (!byLean) edits = wordEdits(live, at.name, newName);
+  edits = burhanSpelling(edits, live);
   if (!edits.size) { note(ar.nothingFound); return; }
   const ok = await showPreview(ar.renameSymbolTitle(at.name), byLean ? ar.renameByLean : ar.renameByText, previewOf(edits, live));
   if (!ok) return;
@@ -1086,12 +1091,16 @@ async function loadProject(info: ProjectInfo) {
   updateSplit();
 
   project = info;
-  projectLabel.textContent = info.root;
+  projectLabel.textContent = info.shownRoot ?? info.root;
   projectLabel.setAttribute("dir", "ltr");
   lakeNote.hidden = info.lake !== false;
   rememberProject(info.root);
 
   conn = new LeanConnection(host, pathToUri(info.root));
+  conn.isBurhan = (uri) => {
+    const rel = relFromUri(project.root, uri);
+    return !!rel && speaksBurhan(rel, contents.get(rel));
+  };
   KatibWorkspace.hooks = {
     display: async (uri) => {
       const rel = relFromUri(project.root, uri);
@@ -1150,6 +1159,7 @@ async function loadProject(info: ProjectInfo) {
 
 async function boot() {
   try {
+    let bootError = "";
     let info = await host.projectInfo();
     // The web version remembers the project you had open (or ?project=…, and
     // ?file=… for a file to show, as `katib file.brhn` asks).
@@ -1159,12 +1169,19 @@ async function boot() {
       if (wanted && wanted !== info.root) {
         const choices = await host.listProjects().catch(() => [] as ProjectChoice[]);
         const hit = choices.find((c) => c.name === wanted);
-        info = await host.openProject(hit?.path ?? wanted).catch(() => info);
+        info = await host.openProject(hit?.path ?? wanted).catch((e) => {
+          // Asked for by the address (the Windows or Ubuntu launcher): say why it did not open.
+          if (params.get("project")) bootError = `${ar.projectFailed}: ${String((e as Error)?.message ?? e)}`;
+          return info;
+        });
       }
       const file = params.get("file");
       if (file && info.files.includes(file)) info = { ...info, file };
+      // The address asked once; a reload keeps whatever is open by then.
+      if (params.has("project") || params.has("file")) window.history.replaceState(null, "", location.pathname);
     }
     await loadProject(info);
+    if (bootError) { note(bootError); log(bootError); }
   } catch (e) {
     serverStatus.textContent = ar.serverFailed;
     log(String(e));

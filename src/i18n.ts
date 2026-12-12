@@ -130,7 +130,7 @@ export const ar = {
   // Renaming a name in every file
   renameSymbol: "إعادة تسمية الاسم",
   renameSymbolTitle: (n: string) => `إعادة تسمية ${n} في كل المشروع`,
-  renameSymbolHint: "الاسم الجديد. الأسماء العربية تُكتب بين « و » تلقائياً.",
+  renameSymbolHint: "الاسم الجديد، يُكتب كما هو. في ملفات برهان تبقى الأسماء العربية بلا علامات؛ وفي ملفات Lean وحدها يضيف كاتب ما يحتاجه Lean.",
   renameByLean: "هذه المواضع من Lean نفسه.",
   renameByText: "Lean لم يُجب، فهذه المواضع من بحث نصي عن الاسم كاملاً (خارج التعليقات والنصوص). راجعها قبل التطبيق.",
   noNameHere: "ضع المؤشر على اسم لتعيد تسميته",

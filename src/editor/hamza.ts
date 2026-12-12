@@ -83,8 +83,8 @@ export function collectNames(state: EditorState): NameOccurrence[] {
 }
 
 export function hamzaMessage(name: string, others: string[]): string {
-  const list = others.map((o) => `«${o}»`).join(" و");
-  return `«${name}» و${list} لا يختلفان إلا في الهمزة، وهما اسمان مختلفان. تحقّق من أن هذا مقصود.`;
+  const list = others.map((o) => `"${o}"`).join(" و");
+  return `"${name}" و${list} لا يختلفان إلا في الهمزة، وهما اسمان مختلفان. تحقّق من أن هذا مقصود.`;
 }
 
 export function hamzaDiagnostics(state: EditorState): Diagnostic[] {

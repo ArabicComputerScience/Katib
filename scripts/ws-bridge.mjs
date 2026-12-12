@@ -17,6 +17,14 @@
 //                      that holds the starting project.
 //   BURHAN_OPEN_ANYWHERE=1  the page may open and browse any folder of this
 //                      machine, not only BURHAN_PROJECTS (development only)
+//   KATIB_HOST_MOUNTS  folders of the computer that runs Docker, shared with
+//                      the container: "inside=outside" pairs separated by
+//                      "|", e.g. "/host/c=C:\|/host/d=D:\" (Windows) or
+//                      "/host=/" (Ubuntu). The page may open anything under
+//                      them, and sees and types the computer's own paths
+//                      (C:\Users\..., /home/...), not the container's.
+//   KATIB_HOST_HOME    the user's folder on that computer (C:\Users\name or
+//                      /home/name), offered first in the folder window.
 //   BURHAN_STATIC      folder with the built web page (vite build output).
 //                      When set, the page is served over HTTP on the same
 //                      port and the WebSocket lives at /lsp.
@@ -103,22 +111,83 @@ async function listProjects() {
 
 const within = (child, parent) => child === parent || child.startsWith(parent.endsWith(path.sep) ? parent : parent + path.sep);
 
+// ---- The computer's own folders, shared with the container -----------------
+
+/** One shared folder: `inside` the container, `outside` on the computer (as
+ *  the user knows it: `C:\` or `/`), and how the outside path is written. */
+const hostMounts = (process.env.KATIB_HOST_MOUNTS ?? "").split("|").map((pair) => {
+  const at = pair.indexOf("=");
+  if (at <= 0) return null;
+  const inside = path.posix.resolve(pair.slice(0, at).trim());
+  let outside = pair.slice(at + 1).trim();
+  if (!outside) return null;
+  const windows = /^[A-Za-z]:/.test(outside) || outside.startsWith("\\\\");
+  if (windows) { outside = outside.replace(/\//g, "\\"); if (!outside.endsWith("\\")) outside += "\\"; }
+  else outside = path.posix.resolve(outside);
+  return { inside, outside, windows };
+}).filter(Boolean);
+
+/** A container path as the user knows it on the computer (`/host/c/Users/x` -> `C:\Users\x`). */
+function toShown(p) {
+  if (typeof p !== "string") return p;
+  for (const m of hostMounts) {
+    if (!within(p, m.inside)) continue;
+    const rest = path.posix.relative(m.inside, p);
+    if (m.windows) return rest ? m.outside + rest.split("/").join("\\") : m.outside;
+    return rest ? path.posix.join(m.outside, rest) : m.outside;
+  }
+  return p;
+}
+
+/** A path the user typed or pasted, as the container reaches it. Container
+ *  paths that the page may already open are kept as they are. */
+function fromShown(p) {
+  if (typeof p !== "string" || !hostMounts.length) return p;
+  const t = p.trim().replace(/^"(.*)"$/, "$1");
+  const winLike = /^[A-Za-z]:([\\/]|$)/.test(t) || t.startsWith("\\\\");
+  if (!winLike && areas().some((a) => within(path.posix.resolve(t), a))) return t;
+  let best = null;
+  for (const m of hostMounts) {
+    if (m.windows !== winLike) continue;
+    if (winLike) {
+      const norm = t.replace(/\//g, "\\");
+      const full = /^[A-Za-z]:$/.test(norm) ? norm + "\\" : norm;
+      const base = m.outside.toLowerCase();
+      if ((full.toLowerCase() + (full.endsWith("\\") ? "" : "\\")).startsWith(base) && (!best || m.outside.length > best.m.outside.length))
+        best = { m, rest: full.slice(m.outside.length).split("\\").filter(Boolean) };
+    } else {
+      const abs = path.posix.resolve(t);
+      if (within(abs, m.outside) && (!best || m.outside.length > best.m.outside.length))
+        best = { m, rest: path.posix.relative(m.outside, abs).split("/").filter(Boolean) };
+    }
+  }
+  if (best) return path.posix.join(best.m.inside, ...best.rest);
+  if (winLike) throw new Error("this drive is not shared with Katib's Docker container: " + t
+    + " (shared: " + hostMounts.map((m) => m.outside).join(" ") + ")");
+  return t;
+}
+
+/** Folders the page may open: the projects folder, the starting project and the shared folders. */
+function areas() { return [projectsDir, startRoot, ...hostMounts.map((m) => m.inside)]; }
+
 /** The real path of `p` if the page may open or browse it, else an error. */
 async function allowedPlace(p) {
-  if (typeof p !== "string" || !path.isAbsolute(p)) throw new Error("not a folder Katib may open: " + p);
-  const real = await realpath(path.resolve(p)).catch(() => { throw new Error("not found: " + p); });
+  if (typeof p !== "string" || !p.trim()) throw new Error("not a folder Katib may open: " + p);
+  p = fromShown(p);
+  if (!path.isAbsolute(p)) throw new Error("not a folder Katib may open: " + p);
+  const real = await realpath(path.resolve(p)).catch(() => { throw new Error("not found: " + toShown(p)); });
   if (openAnywhere) return real;
-  for (const area of [projectsDir, startRoot]) {
+  for (const area of areas()) {
     const top = await realpath(area).catch(() => area);
     if (within(real, top)) return real;
   }
-  throw new Error("not a folder Katib may open: " + p + " (only folders under " + projectsDir + ")");
+  throw new Error("not a folder Katib may open: " + toShown(p) + " (only folders under " + projectsDir + ")");
 }
 
 /** The Lake project that holds `dir`: `dir` itself or the nearest folder above it
  *  with a lakefile, without leaving the folders the page may open. */
 async function projectRootFor(dir) {
-  const tops = openAnywhere ? [] : await Promise.all([projectsDir, startRoot].map((a) => realpath(a).catch(() => a)));
+  const tops = openAnywhere ? [] : await Promise.all(areas().map((a) => realpath(a).catch(() => a)));
   for (let cur = dir; ; cur = path.dirname(cur)) {
     if (!openAnywhere && !tops.some((t) => within(cur, t))) break;
     if (await isLake(cur)) return cur;
@@ -137,13 +206,15 @@ async function openPlace(p) {
     return { root, file: path.relative(root, real).split(path.sep).join("/") };
   }
   if (!st.isDirectory()) throw new Error("not a folder: " + p);
-  return { root: await projectRootFor(real), file: undefined };
+  const root = await projectRootFor(real);
+  if (root === "/" || hostMounts.some((m) => m.inside === root)) throw new Error("a whole drive is not a project: " + toShown(root));
+  return { root, file: undefined };
 }
 
 /** A folder as the "open a project" window lists it. */
 async function browse(p) {
   let dir = p;
-  if (!dir) dir = openAnywhere ? path.dirname(startRoot) : projectsDir;
+  if (!dir) dir = homeInside() ?? (openAnywhere ? path.dirname(startRoot) : projectsDir);
   dir = await allowedPlace(dir);
   if (!(await stat(dir)).isDirectory()) dir = path.dirname(dir);
   const entries = [];
@@ -158,16 +229,40 @@ async function browse(p) {
       if (SKIP.has(e.name)) continue;
       let burhan = false;
       try { burhan = (await readdir(full)).some((n) => n.endsWith(".brhn")); } catch { /* unreadable */ }
-      entries.push({ name: e.name, path: full, kind: "dir", lake: await isLake(full), burhan });
-    } else if (isSource(e.name)) entries.push({ name: e.name, path: full, kind: "file" });
+      entries.push({ name: e.name, path: full, shown: toShown(full), kind: "dir", lake: await isLake(full), burhan });
+    } else if (isSource(e.name)) entries.push({ name: e.name, path: full, shown: toShown(full), kind: "file" });
   }
   entries.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "dir" ? -1 : 1));
   const up = path.dirname(dir);
   let parent = up === dir ? null : up;
   if (parent && !openAnywhere) parent = await allowedPlace(parent).catch(() => null);
-  const places = [{ name: path.basename(projectsDir) || projectsDir, path: projectsDir }];
-  if (openAnywhere) places.unshift({ name: "~", path: process.env.HOME ?? process.env.USERPROFILE ?? "/" });
-  return { path: dir, parent, entries, lake: await isLake(dir), places };
+  return { path: dir, shown: toShown(dir), parent, entries, lake: await isLake(dir), places: await places() };
+}
+
+/** The user's own folder on the computer, as the container reaches it. */
+function homeInside() {
+  const home = process.env.KATIB_HOST_HOME;
+  if (!home || !hostMounts.length) return null;
+  try { return fromShown(home); } catch { return null; }
+}
+
+/** Where the folder window may start: the user's folder, every shared drive, the projects folder. */
+async function places() {
+  const out = [];
+  const add = async (name, p) => {
+    if (out.some((o) => o.path === p)) return;
+    try { if ((await stat(p)).isDirectory()) out.push({ name, path: p, shown: toShown(p) }); } catch { /* missing */ }
+  };
+  const home = homeInside();
+  if (home) {
+    await add("~", home);
+    await add("Desktop", path.join(home, "Desktop"));
+    await add("Documents", path.join(home, "Documents"));
+  }
+  for (const m of hostMounts) await add(m.outside, m.inside);
+  await add(path.basename(projectsDir) || projectsDir, projectsDir);
+  if (openAnywhere) await add("~", process.env.HOME ?? process.env.USERPROFILE ?? "/");
+  return out;
 }
 
 /** Path of `rel` inside `root`, refusing anything that leaves it (also through links). */
@@ -251,12 +346,12 @@ wss.on("connection", (ws) => {
     if (msg.t === "req") {
       try {
         let value;
-        if (msg.op === "projectInfo") value = await projectInfo(root);
+        if (msg.op === "projectInfo") value = { ...(await projectInfo(root)), shownRoot: toShown(root) };
         else if (msg.op === "listProjects") value = await listProjects();
         else if (msg.op === "openProject") {
           const o = await openPlace(msg.path);
           root = o.root;
-          value = { ...(await projectInfo(root)), file: o.file };
+          value = { ...(await projectInfo(root)), shownRoot: toShown(root), file: o.file };
         } else if (msg.op === "browse") value = await browse(msg.path);
         else if (msg.op === "read") value = await readFile(await inside(root, msg.path), "utf8");
         else if (msg.op === "write") {

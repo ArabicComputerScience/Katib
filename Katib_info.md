@@ -97,6 +97,33 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
   token; a whole drive is refused). The Node bridge (Docker) keeps the page
   inside `BURHAN_PROJECTS` and the starting project, unless
   `BURHAN_OPEN_ANYWHERE=1` (development only).
+* **The computer's own folders in Docker** (0.3.0): `KATIB_HOST_MOUNTS`
+  ("inside=outside" pairs, `|`-separated: `/host/c=C:\|/host/d=D:\` on
+  Windows, `/host=/` on Ubuntu) lists folders of the computer shared with
+  the container. `ws-bridge.mjs` lets the page open them, writes paths back
+  the user's way (`toShown`: `shown` on folder entries and listings,
+  `shownRoot` in `ProjectInfo`) and reads typed or pasted ones (`fromShown`;
+  a container path inside the allowed areas is kept as it is, so `/projects`
+  still works with `/host=/`). `KATIB_HOST_HOME` is where the folder window
+  starts. A whole drive is refused as a project. `docker-compose.windows.yml`
+  (C:) and `docker-compose.linux.yml` (`/`, run as `KATIB_UID:KATIB_GID`)
+  set this up and bind 127.0.0.1 only (`ports: !override`, Compose 2.24+).
+  `windows/katib.ps1` writes `docker-compose.drives.local.yml` (git-ignored)
+  for every fixed drive, starts Docker Desktop and the container if needed,
+  and opens `?project=<path>`; `windows/install.ps1` registers `.brhn`, the
+  folder menu and shortcuts in HKCU. `linux/katib.sh` and `linux/install.sh`
+  do the same with a `.desktop` file and a MIME type. The page drops
+  `?project=` from the address once it is open, and says why when it failed.
+* **Burhan without «»** (0.3.0): Lean prints names it cannot parse in «»
+  (`«مربع» («س» : عدد)`). `HostTransport` in `src/lsp/lean.ts` remembers the
+  ids of hover, completion, signature and goal requests about Burhan files
+  (`speaksBurhan`: `.brhn`, or a file with `import Burhan`) and passes their
+  answers, and the diagnostics of those files, through `withoutGuillemetsDeep`
+  (`sources.ts`): «x» becomes x when x is a plain name; `data`, `uri`,
+  `range` and `command` go back to Lean unchanged. F2 in such files writes
+  the new name without «» (`burhanSpelling` in `refactor.ts`), except where
+  the file wrote «» (a `def «طول»` in a library file). Import lines keep
+  their «»: Lean reads the header before Burhan's parser exists.
 * **Burhan files** (0.3.0): `.brhn` files are sources (`src/project/sources.ts`):
   listed by all three servers, sent to Lean with language id `lean4`, read for
   the import graph and the words, renamed with their importers. Only `.lean`
@@ -198,8 +225,10 @@ Desktop package: `npx tauri build --bundles deb`. Rust tests: `cd src-tauri && c
 
 ### Docker
 
-`docker compose up --build`, then http://localhost:8080. For his folder:
-`docker compose -f docker-compose.yml -f docker-compose.lean-arabic.yml up --build`.
+`docker compose up --build`, then http://localhost:8080. Any folder of the
+computer: `windows\katib.cmd [path]` (all drives) or `linux/katib.sh [path]`;
+the Burhan repository alone:
+`docker compose -f docker-compose.yml -f docker-compose.burhan.yml up --build`.
 
 ## 6. Features and how they work
 
@@ -232,7 +261,8 @@ Desktop package: `npx tauri build --bundles deb`. Rust tests: `cd src-tauri && c
   or moving a `.lean` file or a folder rewrites every `import` that names its
   modules (Arabic parts written in «»), after a preview. Unsaved changes in
   moved files are saved first; their tabs follow the new names.
-* **Renaming a name (F2)**: asks for the new name (Arabic gets «» added),
+* **Renaming a name (F2)**: asks for the new name (Arabic gets «» added in
+  plain Lean files, not in Burhan files),
   then uses Lean's `textDocument/rename` when the server advertises it,
   otherwise a whole-word search across the project outside comments and
   strings. A preview shows every changed line first. Open files are changed
@@ -254,9 +284,16 @@ keywords, 9 tactics), the movable windows (undock, move, keep on screen,
 remembered after reload, dock, resize, hide, split handle), a new `.brhn`
 file, Ctrl+O, the phone layout. That script is not in the repository (it
 needs Playwright); the WebKitGTK checks below were not rerun for 0.3.0.
+Then, the same day, 45 unit tests and 61 browser checks: the mouse wheel
+scrolls the editor (it had no height of its own), no «» in goals, hovers and
+messages of Burhan files with real Lean, and the computer's paths through
+stand-ins for a Windows C: drive and an Ubuntu `/` (KATIB_HOST_MOUNTS).
 Not tested for 0.3.0: the Rust side (no Rust toolchain on the PC; the
 changes are small: `.brhn` in the file list, `open_project` taking a file),
-the pip server running on Windows itself.
+the pip server running on Windows itself. The launchers and installers in
+`windows/` and `linux/` were parsed (PowerShell parser, `sh -n`) and their
+Compose files checked with `docker compose config`, but not run; Docker
+with a real drive shared was tried only to list `C:\`.
 
 Tested for 0.2.0 (Linux sandbox, 12 December 2026): 34 Node unit tests, 7 Python tests,
 Rust tests, 48 project checks in WebKitGTK through the Node bridge and again

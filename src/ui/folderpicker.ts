@@ -1,5 +1,5 @@
 // "Open a project": a window that walks the folders of the computer (or, in
-// Docker, the folders under /projects) through the server, since a web page
+// Docker, the folders under /projects and the computer's shared drives) through the server, since a web page
 // cannot read folder paths itself. Lake projects and folders with Burhan
 // files are marked. Opening a folder opens the Lake project that holds it;
 // opening a .lean or .brhn file opens its project and that file.
@@ -94,7 +94,7 @@ export function pickProject(opts: PickerOptions): Promise<string | null> {
       }
       current = listing;
       selected = null;
-      input.value = listing.path;
+      input.value = listing.shown ?? listing.path;
       up.disabled = !listing.parent;
       list.replaceChildren();
       if (!listing.entries.length) list.append(el("li", "muted picker-empty", ar.pickerEmpty));
@@ -103,6 +103,7 @@ export function pickProject(opts: PickerOptions): Promise<string | null> {
         li.setAttribute("role", "option");
         li.tabIndex = 0;
         li.dataset.path = entry.path;
+        li.title = entry.shown ?? entry.path;
         li.append(el("span", "picker-icon", entry.kind === "dir" ? (entry.lake ? "◆" : "▸") : "≡"));
         const name = el("bdi", "picker-name", entry.name);
         name.setAttribute("dir", "auto");
@@ -122,7 +123,7 @@ export function pickProject(opts: PickerOptions): Promise<string | null> {
         list.append(li);
       }
       places.replaceChildren();
-      const chips: { name: string; path: string; cls: string }[] = [
+      const chips: { name: string; path: string; shown?: string; cls: string }[] = [
         ...listing.places.map((p) => ({ ...p, cls: "place" })),
         ...opts.recent.slice(0, 6).map((p) => ({ name: p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || p, path: p, cls: "recent" })),
       ];
@@ -133,7 +134,7 @@ export function pickProject(opts: PickerOptions): Promise<string | null> {
         const n = el("bdi", "", c.name);
         n.setAttribute("dir", "auto");
         b.append(n);
-        b.title = c.path;
+        b.title = c.shown ?? c.path;
         // A recent project opens at once; a place is browsed.
         b.onclick = () => (c.cls === "recent" ? done(c.path) : void show(c.path));
         places.append(b);

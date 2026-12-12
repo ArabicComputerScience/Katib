@@ -6,11 +6,14 @@
 set -e
 PROJECTS=${BURHAN_PROJECTS:-/projects}
 PROJECT=${BURHAN_PROJECT:-$PROJECTS/hello}
-mkdir -p "$PROJECTS"
+# Running as a user other than root (docker-compose.linux.yml) the projects
+# folder may not be writable: then the examples are simply not copied.
+[ -n "$HOME" ] && mkdir -p "$HOME" 2>/dev/null || true
+mkdir -p "$PROJECTS" 2>/dev/null || true
 for example in hello burhan-arabic; do
   if [ ! -e "$PROJECTS/$example" ] && [ ! -e "$PROJECTS/.katib-$example-copied" ]; then
     echo "First run: copying the example project $example to $PROJECTS/$example"
-    cp -r "/opt/burhan/examples/$example" "$PROJECTS/$example"
+    cp -r "/opt/burhan/examples/$example" "$PROJECTS/$example" || { echo "Could not copy it (the folder is not writable); skipped." >&2; continue; }
     touch "$PROJECTS/.katib-$example-copied" 2>/dev/null || true
   fi
 done
@@ -19,6 +22,7 @@ if [ ! -d "$PROJECT" ]; then
   echo "Starting with $PROJECTS/hello instead." >&2
   PROJECT=$PROJECTS/hello
 fi
+[ -d "$PROJECT" ] || PROJECT=/opt/burhan/examples/hello
 if [ -z "$BURHAN_LSP_CMD" ] && ! command -v lake >/dev/null 2>&1; then
   echo "Lean is not installed in this image (built with INSTALL_LEAN=0)." >&2
   echo "Set BURHAN_LSP_CMD to a language server, or rebuild without INSTALL_LEAN=0." >&2

@@ -1,0 +1,35 @@
+# Katib in Docker on Windows, able to open any project on the computer.
+# Use it together with docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.windows.yml up --build
+#
+# or simply run windows\katib.cmd (it adds every drive, not only C:, and
+# opens the browser). Then open http://localhost:8080 and press Ctrl+O: the
+# folder window starts in your user folder and shows Windows paths
+# (C:\Users\...\Desktop\...). You can also paste a path copied from Explorer.
+#
+# Notes
+# * The whole C: drive is shared with the container, read and write, so
+#   Katib only answers this computer (127.0.0.1): a phone on the Wi-Fi
+#   cannot connect in this mode. Files Katib saves are saved on your disk.
+# * Other drives: add them below (and to KATIB_HOST_MOUNTS), or use
+#   windows\katib.cmd, which finds them. Docker Desktop must be allowed to
+#   share them (Settings > Resources > File sharing, if it asks).
+# * Lean inside Docker is Linux Lean: the first time it opens a project, it
+#   builds that project's .lake folder for Linux. Lean on Windows rebuilds it
+#   for Windows when you go back to VS Code. That only costs build time.
+services:
+  burhan:
+    ports: !override
+      - "127.0.0.1:${BURHAN_PORT:-8080}:8080"
+    environment:
+      KATIB_HOST_MOUNTS: "/host/c=C:\\"
+      KATIB_HOST_HOME: "${USERPROFILE:-C:\\Users}"
+    volumes:
+      - type: bind
+        source: "C:\\"
+        target: /host/c
+#     - type: bind
+#       source: "D:\\"
+#       target: /host/d
+# and then:  KATIB_HOST_MOUNTS: "/host/c=C:\\|/host/d=D:\\"

@@ -1,3 +1,6 @@
 # Shell scripts run inside the Linux container: keep LF line endings on Windows too.
 *.sh text eol=lf
 Dockerfile text eol=lf
+# Windows scripts: CRLF, as cmd.exe and PowerShell expect.
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

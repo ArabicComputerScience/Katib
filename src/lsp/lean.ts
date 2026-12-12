@@ -10,6 +10,7 @@ import { LSPClient, type Transport, serverDiagnostics, hoverTooltips,
 import { keymap } from "@codemirror/view";
 import type { Host } from "../host";
 import { KatibWorkspace } from "./workspace";
+import { withoutGuillemetsDeep } from "../project/sources";
 
 export interface Position { line: number; character: number }
 export interface Range { start: Position; end: Position }
@@ -26,16 +27,57 @@ export interface FileProgress {
 
 type Listener<T> = (value: T) => void;
 
-/** A Transport for lsp-client that goes through the host. */
-class HostTransport implements Transport {
+/** Requests whose answers are text shown to the user (or typed in by completion). */
+const SHOWN = /"method"\s*:\s*"(?:textDocument\/(?:hover|completion|signatureHelp)|completionItem\/resolve|\$\/lean\/plain(?:Term)?Goal)"/;
+
+/** A Transport for lsp-client that goes through the host.
+ *
+ *  In a Burhan file, Arabic names are written as they are: `مربع`, not
+ *  `«مربع»`. Lean's answers still put them in «» (its own parser needs them),
+ *  so for Burhan files the transport takes the «» off goals, hovers,
+ *  completions and messages before the editor sees them. */
+export class HostTransport implements Transport {
   private handlers = new Set<(m: string) => void>();
+  /** Ids of pending requests about a Burhan file. */
+  private burhanIds = new Set<number | string>();
+  private lastCompletionBurhan = false;
+  isBurhan: (uri: string) => boolean = () => false;
   constructor(private host: Host) {}
   send(message: string) {
+    if (SHOWN.test(message)) {
+      try {
+        const m = JSON.parse(message);
+        let burhan = typeof m.params?.textDocument?.uri === "string" && this.isBurhan(m.params.textDocument.uri);
+        if (m.method === "textDocument/completion") this.lastCompletionBurhan = burhan;
+        if (m.method === "completionItem/resolve") burhan = this.lastCompletionBurhan;
+        if (burhan && m.id !== undefined) {
+          this.burhanIds.add(m.id);
+          if (this.burhanIds.size > 200) this.burhanIds.delete(this.burhanIds.values().next().value!);
+        }
+      } catch { /* not JSON: send as is */ }
+    }
     this.host.sendLsp(message).catch((e) => console.error("LSP send failed", e));
   }
   subscribe(h: (m: string) => void) { this.handlers.add(h); }
   unsubscribe(h: (m: string) => void) { this.handlers.delete(h); }
-  deliver(m: string) { for (const h of this.handlers) h(m); }
+  deliver(m: string) {
+    if (m.includes("«")) m = this.forBurhan(m);
+    for (const h of this.handlers) h(m);
+  }
+  private forBurhan(m: string): string {
+    try {
+      const msg = JSON.parse(m);
+      if (msg.id !== undefined && msg.method === undefined && this.burhanIds.delete(msg.id)) {
+        msg.result = withoutGuillemetsDeep(msg.result);
+        return JSON.stringify(msg);
+      }
+      if (msg.method === "textDocument/publishDiagnostics" && typeof msg.params?.uri === "string" && this.isBurhan(msg.params.uri)) {
+        msg.params.diagnostics = withoutGuillemetsDeep(msg.params.diagnostics);
+        return JSON.stringify(msg);
+      }
+    } catch { /* not JSON: pass it on */ }
+    return m;
+  }
 }
 
 export type ServerState = "starting" | "ready" | "restarting" | "failed";
@@ -121,6 +163,9 @@ export class LeanConnection {
   onLog(l: Listener<string>) { this.logListeners.add(l); }
 
   get workspace() { return this.client.workspace as KatibWorkspace; }
+
+  /** Which files are Burhan files (their Arabic names are shown without «»). */
+  set isBurhan(test: (uri: string) => boolean) { this.transport.isBurhan = test; }
 
   /** Tell Lean a file was saved (it may then report that files importing it are out of date). */
   didSave(uri: string) {

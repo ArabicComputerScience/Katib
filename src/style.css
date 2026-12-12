@@ -87,8 +87,11 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 .vocab-tac .vocab-word { color: #0b5e8a; }
 .vocab-where { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.editor-area { display: flex; flex-direction: row; min-width: 0; }
-.pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; }
+.editor-area { display: flex; flex-direction: row; min-width: 0; min-height: 0; overflow: hidden; }
+.pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* The editor fills what the tab bar leaves and scrolls inside (mouse wheel included):
+   without a height of its own it grew as tall as the file and nothing scrolled. */
+.editor-host { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .editor-area.split .pane[data-pane="0"] { flex: var(--pane-a, 1) 1 0; }
 .editor-area.split .pane[data-pane="1"] { flex: var(--pane-b, 1) 1 0; }
 .editor-area.split .pane.focused .tab-bar { box-shadow: inset 0 -2px 0 var(--teal); }

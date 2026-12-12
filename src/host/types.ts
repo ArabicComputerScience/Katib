@@ -18,13 +18,18 @@ export interface ProjectInfo {
   lake?: boolean;
   /** When a source file was opened (not a folder): its path relative to `root`. */
   file?: string;
+  /** `root` as the user knows it on their computer, when that differs (Docker:
+   *  `C:\Users\name\proj` for the container's `/host/c/Users/name/proj`). */
+  shownRoot?: string;
 }
 
 /** One entry of a folder, as the "open a project" window lists it. */
 export interface FolderEntry {
   name: string;
-  /** Absolute path. */
+  /** Absolute path, as the server reaches it (pass this back). */
   path: string;
+  /** The same path as the user knows it on their computer, when it differs. */
+  shown?: string;
   kind: "dir" | "file";
   /** A folder that is a Lake project (it has a lakefile or a lean-toolchain). */
   lake?: boolean;
@@ -36,6 +41,8 @@ export interface FolderEntry {
 export interface FolderListing {
   /** Absolute path of the folder. */
   path: string;
+  /** The same path as the user knows it on their computer, when it differs. */
+  shown?: string;
   /** The folder above, or null at the top (a drive, `/`, or the folder Katib may not leave). */
   parent: string | null;
   /** Sub-folders, then the source files (`.lean`, `.brhn`) in it. */
@@ -43,7 +50,7 @@ export interface FolderListing {
   /** True when this folder is itself a Lake project. */
   lake: boolean;
   /** Places to start from: drives on Windows, the home folder, the projects folder. */
-  places: { name: string; path: string }[];
+  places: { name: string; path: string; shown?: string }[];
 }
 
 /** A project the user can switch to from the project menu. */

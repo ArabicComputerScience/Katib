@@ -14,3 +14,4 @@ python/katib/examples/
 python/build/
 python/*.egg-info/
 dist-py/
+docker-compose.drives.local.yml

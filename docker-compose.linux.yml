@@ -1,0 +1,33 @@
+# Katib in Docker on Ubuntu (or any Linux), able to open any project on the
+# computer. Use it together with docker-compose.yml:
+#
+#   KATIB_UID=$(id -u) KATIB_GID=$(id -g) \
+#     docker compose -f docker-compose.yml -f docker-compose.linux.yml up --build
+#
+# or simply run linux/katib.sh (it does this and opens the browser). Then
+# open http://localhost:8080 and press Ctrl+O: the folder window starts in
+# your home folder and shows the computer's own paths (/home/you/...).
+#
+# Notes
+# * The whole file system (/) is shared with the container, so Katib only
+#   answers this computer (127.0.0.1): a phone on the Wi-Fi cannot connect in
+#   this mode.
+# * Katib runs as you (KATIB_UID / KATIB_GID), not as root: it can change
+#   exactly the files you can change, and the files it saves stay yours.
+# * A project whose lean-toolchain names a Lean version that is not in the
+#   image cannot download it in this mode (the image's Lean folder belongs to
+#   root). Use the pip version for such projects, or install that version
+#   in the image.
+services:
+  burhan:
+    user: "${KATIB_UID:-1000}:${KATIB_GID:-1000}"
+    ports: !override
+      - "127.0.0.1:${BURHAN_PORT:-8080}:8080"
+    environment:
+      KATIB_HOST_MOUNTS: "/host=/"
+      KATIB_HOST_HOME: "${HOME:-/home}"
+      HOME: /tmp/katib-home
+    volumes:
+      - type: bind
+        source: /
+        target: /host

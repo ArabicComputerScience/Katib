@@ -7,6 +7,7 @@
 // Everything here is plain text work, without the editor, so it can be tested.
 
 import { parseImports, moduleKey, moduleOfFile } from "./imports";
+import { speaksBurhan, withoutGuillemets } from "./sources";
 
 /** One replacement in a file's text (offsets in UTF-16 code units, like the editor). */
 export interface Edit { from: number; to: number; insert: string }
@@ -188,4 +189,19 @@ export function cleanPath(input: string): string | null {
   if (!p || p.startsWith("/") || /^[A-Za-z]:/.test(p)) return null;
   if (p.split("/").some((s) => s === "" || s === "." || s === ".." || /[<>:"|?*\u0000-\u001f]/.test(s) || /[. ]$/.test(s))) return null;
   return p;
+}
+
+/** Burhan reads Arabic names as they are, so in a Burhan file (a `.brhn` file,
+ *  or one that imports Burhan) a renamed name is written without «»: `مربع`,
+ *  not `«مربع»`. A place written in «» stays so (`def «طول»` in a library
+ *  file, where Lean's own `def` reads the name). Other files keep the «»
+ *  that Lean needs. */
+export function burhanSpelling(edits: FileEdits, texts: Map<string, string>): FileEdits {
+  const out: FileEdits = new Map();
+  for (const [file, es] of edits) {
+    const text = texts.get(file) ?? "";
+    if (!speaksBurhan(file, text)) { out.set(file, es); continue; }
+    out.set(file, es.map((e) => (text[e.from] === "«" ? e : { ...e, insert: withoutGuillemets(e.insert) })));
+  }
+  return out;
 }

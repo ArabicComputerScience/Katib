@@ -33,8 +33,22 @@ This is a working prototype, not a release yet.
   opens a folder (the whole Lake project that holds it) or a `.lean` /
   `.brhn` file (its project, with that file in front). Recent projects are
   one click away. `katib Examples.brhn` opens the file and its project.
-  With pip any folder of your computer can be opened; in Docker, the
-  folders under `/projects` (see `docker-compose.burhan.yml`).
+  With pip and the desktop app any folder of your computer can be opened;
+  Docker too, on Windows and Ubuntu, with `windows\katib.cmd` or
+  `linux/katib.sh` (see [Opening any project on your computer](#opening-any-project-on-your-computer)).
+* **Part of Windows and Ubuntu.** `windows\install.ps1` (or
+  `linux/install.sh`) makes a double click on a `.brhn` file open it in
+  Katib, adds "Open in Katib" to folders, and puts Katib in "Open with" for
+  `.lean` files.
+* **Burhan without «».** Lean writes Arabic names in «» (`«مربع» («س» : عدد)`)
+  because its own parser cannot read them; Burhan can, so in Burhan files
+  (`.brhn`, or a file that imports Burhan) Katib shows goals, messages,
+  hovers and completions without them (`مربع (س : عدد) : عدد`), and a
+  renamed name is written plainly. Only `.lean` files without Burhan, and
+  `import` lines (read before Burhan is loaded), keep the «» Lean needs.
+* **The mouse wheel scrolls the editor.** The editor had no height of its
+  own, grew as tall as the file, and only the keyboard could move through
+  it.
 * **Windows that move.** The project panel (files) and the Lean panel
   (goals and messages) have a title bar. Drag a handle to resize a panel;
   drag its title to undock it into a floating window that you move
@@ -116,14 +130,36 @@ Katib opens a whole Lake project, not one file:
 * **Several projects**: the project menu in the header switches between
   the Lean projects next to the open one (in Docker: those under `/projects`).
 
-### Opening your Windows folder `C:\Users\hp UCGS.ma\Desktop\Lean arabic`
+### Opening any project on your computer
 
-* **pip**: `katib "C:\Users\hp UCGS.ma\Desktop\Lean arabic"`.
-* **Desktop app**: "فتح مجلد…" and pick the folder, or start
-  `Katib.exe "C:\Users\hp UCGS.ma\Desktop\Lean arabic"`.
-* **Docker**: `docker compose -f docker-compose.yml -f docker-compose.lean-arabic.yml up --build`
-  (that file mounts the folder as `/projects/lean-arabic`; read its notes on
-  the `.lake` folder and the Lean version).
+Any folder or `.lean` / `.brhn` file opens: Katib opens the Lake project
+that holds it (and the file, in front).
+
+* **pip** (Windows, Ubuntu, macOS): `katib "C:\path\to\project"`, or
+  `katib ~/projects/Examples.brhn`; in the page, Ctrl+O browses the whole
+  computer.
+* **Desktop app**: "فتح مجلد…" (Ctrl+O) shows the system's folder dialog,
+  or start `Katib.exe "C:\path\to\project"`.
+* **Docker on Windows**: `windows\katib.cmd` starts Katib with every fixed
+  drive (C:, D:, …) shared and opens the browser; `windows\katib.cmd
+  "C:\path\to\project"` (or a `.brhn` file) opens that project. The folder
+  window starts in your user folder and shows Windows paths; a path copied
+  from Explorer can be pasted into it. Without the script:
+  `docker compose -f docker-compose.yml -f docker-compose.windows.yml up --build` (C: only).
+* **Docker on Ubuntu**: `linux/katib.sh [folder or file]`, or
+  `KATIB_UID=$(id -u) KATIB_GID=$(id -g) docker compose -f docker-compose.yml -f docker-compose.linux.yml up --build`.
+  The whole file system is shared, and Katib runs as you, not as root.
+* **From Explorer / Files**: run `powershell -ExecutionPolicy Bypass -File windows\install.ps1`
+  (or `sh linux/install.sh`) once: a double click on a `.brhn` file opens
+  it in Katib, a right click on a folder (Windows 11: "Show more options")
+  has "Open in Katib", and `.lean` files have Katib in "Open with". Nothing
+  needs an administrator; `-Uninstall` (`--remove`) takes it away.
+
+In these Docker modes Katib answers this computer only (127.0.0.1), since
+your whole disk is shared: a phone on the Wi-Fi cannot connect. The first
+time a project is opened, Linux Lean in Docker builds its `.lake` folder
+for Linux; Lean on Windows rebuilds it for Windows later (only build time
+is lost). To share a single folder instead, see `docker-compose.burhan.yml`.
 
 ## Try it with Docker (nothing else to install)
 
@@ -206,9 +242,11 @@ that opens first.
 Version 0.3.0 (Burhan files, opening projects, windows that move), tested
 on Windows 11 in Docker (Linux containers):
 
-* **Unit tests** (`npm test`, 40): the 34 before, plus `.brhn` files in the
-  import graph and in import rewriting, words declared with `arSym`, and
-  `\from` / `\mf`. `tsc` and `vite build` pass.
+* **Unit tests** (`npm test`, 45): the 34 before, plus `.brhn` files in the
+  import graph and in import rewriting, words declared with `arSym`,
+  `\from` / `\mf`, and taking Lean's «» off for Burhan files (names only,
+  Burhan files only, never data sent back to Lean; renames keep «» where
+  the file wrote them). `tsc` and `vite build` pass.
 * **Python package** (9 tests): the 7 before, plus opening any folder (the
   Lake project that holds it) or a `.brhn` file, and listing folders.
 * **39 checks in Chromium (Playwright), against real Lean 4.36.0** through
@@ -223,10 +261,25 @@ on Windows 11 in Docker (Linux containers):
   layout. These checks found and fixed a bug in switching projects with
   real Lean (the new server got the old files' `didClose` before its
   `initialize` and stopped).
+* **22 more checks** for the mouse wheel, «» and opening projects of the
+  computer (61 in all, all passing): the editor fits in the window and the
+  wheel scrolls it; with real Lean, the goals of `مبرهنة التناظر` read
+  `أ ب : عدد ⊢ أ = ب → ب = أ`, `مضروب 3 = 6` has no «», the hover on `مربع`
+  reads `مربع (س : عدد) : عدد`, and the error for an unknown name reads
+  ``Unknown identifier `مجهول` `` (Lean itself wrote `«مربع» («س» : عدد)`,
+  `⊢ «أ» = «ب» → …` and `` `«مجهول»` ``). With a stand-in C: drive: the
+  folder window starts at `C:\Users\me`, offers C:\ and Desktop, takes a
+  pasted Explorer path to a `.brhn` file, shows Windows paths, opens the
+  project with its Windows path in the header, says when a drive is not
+  shared, refuses a whole drive, and `?project=C:\…\Examples2.brhn` (the
+  launcher's address) opens that file. With a stand-in Ubuntu `/`: the
+  home folder, typed `/home/…` paths, and Katib's own `/projects` paths.
 
 Not tested in 0.3.0: the desktop app (the Rust changes for `.brhn` files and
 opening a file were not compiled here), the pip server on Windows itself
-(its tests ran on Linux), and Safari/WebKit.
+(its tests ran on Linux), Safari/WebKit, the launchers and installers
+(`windows\*.ps1`, `linux/*.sh`: written, not run), and Docker with a real
+drive or `/` shared (stand-ins were used).
 
 Version 0.2.0 (projects, files, pip), tested in a Linux sandbox:
 

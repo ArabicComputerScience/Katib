@@ -1,0 +1,88 @@
+// Burhan writes Arabic names as they are (`مربع`), never `«مربع»`: Katib takes
+// Lean's «» off what it shows for Burhan files, and writes renamed names
+// without them there.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { speaksBurhan, withoutGuillemets, withoutGuillemetsDeep } from "../../src/project/sources";
+import { burhanSpelling, type FileEdits } from "../../src/project/refactor";
+import { HostTransport } from "../../src/lsp/lean";
+
+test("names lose their «», anything else keeps them", () => {
+  assert.equal(withoutGuillemets("مربع : عدد → عدد"), "مربع : عدد → عدد");
+  assert.equal(withoutGuillemets("«مربع» (س : عدد) : عدد"), "مربع (س : عدد) : عدد");
+  assert.equal(withoutGuillemets("«نقطة».«س» : عدد"), "نقطة.س : عدد");
+  assert.equal(withoutGuillemets("«من_إلى» 1 5"), "من_إلى 1 5");
+  assert.equal(withoutGuillemets("unknown identifier '«مضروب»'"), "unknown identifier 'مضروب'");
+  assert.equal(withoutGuillemets("«my name» and «»"), "«my name» and «»");
+  assert.equal(withoutGuillemets("«a+b»"), "«a+b»");
+});
+
+test("which files speak Burhan", () => {
+  assert.ok(speaksBurhan("Examples.brhn"));
+  assert.ok(speaksBurhan("Test.lean", "-- notes\nimport Burhan\n\nعرف س := 1\n"));
+  assert.ok(speaksBurhan("Test.lean", "import Lean Burhan\n"));
+  assert.ok(!speaksBurhan("Burhan/Prelude.lean", "import Burhan.Syntax\n"));
+  assert.ok(!speaksBurhan("Hello.lean", "import Hello.Basic\n"));
+  assert.ok(!speaksBurhan("Hello.lean", null));
+});
+
+test("deep: every shown string, never what goes back to the server", () => {
+  const item = { label: "«طول»", detail: "List α → Nat", textEdit: { range: { start: { line: 1, character: 2 } }, newText: "«طول»" },
+    data: { name: "«طول»" }, documentation: { kind: "markdown", value: "```lean\n«طول» : List α → Nat\n```" } };
+  const out = withoutGuillemetsDeep(item);
+  assert.equal(out.label, "طول");
+  assert.equal(out.textEdit.newText, "طول");
+  assert.equal(out.documentation.value, "```lean\nطول : List α → Nat\n```");
+  assert.deepEqual(out.data, { name: "«طول»" });
+  assert.equal(item.label, "«طول»", "the original is not changed");
+});
+
+test("a rename writes Arabic names plainly in Burhan files only", () => {
+  const texts = new Map([
+    ["Examples.brhn", "import Burhan\nعرف مربع (س : عدد) : عدد := س * س\nاحسب مربع 3\n"],
+    ["Lib.lean", "def «مربع» := 1\n#eval «مربع»\n"],
+    ["Mixed.lean", "import Burhan\ndef «مربع» := 1\nاحسب مربع\n"],
+  ]);
+  const at = (file: string, word: string, nth = 0) => {
+    let i = -1;
+    for (let k = 0; k <= nth; k++) i = texts.get(file)!.indexOf(word, i + 1);
+    return { from: i, to: i + word.length, insert: "«ضعف»" };
+  };
+  const edits: FileEdits = new Map([
+    ["Examples.brhn", [at("Examples.brhn", "مربع"), at("Examples.brhn", "مربع", 1)]],
+    ["Lib.lean", [at("Lib.lean", "«مربع»"), at("Lib.lean", "«مربع»", 1)]],
+    ["Mixed.lean", [at("Mixed.lean", "«مربع»"), at("Mixed.lean", "مربع", 1)]],
+  ]);
+  const out = burhanSpelling(edits, texts);
+  assert.deepEqual(out.get("Examples.brhn")!.map((e) => e.insert), ["ضعف", "ضعف"]);
+  assert.deepEqual(out.get("Lib.lean")!.map((e) => e.insert), ["«ضعف»", "«ضعف»"]);
+  // `def «مربع»` keeps its «» (Lean's own def reads the name), `احسب مربع` does not need them.
+  assert.deepEqual(out.get("Mixed.lean")!.map((e) => e.insert), ["«ضعف»", "ضعف"]);
+});
+
+test("the transport cleans Lean's answers about Burhan files only", async () => {
+  const sent: string[] = [];
+  const host = { sendLsp: async (m: string) => { sent.push(m); } } as any;
+  const t = new HostTransport(host);
+  t.isBurhan = (uri) => uri.endsWith(".brhn");
+  const got: any[] = [];
+  t.subscribe((m) => got.push(JSON.parse(m)));
+  const req = (id: number, method: string, uri: string) =>
+    t.send(JSON.stringify({ jsonrpc: "2.0", id, method, params: { textDocument: { uri }, position: { line: 0, character: 0 } } }));
+  req(1, "$/lean/plainGoal", "file:///p/Examples.brhn");
+  req(2, "$/lean/plainGoal", "file:///p/Lib.lean");
+  req(3, "textDocument/hover", "file:///p/Examples.brhn");
+  t.deliver(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { rendered: "س : عدد\n⊢ «مربع» س = س * س", goals: ["⊢ «مربع» س = س * س"] } }));
+  t.deliver(JSON.stringify({ jsonrpc: "2.0", id: 2, result: { rendered: "⊢ «مربع» = 1", goals: ["⊢ «مربع» = 1"] } }));
+  t.deliver(JSON.stringify({ jsonrpc: "2.0", id: 3, result: { contents: { kind: "markdown", value: "«مربع» (س : عدد) : عدد" } } }));
+  t.deliver(JSON.stringify({ jsonrpc: "2.0", method: "textDocument/publishDiagnostics",
+    params: { uri: "file:///p/Examples.brhn", diagnostics: [{ message: "unknown identifier '«مضروب»'", range: {} }] } }));
+  t.deliver(JSON.stringify({ jsonrpc: "2.0", method: "textDocument/publishDiagnostics",
+    params: { uri: "file:///p/Lib.lean", diagnostics: [{ message: "unknown identifier '«مضروب»'", range: {} }] } }));
+  assert.equal(sent.length, 3);
+  assert.deepEqual(got[0].result.goals, ["⊢ مربع س = س * س"]);
+  assert.deepEqual(got[1].result.goals, ["⊢ «مربع» = 1"]);
+  assert.equal(got[2].result.contents.value, "مربع (س : عدد) : عدد");
+  assert.equal(got[3].params.diagnostics[0].message, "unknown identifier 'مضروب'");
+  assert.equal(got[4].params.diagnostics[0].message, "unknown identifier '«مضروب»'");
+});
