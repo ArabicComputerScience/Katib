@@ -42,7 +42,7 @@ function bridgeUrl(): string {
     return asked;
   }
   if (import.meta.env.VITE_ALBURHAN_BRIDGE === "same-origin") {
-    // `pip install katib` serves the page with ?token=… (like Jupyter): the
+    // `pip install alkatib` serves the page with ?token=… (like Jupyter): the
     // server also keeps it in a cookie, and the page passes it on to /lsp.
     const token = params.get("token");
     let url = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/lsp`;

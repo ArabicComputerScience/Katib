@@ -2,7 +2,7 @@
 
 Only what the page needs: text messages (also in several fragments),
 ping/pong and close. Written with the standard library so that
-`pip install katib` pulls in nothing else.
+`pip install alkatib` pulls in nothing else.
 """
 from __future__ import annotations
 

@@ -43,7 +43,7 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
    itself: one vocabulary file mapping Arabic terms to Lean, with old terms
    kept as deprecated aliases.
 4. **Installing must be simple.** Decision of 12 December 2026: **up to version
-   1.0, `pip install katib` is the main way to install** (like Jupyter). The
+   1.0, `pip install alkatib` is the main way to install** (like Jupyter). The
    desktop installers (Tauri: .exe, .dmg, .deb with Lean inside, nothing else
    to install) come **after 1.0**. Keep the Tauri code working meanwhile.
    Publishing to PyPI needs Zouhair's yes; it has not been done.

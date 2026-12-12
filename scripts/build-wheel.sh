@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the `pip install katib` package (a wheel) into dist-py/.
+# Build the `pip install alkatib` package (a wheel) into dist-py/.
 # The page is built for "same origin" (it talks to /lsp on the server that
 # served it) and copied into the Python package with the example projects.
 # Needs Python with the `build` package (pip install build); PYTHON=… picks one.

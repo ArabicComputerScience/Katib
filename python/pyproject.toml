@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "katib"
-version = "0.3.0"
+name = "alkatib"
+version = "0.3.1"
 description = "Katib (كاتب): an Arabic, right-to-left editor for AlBurhan and Lean 4 that runs in your browser, like Jupyter."
 readme = "README.md"
 license = "Apache-2.0"

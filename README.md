@@ -1,8 +1,8 @@
-# كاتب · Katib, the AlBurhan editor (0.3.0)
+# كاتب · Katib, the AlBurhan editor (0.3.1)
 
 Katib (كاتب) is an editor for AlBurhan and Lean 4 that is right-to-left
 from the ground up: CodeMirror 6 talking to Lean's own language server
-(`lake serve`), in your browser like Jupyter (`pip install katib`), in a
+(`lake serve`), in your browser like Jupyter (`pip install alkatib`), in a
 Tauri 2 desktop app, or in Docker. Its name comes from
 Al-Baqarah 2:282, «وَلْيَكْتُب بَّيْنَكُمْ كَاتِبٌ بِالْعَدْلِ». AlBurhan is the
 language; Katib is the editor. Folder, package and image names still say
@@ -94,14 +94,14 @@ This is a working prototype, not a release yet.
 
 ![Goals at the cursor](docs/screenshots/goals.png)
 
-## Install it like Jupyter: `pip install katib`
+## Install it like Jupyter: `pip install alkatib`
 
 Up to version 1.0, pip is the main way to install Katib. You need Python
 3.9 or newer (the same Python you would use for Jupyter). Nothing else:
 no Node, no Rust, no Docker.
 
 ```bash
-pip install katib-0.3.0-py3-none-any.whl     # until it is on PyPI; then: pip install katib
+pip install alkatib      # the PyPI package is called alkatib; the command is katib
 cd "C:\Users\hp UCGS.ma\Desktop\Lean arabic"   # any Lean project folder
 katib
 ```
@@ -125,8 +125,9 @@ spaces or Arabic letters are fine.
   Lean builds Mathlib itself (hours).
 * **Building the package yourself**: `PYTHON=python3 bash scripts/build-wheel.sh`
   (needs Node for the page and Python's `build` package) writes the wheel
-  and the source package to `dist-py/`. Publishing to PyPI is a separate,
-  later step.
+  and the source package to `dist-py/`. A version tag (`v0.3.1`…) builds them
+  in GitHub Actions, attaches them to a GitHub release and publishes them on
+  PyPI as `alkatib` (`.github/workflows/release.yml`).
 
 The desktop installers (`.exe`, `.dmg`, `.deb` with Lean inside, nothing
 else to install) come after version 1.0. The Tauri app in `src-tauri/`
@@ -554,7 +555,7 @@ scripts/
 examples/hello/        starter Lake project: Arabic examples (Hello/Basic.lean)
                        and a plain Lean file (Hello/PlainLean.lean)
 examples/alburhan-arabic/  a fully Arabic AlBurhan project built on macros
-python/katib/          the `pip install katib` package: server.py (page + /lsp),
+python/katib/          the `pip install alkatib` package: server.py (page + /lsp),
                        websocket.py, project.py (files), lean.py (elan), cli.py
 scripts/build-wheel.sh builds the wheel into dist-py/
 Katib_info.md          handoff notes for whoever continues the work
@@ -620,7 +621,7 @@ Screenshots and a results file land in `/tmp/alburhan-shots` (set `OUT` to chang
 
 ## Roadmap
 
-* **Up to 1.0: pip first.** `pip install katib` is the main way to install
+* **Up to 1.0: pip first.** `pip install alkatib` is the main way to install
   Katib; publishing on PyPI comes when the author decides.
 * Lean's interactive infoview (clickable subexpressions, widgets) in place of the plain-text goals panel.
 * Semantic highlighting from Lean, completion polish, command palette, build-and-run with a terminal panel.

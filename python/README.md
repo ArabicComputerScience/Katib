@@ -4,7 +4,7 @@ An editor for **AlBurhan**, the Arabic programming language built on Lean 4, and
 for plain Lean. It runs in your web browser, like Jupyter:
 
 ```
-pip install katib
+pip install alkatib
 katib                      # opens the Lean project in this folder
 katib "C:\Users\me\Desktop\Lean arabic"
 katib example              # copies a small, fully Arabic example project

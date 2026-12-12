@@ -1,4 +1,4 @@
-"""Tests of the `pip install katib` package (python/katib).
+"""Tests of the `pip install alkatib` package (python/katib).
 
     PYTHONPATH=python python3 -m unittest discover -s tests/python
 """
