@@ -8,6 +8,7 @@ OUT=${OUT:-/tmp/burhan-shots}
 PY=${PYTHON:-python3}   # needs a python3 that can import gi (here: PYTHON=python3.12)
 WORK=$(mktemp -d)
 cp -r examples/hello tests/bidi-project "$WORK/"
+cp -r examples/burhan-arabic "$WORK/Lean arabic"   # a folder name with a space, like his
 CMD="node $PWD/scripts/mock-lean-server.mjs"
 [ "${REAL:-0}" = 1 ] && CMD="lake serve"
 npx vite --port 1420 >/dev/null 2>&1 & VITE=$!
@@ -20,4 +21,8 @@ kill $BRIDGE; sleep 1
 BURHAN_LSP_CMD="$CMD" node scripts/ws-bridge.mjs "$WORK/bidi-project" >/dev/null 2>&1 & BRIDGE=$!
 sleep 1
 xvfb-run -a -s "-screen 0 1400x900x24" "$PY" tests/check_editor.py http://127.0.0.1:1420 "$OUT" bidi
+kill $BRIDGE; sleep 1
+BURHAN_LSP_CMD="$CMD" node scripts/ws-bridge.mjs "$WORK/Lean arabic" >/dev/null 2>&1 & BRIDGE=$!
+sleep 1
+xvfb-run -a -s "-screen 0 1400x900x24" "$PY" tests/check_editor.py http://127.0.0.1:1420 "$OUT" project
 echo "Screenshots and results in $OUT"

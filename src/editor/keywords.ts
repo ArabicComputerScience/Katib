@@ -1,8 +1,9 @@
 // Keyword lists used by the highlighter.
 //
-// The Arabic lists are PLACEHOLDERS: the plan is to generate them from the
-// Burhan library's notation and macro files at build time, so the editor
-// never drifts from the language. Edit burhan-keywords.json until then.
+// The Arabic words come from the open project: Katib reads the atoms of its
+// macro, syntax and notation declarations (see src/project/vocabulary.ts)
+// and calls setProjectVocabulary. burhan-keywords.json is only a fallback for
+// a project that declares no Arabic syntax of its own.
 
 import burhan from "./burhan-keywords.json";
 
@@ -27,5 +28,20 @@ export const leanTactics = new Set([
   "repeat", "try", "all_goals", "any_goals", "next", "case", "funext", "ext",
 ]);
 
+// These sets are read by the grammar's tokenizer, so they are changed in
+// place; the editor then asks CodeMirror to parse the open files again.
 export const burhanKeywords = new Set<string>(burhan.keywords);
 export const burhanTactics = new Set<string>(burhan.tactics);
+
+/** Where the Arabic words in use come from. */
+export let vocabularySource: "project" | "fallback" = "fallback";
+
+/** Use the project's own words, or the fallback list when it declares none. */
+export function setProjectVocabulary(words: { keywords: string[]; tactics: string[] } | null) {
+  burhanKeywords.clear();
+  burhanTactics.clear();
+  const own = !!words && words.keywords.length + words.tactics.length > 0;
+  for (const k of own ? words!.keywords : burhan.keywords) burhanKeywords.add(k);
+  for (const k of own ? words!.tactics : burhan.tactics) if (!burhanKeywords.has(k)) burhanTactics.add(k);
+  vocabularySource = own ? "project" : "fallback";
+}

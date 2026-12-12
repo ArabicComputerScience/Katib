@@ -2,15 +2,23 @@
 // A MOCK of Lean's language server, for testing the editor where Lean
 // cannot be installed. It is NOT Lean: it fakes just enough of the
 // protocol (diagnostics, $/lean/fileProgress, $/lean/plainGoal,
-// $/lean/plainTermGoal, hover) to exercise the editor's plumbing.
+// $/lean/plainTermGoal, hover, go to definition, find references) to
+// exercise the editor's plumbing.
 //
 //   * `sorry` -> warning "declaration uses 'sorry'"
 //   * `BAD`   -> error "unknown identifier 'BAD'"
 //   * inside a `by` block, the goal is built from the theorem's binders
 //     and statement; after a closing tactic (simp, rfl, omega, exact) it
 //     reports "no goals".
+//   * definition / references: a text search for `def|theorem|…|عرف|دالة|
+//     مبرهنة NAME` and for NAME in the open files and the project's files.
 
 import { frame, createReader } from "./lsp-framing.mjs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL, fileURLToPath } from "node:url";
+
+let rootDir = process.cwd();
 
 const docs = new Map(); // uri -> text
 const send = (obj) => process.stdout.write(frame(JSON.stringify(obj)));
@@ -53,16 +61,16 @@ function goalAt(uri, pos) {
   const lines = (docs.get(uri) ?? "").split("\n");
   let decl = -1;
   for (let i = pos.line; i >= 0; i--) {
-    if (/^\S/.test(lines[i]) && !lines[i].startsWith("--") && /:=\s*by\s*$/.test(lines[i])) { decl = i; break; }
+    if (/^\S/.test(lines[i]) && !lines[i].startsWith("--") && /(:=\s*by|البرهان)\s*$/.test(lines[i])) { decl = i; break; }
     if (i < pos.line && /^\S/.test(lines[i]) && !lines[i].startsWith("·")) return null;
   }
   if (decl < 0 || pos.line === decl) return null;
-  const head = lines[decl].replace(/:=\s*by\s*$/, "");
+  const head = lines[decl].replace(/(:=\s*by|البرهان)\s*$/, "");
   const hyps = [];
   for (const m of head.matchAll(/\(([^():]+?)\s*:\s*([^()]+)\)/g)) hyps.push(`${m[1].trim()} : ${m[2].trim()}`);
   const stmt = head.replace(/\([^()]*\)/g, "").split(/\s:\s/).slice(1).join(" : ").trim();
   for (let i = decl + 1; i < pos.line; i++) {
-    if (/^\s*(simp|rfl|omega|decide|trivial)\s*$/.test(lines[i])) return { rendered: "no goals", goals: [] };
+    if (/^\s*(simp|rfl|omega|decide|trivial|بالانعكاس|بالتبسيط|بالحساب)\s*$/.test(lines[i])) return { rendered: "no goals", goals: [] };
   }
   const goal = [...hyps, `⊢ ${stmt}`].join("\n");
   return { rendered: "```lean\n" + goal + "\n```", goals: [goal] };
@@ -75,17 +83,73 @@ function wordAt(uri, pos) {
   return null;
 }
 
+/** Text of every .lean file of the project, open files as edited. */
+function projectFiles() {
+  const out = new Map();
+  const walk = (dir, depth) => {
+    if (depth > 8) return;
+    let entries = [];
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.name.startsWith(".") || e.name === "node_modules" || e.name === "build") continue;
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p, depth + 1);
+      else if (e.name.endsWith(".lean")) {
+        try { out.set(pathToFileURL(p).href, readFileSync(p, "utf8")); } catch { /* skip */ }
+      }
+    }
+  };
+  walk(rootDir, 0);
+  const keyOf = (u) => { try { return fileURLToPath(u).toLowerCase(); } catch { return u; } };
+  const byKey = new Map([...out.keys()].map((u) => [keyOf(u), u]));
+  for (const [uri, text] of docs) {
+    const disk = byKey.get(keyOf(uri));
+    if (disk) out.delete(disk);
+    out.set(uri, text);
+  }
+  return out;
+}
+
+const escape = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const DEF_WORDS = "def|theorem|lemma|abbrev|structure|inductive|class|instance|opaque|axiom|عرف|دالة|مبرهنة|تعريف";
+
+function occurrences(name, defsOnly) {
+  const bare = name.replace(/^«(.*)»$/, "$1");
+  const tok = `(?:«${escape(bare)}»|${escape(bare)})`;
+  const re = defsOnly
+    ? new RegExp(`^\\s*(?:(?:private|protected|noncomputable|@\\[[^\\]]*\\])\\s+)*(?:${DEF_WORDS})\\s+(${tok})(?![\\p{L}\\p{N}_'»])`, "u")
+    : new RegExp(`(?<![\\p{L}\\p{N}_.'«])${tok}(?![\\p{L}\\p{N}_'»])`, "gu");
+  const found = [];
+  for (const [uri, text] of projectFiles()) {
+    text.split("\n").forEach((l, i) => {
+      if (l.trimStart().startsWith("--")) return;
+      if (defsOnly) {
+        const m = re.exec(l);
+        if (m) { const c = l.indexOf(m[1], m.index); found.push({ uri, range: { start: { line: i, character: c }, end: { line: i, character: c + m[1].length } } }); }
+      } else for (const m of l.matchAll(re))
+        found.push({ uri, range: { start: { line: i, character: m.index }, end: { line: i, character: m.index + m[0].length } } });
+    });
+  }
+  return found;
+}
+
 const known = {
   "Nat": "Nat : Type", "IO.println": "IO.println {α : Type u_1} [ToString α] (s : α) : IO Unit",
   "Nat.add": "Nat.add : ℕ → ℕ → ℕ", "simp": "simp (tactic)", "omega": "omega (tactic)",
 };
 
 function handle(msg) {
+  if (process.env.MOCK_TRACE) process.stderr.write("<- " + msg.method + "\n");
   const { id, method, params } = msg;
   switch (method) {
     case "initialize":
+      try {
+        const r = params.workspaceFolders?.[0]?.uri ?? params.rootUri;
+        if (r) rootDir = fileURLToPath(r);
+      } catch { /* keep cwd */ }
       return send({ jsonrpc: "2.0", id, result: {
-        capabilities: { textDocumentSync: { openClose: true, change: 2 }, hoverProvider: true },
+        capabilities: { textDocumentSync: { openClose: true, change: 2, save: true }, hoverProvider: true,
+          definitionProvider: true, referencesProvider: true, renameProvider: true },
         serverInfo: { name: "Lean (mock)", version: "0.0.0" } } });
     case "initialized": return;
     case "shutdown": return send({ jsonrpc: "2.0", id, result: null });
@@ -98,6 +162,23 @@ function handle(msg) {
       docs.set(params.textDocument.uri, t); return check(params.textDocument.uri);
     }
     case "textDocument/didClose": docs.delete(params.textDocument.uri); return;
+    case "textDocument/didSave": return;
+    case "textDocument/definition": {
+      const w = wordAt(params.textDocument.uri, params.position);
+      return send({ jsonrpc: "2.0", id, result: w ? occurrences(w, true) : null });
+    }
+    case "textDocument/references": {
+      const w = wordAt(params.textDocument.uri, params.position);
+      if (process.env.MOCK_TRACE) process.stderr.write(`refs ${w} ${JSON.stringify(params.position)} ${w ? occurrences(w, false).length : 0}\n`);
+      return send({ jsonrpc: "2.0", id, result: w ? occurrences(w, false) : [] });
+    }
+    case "textDocument/rename": {
+      // Like Lean's own rename: every use of the name, in every project file.
+      const w = wordAt(params.textDocument.uri, params.position);
+      const changes = {};
+      for (const o of w ? occurrences(w, false) : []) (changes[o.uri] ??= []).push({ range: o.range, newText: params.newName });
+      return send({ jsonrpc: "2.0", id, result: w ? { changes } : null });
+    }
     case "$/lean/plainGoal":
       return send({ jsonrpc: "2.0", id, result: goalAt(params.textDocument.uri, params.position) });
     case "$/lean/plainTermGoal": {

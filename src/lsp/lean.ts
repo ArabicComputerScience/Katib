@@ -9,6 +9,7 @@ import { LSPClient, type Transport, serverDiagnostics, hoverTooltips,
   serverCompletion, jumpToDefinitionKeymap, findReferencesKeymap } from "@codemirror/lsp-client";
 import { keymap } from "@codemirror/view";
 import type { Host } from "../host";
+import { KatibWorkspace } from "./workspace";
 
 export interface Position { line: number; character: number }
 export interface Range { start: Position; end: Position }
@@ -52,6 +53,7 @@ export class LeanConnection {
     this.transport = new HostTransport(host);
     this.client = new LSPClient({
       rootUri,
+      workspace: (c) => new KatibWorkspace(c),
       // Lean answers goal requests only once the file is checked up to the
       // cursor, which can take a while on a big file.
       timeout: 120_000,
@@ -106,6 +108,16 @@ export class LeanConnection {
   onProgress(l: Listener<FileProgress>) { this.progressListeners.add(l); }
   onState(l: Listener<ServerState>) { this.stateListeners.add(l); }
   onLog(l: Listener<string>) { this.logListeners.add(l); }
+
+  get workspace() { return this.client.workspace as KatibWorkspace; }
+
+  /** Tell Lean a file was saved (it may then report that files importing it are out of date). */
+  didSave(uri: string) {
+    if (this.client.connected) this.client.notification("textDocument/didSave", { textDocument: { uri } });
+  }
+
+  /** Check a file again from the start, rebuilding what it imports. */
+  restartFile(uri: string) { return this.workspace.restartFile(uri); }
 
   plainGoal(uri: string, position: Position) {
     return this.client.request<object, PlainGoal | null>("$/lean/plainGoal",

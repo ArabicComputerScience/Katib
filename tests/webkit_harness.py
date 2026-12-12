@@ -17,7 +17,9 @@ class Browser:
     def __init__(self, width=1400, height=860):
         self.win = Gtk.Window(title="burhan-test")
         self.win.set_default_size(width, height)
-        self.view = WebKit2.WebView()
+        # A fresh, private context: no localStorage from an earlier run
+        # (Katib remembers the last project and its open tabs there).
+        self.view = WebKit2.WebView.new_with_context(WebKit2.WebContext.new_ephemeral())
         self.win.add(self.view)
         self.win.show_all()
         self.win.move(0, 0)

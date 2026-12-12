@@ -40,6 +40,10 @@ pub fn run() {
             files::open_project,
             files::read_text_file,
             files::write_text_file,
+            files::read_external_file,
+            files::create_folder,
+            files::delete_path,
+            files::rename_path,
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event {

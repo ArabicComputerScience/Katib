@@ -3,7 +3,7 @@
 // bridge` in development and by the Docker image). It starts the Lean server
 // for a project folder and relays LSP messages over a WebSocket, plus file
 // reads and writes inside that folder. Each browser tab gets its own Lean
-// server process.
+// server process and can switch between the projects in BURHAN_PROJECTS.
 //
 //   node scripts/ws-bridge.mjs [project-folder]
 //   BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs" node scripts/ws-bridge.mjs
@@ -12,6 +12,9 @@
 //   BURHAN_LSP_CMD     command for the Lean server (default: lake serve)
 //   BURHAN_HOST        address to listen on (default 127.0.0.1; Docker: 0.0.0.0)
 //   BURHAN_BRIDGE_PORT port (default 1421)
+//   BURHAN_PROJECTS    folder whose sub-folders are Lean projects the page can
+//                      switch to (Docker: /projects). Default: the folder
+//                      that holds the starting project.
 //   BURHAN_STATIC      folder with the built web page (vite build output).
 //                      When set, the page is served over HTTP on the same
 //                      port and the WebSocket lives at /lsp.
@@ -22,33 +25,103 @@
 
 import { spawn } from "node:child_process";
 import http from "node:http";
-import { readFile, writeFile, readdir, stat } from "node:fs/promises";
+import { readFile, writeFile, readdir, stat, lstat, mkdir, realpath, rm, rename } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { frame, createReader } from "./lsp-framing.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(process.argv[2] ?? path.join(here, "..", "examples", "hello"));
+const startRoot = path.resolve(process.argv[2] ?? path.join(here, "..", "examples", "hello"));
+const projectsDir = path.resolve(process.env.BURHAN_PROJECTS ?? path.dirname(startRoot));
 const port = Number(process.env.BURHAN_BRIDGE_PORT ?? 1421);
 const host = process.env.BURHAN_HOST ?? "127.0.0.1";
 const staticDir = process.env.BURHAN_STATIC ? path.resolve(process.env.BURHAN_STATIC) : null;
 const cmdLine = (process.env.BURHAN_LSP_CMD ?? "lake serve").split(/\s+/);
-const SKIP = new Set([".lake", ".git", "build", "lake-packages", "node_modules"]);
+const SKIP = new Set([".lake", ".git", "build", "lake-packages", "node_modules", "target"]);
+// Lake packages that are large and declare no Burhan syntax (see files.rs).
+const BIG_PACKAGES = new Set(["mathlib", "batteries", "aesop", "qq", "proofwidgets", "plausible",
+  "leansearchclient", "importgraph", "cli", "lean4-cli", "std", "doc-gen4", "verso"]);
+const shown = (name) => name.endsWith(".lean") || name.endsWith(".md") || name === "lakefile.toml" || name === "lean-toolchain";
 
-async function listLean(dir, rel = "", out = []) {
-  for (const e of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+async function listFiles(dir, rel = "", out = [], keep = shown, depth = 0) {
+  if (depth > 10 || out.length > 3000) return out;
+  let entries;
+  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     if (e.isDirectory()) {
-      if (!SKIP.has(e.name) && !e.name.startsWith(".")) await listLean(path.join(dir, e.name), rel + e.name + "/", out);
-    } else if (e.name.endsWith(".lean")) out.push(rel + e.name);
+      if (!SKIP.has(e.name) && !e.name.startsWith(".")) await listFiles(path.join(dir, e.name), rel + e.name + "/", out, keep, depth + 1);
+    } else if (keep(e.name)) out.push(rel + e.name);
   }
   return out;
 }
 
-function inside(rel) {
+async function isFile(p) { try { return (await stat(p)).isFile(); } catch { return false; } }
+async function isLake(dir) {
+  for (const f of ["lakefile.lean", "lakefile.toml", "lean-toolchain"]) if (await isFile(path.join(dir, f))) return true;
+  return false;
+}
+
+async function projectInfo(root) {
+  const packages = [];
+  const pkgDir = path.join(root, ".lake", "packages");
+  try {
+    for (const e of (await readdir(pkgDir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (e.isDirectory() && !BIG_PACKAGES.has(e.name.toLowerCase()))
+        await listFiles(path.join(pkgDir, e.name), `.lake/packages/${e.name}/`, packages, (n) => n.endsWith(".lean"));
+    }
+  } catch { /* no packages */ }
+  return { root, files: await listFiles(root), packages: packages.slice(0, 1500), lake: await isLake(root) };
+}
+
+/** The Lean projects a page may switch to: the starting one, and every
+ *  sub-folder of BURHAN_PROJECTS (one or two levels down) with a lakefile. */
+async function listProjects() {
+  const out = [{ name: path.basename(startRoot), path: startRoot }];
+  const add = (p) => { if (!out.some((o) => o.path === p)) out.push({ name: path.relative(projectsDir, p) || path.basename(p), path: p }); };
+  if (await isLake(projectsDir)) add(projectsDir);
+  let entries = [];
+  try { entries = await readdir(projectsDir, { withFileTypes: true }); } catch { /* none */ }
+  for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!e.isDirectory() || e.name.startsWith(".")) continue;
+    const p = path.join(projectsDir, e.name);
+    if (await isLake(p)) { add(p); continue; }
+    try {
+      for (const f of (await readdir(p, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name)))
+        if (f.isDirectory() && !f.name.startsWith(".") && await isLake(path.join(p, f.name))) add(path.join(p, f.name));
+    } catch { /* unreadable */ }
+  }
+  return out;
+}
+
+/** A project path the page may open: one of listProjects. */
+async function allowedProject(p) {
+  const wanted = path.resolve(p);
+  if ((await listProjects()).some((o) => o.path === wanted)) return wanted;
+  throw new Error("not a project Katib may open: " + p);
+}
+
+/** Path of `rel` inside `root`, refusing anything that leaves it (also through links). */
+async function inside(root, rel) {
+  if (typeof rel !== "string" || path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("outside the project");
   const p = path.resolve(root, rel);
   if (p !== root && !p.startsWith(root + path.sep)) throw new Error("outside the project");
+  let existing = p;
+  for (;;) { try { await stat(existing); break; } catch { existing = path.dirname(existing); } }
+  const real = await realpath(existing), realRoot = await realpath(root);
+  if (real !== realRoot && !real.startsWith(realRoot + path.sep)) throw new Error("outside the project");
   return p;
+}
+
+/** Like `inside`, but never the project folder itself (for delete and rename). */
+async function insideNotRoot(root, rel) {
+  const p = await inside(root, rel);
+  if (p === path.resolve(root)) throw new Error("this is the project folder itself");
+  return p;
+}
+
+async function exists(p) {
+  try { await lstat(p); return true; } catch { return false; }
 }
 
 const MIME = {
@@ -82,14 +155,15 @@ if (staticDir) {
   const server = http.createServer(serveStatic);
   wss = new WebSocketServer({ server, path: "/lsp" });
   server.listen(port, host);
-  console.log(`Katib, the Burhan editor, on http://${host}:${port}/ (WebSocket /lsp), project ${root}, server: ${cmdLine.join(" ")}`);
+  console.log(`Katib, the Burhan editor, on http://${host}:${port}/ (WebSocket /lsp), project ${startRoot}, projects in ${projectsDir}, server: ${cmdLine.join(" ")}`);
 } else {
   wss = new WebSocketServer({ host, port });
-  console.log(`Burhan bridge on ws://${host}:${port}, project ${root}, server: ${cmdLine.join(" ")}`);
+  console.log(`Burhan bridge on ws://${host}:${port}, project ${startRoot}, projects in ${projectsDir}, server: ${cmdLine.join(" ")}`);
 }
 
 wss.on("connection", (ws) => {
   let child = null;
+  let root = startRoot; // each page has its own open project
   const out = (obj) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(obj));
   const start = () => {
     child?.kill();
@@ -108,10 +182,37 @@ wss.on("connection", (ws) => {
     if (msg.t === "req") {
       try {
         let value;
-        if (msg.op === "projectInfo") value = { root, files: await listLean(root) };
-        else if (msg.op === "read") value = await readFile(inside(msg.path), "utf8");
-        else if (msg.op === "write") { await writeFile(inside(msg.path), msg.text, "utf8"); value = null; }
-        else throw new Error("unknown op " + msg.op);
+        if (msg.op === "projectInfo") value = await projectInfo(root);
+        else if (msg.op === "listProjects") value = await listProjects();
+        else if (msg.op === "openProject") { root = await allowedProject(msg.path); value = await projectInfo(root); }
+        else if (msg.op === "read") value = await readFile(await inside(root, msg.path), "utf8");
+        else if (msg.op === "write") {
+          const p = await inside(root, msg.path);
+          await mkdir(path.dirname(p), { recursive: true });
+          await writeFile(p, msg.text, "utf8");
+          value = null;
+        } else if (msg.op === "mkdir") {
+          const p = await insideNotRoot(root, msg.path);
+          if (await exists(p)) throw new Error("a file or folder with this name already exists");
+          await mkdir(p, { recursive: true });
+          value = null;
+        } else if (msg.op === "delete") {
+          await rm(await insideNotRoot(root, msg.path), { recursive: true, force: false });
+          value = null;
+        } else if (msg.op === "rename") {
+          const from = await insideNotRoot(root, msg.from), to = await insideNotRoot(root, msg.to);
+          if (!(await exists(from))) throw new Error("the file to rename was not found");
+          const sameFile = from.toLowerCase() === to.toLowerCase() && process.platform !== "linux";
+          if ((await exists(to)) && !sameFile) throw new Error("a file or folder with the new name already exists");
+          if (to.startsWith(from + path.sep)) throw new Error("a folder cannot move inside itself");
+          await mkdir(path.dirname(to), { recursive: true });
+          await rename(from, to);
+          value = null;
+        } else if (msg.op === "readExternal") {
+          // Lean sources outside the project (Lean's library, packages), read-only.
+          if (typeof msg.path !== "string" || !path.isAbsolute(msg.path) || !msg.path.endsWith(".lean")) throw new Error("only Lean source files");
+          value = await readFile(msg.path, "utf8");
+        } else throw new Error("unknown op " + msg.op);
         out({ t: "res", id: msg.id, ok: true, value });
       } catch (e) {
         out({ t: "res", id: msg.id, ok: false, error: String(e.message ?? e) });

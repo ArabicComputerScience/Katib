@@ -33,8 +33,11 @@ FROM node:22-bookworm-slim
 ENV ELAN_HOME=/opt/elan
 ENV PATH=/opt/elan/bin:$PATH
 
-# The starter project, built at image build time so the first start is fast.
+# The starter project, built at image build time so the first start is fast,
+# and a small fully Arabic project (Burhan words defined by macros), which is
+# built the first time it is opened.
 COPY examples/hello /opt/burhan/examples/hello
+COPY examples/burhan-arabic /opt/burhan/examples/burhan-arabic
 
 # INSTALL_LEAN=0 skips Lean (only for testing the image with the stand-in
 # server, see README). Lean's version comes from examples/hello/lean-toolchain;
@@ -60,6 +63,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
         cat lean-toolchain; \
       fi; \
       lake build; \
+      cp lean-toolchain ../burhan-arabic/lean-toolchain; \
       chmod -R a+rX /opt/elan; \
     fi
 

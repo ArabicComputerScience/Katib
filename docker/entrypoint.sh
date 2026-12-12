@@ -1,14 +1,23 @@
 #!/bin/sh
-# Start the Burhan editor server. On first run, copy the starter project into
+# Start Katib's server. On first run, copy the two example projects into
 # /projects (a folder on your computer, see docker-compose.yml) so your work
-# is kept when the container stops.
+# is kept when the container stops. Every Lake project under /projects (one
+# or two folders down) can then be picked in the page's project menu.
 set -e
 PROJECTS=${BURHAN_PROJECTS:-/projects}
 PROJECT=${BURHAN_PROJECT:-$PROJECTS/hello}
 mkdir -p "$PROJECTS"
-if [ ! -e "$PROJECT" ] && [ "$PROJECT" = "$PROJECTS/hello" ]; then
-  echo "First run: copying the starter project to $PROJECT"
-  cp -r /opt/burhan/examples/hello "$PROJECT"
+for example in hello burhan-arabic; do
+  if [ ! -e "$PROJECTS/$example" ] && [ ! -e "$PROJECTS/.katib-$example-copied" ]; then
+    echo "First run: copying the example project $example to $PROJECTS/$example"
+    cp -r "/opt/burhan/examples/$example" "$PROJECTS/$example"
+    touch "$PROJECTS/.katib-$example-copied" 2>/dev/null || true
+  fi
+done
+if [ ! -d "$PROJECT" ]; then
+  echo "The project folder $PROJECT was not found. Check BURHAN_PROJECT and the volumes in docker-compose." >&2
+  echo "Starting with $PROJECTS/hello instead." >&2
+  PROJECT=$PROJECTS/hello
 fi
 if [ -z "$BURHAN_LSP_CMD" ] && ! command -v lake >/dev/null 2>&1; then
   echo "Lean is not installed in this image (built with INSTALL_LEAN=0)." >&2
@@ -18,4 +27,5 @@ fi
 echo "Katib, the Burhan editor, is starting."
 echo "Open http://localhost:${BURHAN_PUBLIC_PORT:-8080} on this computer,"
 echo "or http://<this computer's IP address>:${BURHAN_PUBLIC_PORT:-8080} from a phone on the same Wi-Fi."
+export BURHAN_PROJECTS="$PROJECTS"
 exec node /opt/burhan/scripts/ws-bridge.mjs "$PROJECT"

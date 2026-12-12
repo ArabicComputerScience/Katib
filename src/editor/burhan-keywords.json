@@ -1,5 +1,5 @@
 {
-  "_note": "Placeholder Arabic keywords for highlighting only. Replace with the list generated from the Burhan library.",
+  "_note": "Fallback only: Katib uses the Arabic words declared by the open project (macro, syntax, notation). This list is used when a project declares none.",
   "keywords": [
     "نظرية", "مبرهنة", "توطئة", "تعريف", "مثال", "بنية", "صنف", "استقرائي",
     "استيراد", "افتح", "فضاء", "قسم", "نهاية", "متغير", "حيث", "طابق", "مع",

@@ -1,10 +1,12 @@
 // Host over a WebSocket, talking to scripts/ws-bridge.mjs.
 // Protocol (JSON text frames):
 //   client -> bridge: {t:"start"} | {t:"lsp", m} | {t:"req", id, op, path?, text?}
+//                     op: projectInfo | listProjects | openProject | read | write | readExternal
+//                         | mkdir | delete | rename
 //   bridge -> client: {t:"started", command} | {t:"lsp", m} | {t:"exit", code}
 //                     | {t:"log", line} | {t:"res", id, ok, value?, error?}
 
-import type { Host, ProjectInfo } from "./types";
+import type { Host, ProjectInfo, ProjectChoice } from "./types";
 
 export class WebSocketHost implements Host {
   readonly kind = "websocket" as const;
@@ -63,6 +65,12 @@ export class WebSocketHost implements Host {
   sendLsp(message: string) { return this.send({ t: "lsp", m: message }); }
   projectInfo() { return this.request<ProjectInfo>("projectInfo"); }
   async chooseProject() { return null; }
+  listProjects() { return this.request<ProjectChoice[]>("listProjects"); }
+  openProject(path: string) { return this.request<ProjectInfo>("openProject", { path }); }
   readFile(path: string) { return this.request<string>("read", { path }); }
+  readExternal(path: string) { return this.request<string>("readExternal", { path }); }
   writeFile(path: string, text: string) { return this.request<void>("write", { path, text }); }
+  createFolder(path: string) { return this.request<void>("mkdir", { path }); }
+  deletePath(path: string) { return this.request<void>("delete", { path }); }
+  renamePath(from: string, to: string) { return this.request<void>("rename", { from, to }); }
 }

@@ -1,0 +1,32 @@
+# Open a project folder from anywhere on your computer in Katib's Docker
+# version, here Zouhair's Burhan project on Windows. Use it together with
+# docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.lean-arabic.yml up --build
+#
+# then open http://localhost:8080. The folder shows in the project menu as
+# "lean-arabic", and opens first.
+#
+# Notes
+# * Change `source` to your own folder. Use forward slashes and keep the
+#   quotes: the path has spaces. Docker Desktop must be allowed to share the
+#   drive (Settings > Resources > File sharing, if it asks).
+# * Edits in Katib are saved straight into that folder on your computer.
+# * Lean inside Docker is Linux Lean: the first time it builds the project's
+#   .lake folder for Linux. When you go back to Lean on Windows, Windows Lean
+#   rebuilds it for Windows. That is expected, it only costs build time.
+# * If the project's lean-toolchain names a Lean version that is not in the
+#   image, Lean downloads it the first time (internet needed). Uncomment the
+#   `elan` volume below to keep downloaded versions between restarts.
+# * With Mathlib: run once  docker compose exec burhan sh -c "cd /projects/lean-arabic && lake exe cache get"
+services:
+  burhan:
+    environment:
+      BURHAN_PROJECT: /projects/lean-arabic
+    volumes:
+      - type: bind
+        source: "C:/Users/hp UCGS.ma/Desktop/Lean arabic"
+        target: /projects/lean-arabic
+#     - elan:/opt/elan
+#volumes:
+#  elan:
