@@ -63,10 +63,16 @@ export function showConnect(reason: string) {
   form.append(input, go);
   const problem = el("p", "connect-problem");
   problem.setAttribute("role", "alert");
-  body.append(form, problem, el("p", "connect-note", ar.connectPrivate), el("p", "connect-note", ar.connectSafari));
+  body.append(form, problem, el("p", "connect-note", ar.connectLocalNetwork),
+    el("p", "connect-note", ar.connectPrivate), el("p", "connect-note", ar.connectSafari));
   const detail = el("p", "connect-note", reason);
   detail.dir = "ltr";
   body.append(detail);
+  // Chrome blocks a web site from reaching this computer until the user allows
+  // "local network access"; when that was refused, say where to allow it.
+  navigator.permissions?.query({ name: "local-network-access" as PermissionName })
+    .then((p) => { if (p.state === "denied") problem.textContent = ar.connectLocalDenied; })
+    .catch(() => { /* a browser without this permission */ });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
