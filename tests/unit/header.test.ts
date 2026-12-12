@@ -9,17 +9,17 @@ import { buildGraph } from "../../src/project/imports";
 test("which texts need the hidden import", () => {
   assert.ok(needsHiddenHeader("عرف س := 1\n"));
   assert.ok(needsHiddenHeader(""));
-  assert.ok(needsHiddenHeader("-- تعليق\n/- كتلة /- متداخلة -/ -/\nاحسب 1\n"));
+  assert.ok(needsHiddenHeader("-- تعليق\n/- كتلة /- متداخلة -/ -/\nقيم 1\n"));
   assert.ok(needsHiddenHeader("importance := 1"), "a word that starts with import is not an import");
-  assert.ok(!needsHiddenHeader("import AlBurhan\nاحسب 1\n"));
+  assert.ok(!needsHiddenHeader("import AlBurhan\nقيم 1\n"));
   assert.ok(!needsHiddenHeader("/-! # عنوان -/\n\nimport AlBurhan\n"));
   assert.ok(!needsHiddenHeader("  import Lean\n"));
   assert.ok(!needsHiddenHeader("prelude\n"));
 });
 
 test("editing the text as Lean's didChange describes it", () => {
-  const t = "عرف س := 1\nاحسب س\n";
-  assert.equal(applyChange(t, { range: { start: { line: 1, character: 5 }, end: { line: 1, character: 6 } }, text: "س + 1" }), "عرف س := 1\nاحسب س + 1\n");
+  const t = "عرف س := 1\nقيم س\n";
+  assert.equal(applyChange(t, { range: { start: { line: 1, character: 4 }, end: { line: 1, character: 5 } }, text: "س + 1" }), "عرف س := 1\nقيم س + 1\n");
   assert.equal(applyChange(t, { range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, text: "import AlBurhan\n" }), "import AlBurhan\n" + t);
   assert.equal(applyChange(t, { text: "x" }), "x");
 });
@@ -49,14 +49,14 @@ test("the transport: Lean gets the import line, the editor never sees it", () =>
   const uri = "file:///p/بلا.brhn";
   const send = (o: object) => t.send(JSON.stringify({ jsonrpc: "2.0", ...o }));
 
-  send({ method: "textDocument/didOpen", params: { textDocument: { uri, languageId: "lean4", version: 1, text: "عرف س := 1\nاحسب س\n" } } });
-  assert.equal(sent[0].params.textDocument.text, "import AlBurhan\nعرف س := 1\nاحسب س\n");
+  send({ method: "textDocument/didOpen", params: { textDocument: { uri, languageId: "lean4", version: 1, text: "عرف س := 1\nقيم س\n" } } });
+  assert.equal(sent[0].params.textDocument.text, "import AlBurhan\nعرف س := 1\nقيم س\n");
   // A .lean file and a .brhn file with its own import go as they are.
   send({ method: "textDocument/didOpen", params: { textDocument: { uri: "file:///p/A.lean", languageId: "lean4", version: 1, text: "def a := 1\n" } } });
   assert.equal(sent[1].params.textDocument.text, "def a := 1\n");
 
   send({ method: "textDocument/didChange", params: { textDocument: { uri, version: 2 },
-    contentChanges: [{ range: { start: { line: 1, character: 6 }, end: { line: 1, character: 6 } }, text: " + 1" }] } });
+    contentChanges: [{ range: { start: { line: 1, character: 5 }, end: { line: 1, character: 5 } }, text: " + 1" }] } });
   assert.equal(sent[2].params.contentChanges[0].range.start.line, 2);
 
   send({ id: 7, method: "$/lean/plainGoal", params: { textDocument: { uri }, position: { line: 1, character: 3 } } });
@@ -77,14 +77,14 @@ test("the transport: Lean gets the import line, the editor never sees it", () =>
     contentChanges: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, text: "import AlBurhan\n" }] } });
   assert.equal(sent[4].method, "textDocument/didClose");
   assert.equal(sent[5].method, "textDocument/didOpen");
-  assert.equal(sent[5].params.textDocument.text, "import AlBurhan\nعرف س := 1\nاحسب س + 1\n");
+  assert.equal(sent[5].params.textDocument.text, "import AlBurhan\nعرف س := 1\nقيم س + 1\n");
   assert.equal(sent[5].params.textDocument.version, 3);
   send({ id: 8, method: "textDocument/hover", params: { textDocument: { uri }, position: { line: 1, character: 3 } } });
   assert.equal(sent[6].params.position.line, 1, "no more shifting");
 });
 
 test("a .brhn file without imports is linked to the AlBurhan module", () => {
-  const g = buildGraph(new Map([["AlBurhan.lean", "import AlBurhan.Syntax\n"], ["AlBurhan/Syntax.lean", ""], ["بلا.brhn", "احسب 1\n"]]));
+  const g = buildGraph(new Map([["AlBurhan.lean", "import AlBurhan.Syntax\n"], ["AlBurhan/Syntax.lean", ""], ["بلا.brhn", "قيم 1\n"]]));
   assert.deepEqual(g.imports.get("بلا.brhn"), [{ module: "AlBurhan", file: "AlBurhan.lean" }]);
   assert.ok(g.importedBy.get("AlBurhan.lean")!.includes("بلا.brhn"));
 });

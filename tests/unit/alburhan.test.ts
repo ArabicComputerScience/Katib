@@ -30,7 +30,7 @@ const alburhanProject = () => new Map<string, string>([
     'macro colGe "بالانعكاس" : tactic => `(tactic| rfl)',
     "end AlBurhan",
   ].join("\n")],
-  ["Examples.brhn", "import AlBurhan\n\n/-! # أمثلة -/\nعرف العدد := 5\nاحسب العدد + 2\n"],
+  ["Examples.brhn", "import AlBurhan\n\n/-! # أمثلة -/\nعرف العدد := 5\nقيم العدد + 2\n"],
   ["Examples2.brhn", "import AlBurhan\n\ndef x := 1\n"],
   ["Arabic.lean", "-- an early prototype that imports nothing\n"],
 ]);
@@ -75,7 +75,7 @@ test("AlBurhan's words are learned from its library, `arSym` parsers included", 
   assert.equal(v.origin["و"], "AlBurhan/Syntax.lean:5");
   assert.equal(v.origin["او"], "AlBurhan/Syntax.lean:7");
   // A .brhn file uses words; it declares none.
-  assert.ok(!v.keywords.includes("احسب"));
+  assert.ok(!v.keywords.includes("قيم"));
 });
 
 test("hand-written parsers for tactics and commands", () => {

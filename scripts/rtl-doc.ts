@@ -5,7 +5,7 @@
 //
 // A document written in Arabic sits in <div dir="rtl">, so a Markdown viewer
 // (GitHub, VS Code) lays out its code right to left: `3 - 5` shows as
-// `5 - 3`, and `احسب 10 - 4` as `احسب 4 - 10`. Markdown cannot mark part of a
+// `5 - 3`, and `قيم 10 - 4` as `قيم 4 - 10`. Markdown cannot mark part of a
 // code block left to right, so this script turns each ```lean block, and each
 // inline `code` with an operation in it, into HTML with the same isolates
 // Katib uses (src/editor/bidi.ts): the statement right to left, each

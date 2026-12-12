@@ -206,7 +206,7 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
 | `scripts/build-wheel.sh` | Builds the pip wheel and sdist into `dist-py/`. |
 | `python/katib/*` | The pip package (see section 3). |
 | `examples/hello` | Starter project: Arabic examples and `Hello/PlainLean.lean`. |
-| `examples/alburhan-arabic` | A small fully Arabic project built on macros: `البرهان/صيغة.lean` (syntax: عرف، دالة، احسب، تحقق، مبرهنة … البرهان، اذا/فان/والا، tactics بالانعكاس، بالتبسيط، بالحساب، افتح، قدم), `البرهان/حساب.lean`, `البرهان/تمارين.lean`. **Not yet checked with real Lean.** |
+| `examples/alburhan-arabic` | A small fully Arabic project built on macros: `البرهان/صيغة.lean` (syntax: عرف، دالة، قيم، تحقق، مبرهنة … البرهان، اذا/فان/والا، tactics بالانعكاس، بالتبسيط، بالحساب، افتح، قدم), `البرهان/حساب.lean`, `البرهان/تمارين.lean`. **Not yet checked with real Lean.** |
 | `tests/unit/*.test.ts` | Node unit tests (`npm test`). |
 | `tests/python/test_katib.py` | Tests of the pip package. |
 | `tests/check_editor.py`, `webkit_harness.py`, `run-webkit-checks.sh`, `check_phone.py` | End-to-end checks in WebKitGTK (Linux, xvfb, xdotool). Modes: main, plain, bidi, project. |
@@ -305,7 +305,7 @@ Node unit tests, `tsc` and `vite build`; 9 Python tests (python:3.12-slim);
 39 browser checks in Chromium (Playwright, in a container made from the
 `alburhan-editor` image) against **real Lean 4.36.0** on a copy of the AlBurhan
 repository: the "open a project" window, `Examples.brhn` checked by Lean with
-no errors and `7` shown for `احسب العدد + 2`, AlBurhan's words learned (51
+no errors and `7` shown for `قيم العدد + 2`, AlBurhan's words learned (51
 keywords, 9 tactics), the movable windows (undock, move, keep on screen,
 remembered after reload, dock, resize, hide, split handle), a new `.brhn`
 file, Ctrl+O, the phone layout. That script is not in the repository (it

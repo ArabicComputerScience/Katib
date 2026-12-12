@@ -16,8 +16,8 @@ macro "عرف " n:ident " : " t:term " := " v:term : command => `(def $n : $t :=
 macro "دالة " n:ident b:bracketedBinder* " : " t:term " := " v:term : command =>
   `(def $n $b* : $t := $v)
 
-/-- `احسب ه` تعني `#eval ه`. -/
-macro "احسب " e:term : command => `(#eval $e)
+/-- `قيم ه` تعني `#eval ه`. -/
+macro "قيم " e:term : command => `(#eval $e)
 
 /-- `تحقق ه` تعني `#check ه`. -/
 macro "تحقق " e:term : command => `(#check $e)

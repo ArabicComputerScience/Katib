@@ -292,7 +292,7 @@ on Windows 11 in Docker (Linux containers):
   (Lake and AlBurhan marks, no autosave copies, folders outside `/projects`
   refused, the window dragged by its title), opening `Examples.brhn` and
   its project, Lean checking it with no errors and showing `7` for
-  `احسب العدد + 2`, AlBurhan's 51 words and 9 tactics learned from its
+  `قيم العدد + 2`, AlBurhan's 51 words and 9 tactics learned from its
   library, `عرف` coloured as a keyword, undocking, moving and docking the
   Lean panel, the layout kept after a reload, resizing the files panel and
   the split, hiding panels, a new `.brhn` file, Ctrl+O, and the phone
@@ -319,7 +319,7 @@ on Windows 11 in Docker (Linux containers):
   names, comments, numbers, operators and the header: at least 4.5:1, 7:1
   in high contrast), A+ (16 to 20 px), Escape, kept after a reload, reset;
   with real Lean, a `.brhn` file without `import AlBurhan` (results, goal and
-  the one error on their own lines, `اذا … فان … والا`, `أحسب`, and again
+  the one error on their own lines, `اذا … فان … والا`, `أحسب` (now `قيم`), and again
   after typing the import line), and a `.brhn` file in a project without
   AlBurhan (the hello project) through `KATIB_ALBURHAN_LIB`.
 

@@ -39,9 +39,9 @@ test("deep: every shown string, never what goes back to the server", () => {
 
 test("a rename writes Arabic names plainly in AlBurhan files only", () => {
   const texts = new Map([
-    ["Examples.brhn", "import AlBurhan\nعرف مربع (س : عدد) : عدد := س * س\nاحسب مربع 3\n"],
+    ["Examples.brhn", "import AlBurhan\nعرف مربع (س : عدد) : عدد := س * س\nقيم مربع 3\n"],
     ["Lib.lean", "def «مربع» := 1\n#eval «مربع»\n"],
-    ["Mixed.lean", "import AlBurhan\ndef «مربع» := 1\nاحسب مربع\n"],
+    ["Mixed.lean", "import AlBurhan\ndef «مربع» := 1\nقيم مربع\n"],
   ]);
   const at = (file: string, word: string, nth = 0) => {
     let i = -1;
@@ -56,7 +56,7 @@ test("a rename writes Arabic names plainly in AlBurhan files only", () => {
   const out = alburhanSpelling(edits, texts);
   assert.deepEqual(out.get("Examples.brhn")!.map((e) => e.insert), ["ضعف", "ضعف"]);
   assert.deepEqual(out.get("Lib.lean")!.map((e) => e.insert), ["«ضعف»", "«ضعف»"]);
-  // `def «مربع»` keeps its «» (Lean's own def reads the name), `احسب مربع` does not need them.
+  // `def «مربع»` keeps its «» (Lean's own def reads the name), `قيم مربع` does not need them.
   assert.deepEqual(out.get("Mixed.lean")!.map((e) => e.insert), ["«ضعف»", "ضعف"]);
 });
 

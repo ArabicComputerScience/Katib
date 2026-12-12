@@ -62,21 +62,21 @@ test("bidi: AlBurhan written in Arabic flows right to left, brackets included", 
   // `⟵` stays between the two sides, each side read left to right.
   assert.deepEqual(runs("مبرهنة التناظر (أ ب : عدد) : أ = ب ⟵ ب = أ البرهان"), ["L:أ = ب", "L:ب = أ"]);
   // Arguments without a sign keep the order of the line: 10 on the right of 20.
-  assert.deepEqual(runs("احسب جمع 10 20"), []);
+  assert.deepEqual(runs("قيم جمع 10 20"), []);
 });
 
 test("bidi: operations read left to right, as in English", () => {
-  assert.deepEqual(runs("احسب مربع 5 + جمع 2 3"), ["L:مربع 5 + جمع 2 3"]);
-  assert.deepEqual(runs("احسب (العدد + 1) * 2"), ["L:(العدد + 1) * 2"]);
-  assert.deepEqual(runs("احسب -س + 1"), ["L:-س + 1"]);
+  assert.deepEqual(runs("قيم مربع 5 + جمع 2 3"), ["L:مربع 5 + جمع 2 3"]);
+  assert.deepEqual(runs("قيم (العدد + 1) * 2"), ["L:(العدد + 1) * 2"]);
+  assert.deepEqual(runs("قيم -س + 1"), ["L:-س + 1"]);
   // A bracket that closes beyond `:` is not taken into the operation.
   assert.deepEqual(runs("عرف ف (س : عدد) (ب : س + 1 = 2) := ب"), ["L:س + 1 = 2", "L::="]);
   // `<=` outside a function is a comparison.
-  assert.deepEqual(runs("احسب إذا س <= 5 ثم 1 وإلا 2"), ["L:س <= 5"]);
+  assert.deepEqual(runs("قيم إذا س <= 5 ثم 1 وإلا 2"), ["L:س <= 5"]);
   // Each Arabic name inside an operation is its own island, so that `+` and
   // numbers next to it keep the left-to-right order.
-  assert.deepEqual(runs("احسب العدد + 2 * س", true), ["A:العدد", "A:س"]);
-  assert.deepEqual(runs("احسب جمع 10 20", true), []);
+  assert.deepEqual(runs("قيم العدد + 2 * س", true), ["A:العدد", "A:س"]);
+  assert.deepEqual(runs("قيم جمع 10 20", true), []);
 });
 
 test("bidi: AlBurhan's <= arrow keeps its shape, and so does ←", () => {
@@ -87,8 +87,8 @@ test("bidi: AlBurhan's <= arrow keeps its shape, and so does ←", () => {
 });
 
 test("bidi: a comment stays at the end of the line", () => {
-  assert.deepEqual(runs("احسب العدد + 2   -- 7"), ["L:العدد + 2", "L:-- 7"]);
-  assert.deepEqual(runs("احسب مربع 5 -- يعطي 25"), ["A:-- يعطي 25"]);
+  assert.deepEqual(runs("قيم العدد + 2   -- 7"), ["L:العدد + 2", "L:-- 7"]);
+  assert.deepEqual(runs("قيم مربع 5 -- يعطي 25"), ["A:-- يعطي 25"]);
 });
 
 test("bidi: Latin inside AlBurhan is one left-to-right stretch with its brackets", () => {

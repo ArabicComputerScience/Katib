@@ -55,7 +55,7 @@ class Files(unittest.TestCase):
         (alburhan / "AlBurhan").mkdir(parents=True)
         (alburhan / "lakefile.lean").write_text("import Lake\n", encoding="utf-8")
         (alburhan / "AlBurhan" / "Syntax.lean").write_text("-- syntax\n", encoding="utf-8")
-        (alburhan / "Examples.brhn").write_text("import AlBurhan\n\nاحسب 1 + 1\n", encoding="utf-8")
+        (alburhan / "Examples.brhn").write_text("import AlBurhan\n\nقيم 1 + 1\n", encoding="utf-8")
         (alburhan / "#Examples.brhn#").write_text("autosave\n", encoding="utf-8")
         # A sub-folder opens the project that holds it.
         info = self.p.handle({"op": "openProject", "path": str(alburhan / "AlBurhan")})
@@ -67,7 +67,7 @@ class Files(unittest.TestCase):
         # A .brhn file opens its project and names the file.
         info = self.p.handle({"op": "openProject", "path": str(alburhan / "Examples.brhn")})
         self.assertEqual((info["root"], info["file"]), (str(real(alburhan)), "Examples.brhn"))
-        self.assertEqual(self.p.handle({"op": "read", "path": "Examples.brhn"}), "import AlBurhan\n\nاحسب 1 + 1\n")
+        self.assertEqual(self.p.handle({"op": "read", "path": "Examples.brhn"}), "import AlBurhan\n\nقيم 1 + 1\n")
         with self.assertRaises(ValueError):
             self.p.handle({"op": "openProject", "path": str(alburhan / "lakefile.lean").replace(".lean", ".txt")})
 
