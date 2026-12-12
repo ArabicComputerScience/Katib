@@ -23,6 +23,7 @@ import { hamzaCheck } from "./editor/hamza";
 import { GoalsPanel } from "./ui/goals";
 import { progressGutter, setProcessing } from "./ui/progress";
 import { ar } from "./i18n";
+import katibIcon from "./assets/logo/katib-icon.svg";
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
   const e = document.createElement(tag);
@@ -37,7 +38,10 @@ const root = document.getElementById("app")!;
 const header = h("header", "app-header");
 const brand = h("div", "brand");
 // The editor is called Katib (كاتب, from Al-Baqarah 2:282); Burhan is the language.
-brand.append(h("span", "brand-ar", ar.appName), h("span", "brand-lat", "Katib"), h("span", "brand-tag", ar.appTagline));
+const brandIcon = h("img", "brand-icon");
+brandIcon.src = katibIcon;
+brandIcon.alt = "";
+brand.append(brandIcon, h("span", "brand-ar", ar.appName), h("span", "brand-lat", "Katib"), h("span", "brand-tag", ar.appTagline));
 const openFolderBtn = h("button", "btn", ar.openFolder);
 const projectLabel = h("bdi", "project-path");
 header.append(brand, projectLabel, openFolderBtn);

@@ -34,7 +34,8 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
   padding-block: 6px; padding-inline: 14px;
   background: var(--teal); color: white;
 }
-.brand { display: flex; align-items: baseline; gap: 8px; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand-icon { width: 26px; height: 26px; display: block; flex: none; }
 .brand-ar { font-family: "Burhan Naskh"; font-weight: 700; font-size: 22px; }
 .brand-tag { font-size: 13px; opacity: .75; }
 .brand-lat { font-size: 12px; opacity: .8; letter-spacing: .08em; text-transform: uppercase; font-family: system-ui, sans-serif; }

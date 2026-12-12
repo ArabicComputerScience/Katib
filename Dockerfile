@@ -21,6 +21,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; \
     npm ci --no-audit --no-fund
 COPY index.html tsconfig.json vite.config.ts ./
+COPY public ./public
 COPY src ./src
 # The page talks to /lsp on the server that served it (works from a phone too).
 RUN VITE_BURHAN_BRIDGE=same-origin npm run build

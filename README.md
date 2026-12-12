@@ -289,8 +289,9 @@ Screenshots and a results file land in `/tmp/burhan-shots` (set `OUT` to change 
   `unicode-range` so Arabic always falls through to Naskh), and Noto Kufi
   Arabic for the interface. Licences are in
   `src/assets/fonts/`.
-* **App icons** are Tauri's defaults until a Burhan logo is chosen
-  (`npx tauri icon path/to/logo.png` regenerates them all).
+* **App icons** use the Katib Qalam logo (a reed pen writing a stroke).
+  `src-tauri/icons/` holds every size; `public/` holds the favicons for the
+  browser and Docker versions. `npx tauri icon path/to/logo.png` regenerates them.
 
 ## Next phases (from the plan)
 
