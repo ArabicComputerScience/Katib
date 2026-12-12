@@ -230,7 +230,8 @@ async function browse(p) {
     if (isDir) {
       if (SKIP.has(e.name)) continue;
       let alburhan = false;
-      try { alburhan = (await readdir(full)).some((n) => n.endsWith(".brhn")); } catch { /* unreadable */ }
+      // AlBurhan files, or the AlBurhan library itself (its examples are in a subfolder).
+      try { alburhan = (await readdir(full)).some((n) => n.endsWith(".brhn") || n === "AlBurhan.lean"); } catch { /* unreadable */ }
       entries.push({ name: e.name, path: full, shown: toShown(full), kind: "dir", lake: await isLake(full), alburhan });
     } else if (isSource(e.name)) entries.push({ name: e.name, path: full, shown: toShown(full), kind: "file" });
   }

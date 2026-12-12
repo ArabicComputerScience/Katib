@@ -171,7 +171,8 @@ def browse(path, start: Path, current: Path) -> dict:
                 continue
             p = Path(e.path)
             try:
-                alburhan = any(n.endswith(".brhn") for n in os.listdir(p))
+                # AlBurhan files, or the AlBurhan library itself (its examples are in a subfolder).
+                alburhan = any(n.endswith(".brhn") or n == "AlBurhan.lean" for n in os.listdir(p))
             except OSError:
                 alburhan = False
             dirs.append({"name": e.name, "path": str(p), "kind": "dir", "lake": is_lake(p), "alburhan": alburhan})
