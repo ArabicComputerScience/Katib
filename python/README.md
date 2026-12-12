@@ -8,7 +8,7 @@ pip install alkatib
 katib                      # opens the Lean project in this folder
 katib "C:\Users\me\Desktop\Lean arabic"
 katib example              # copies a small, fully Arabic example project
-katib alburhan             # Katib on GitHub Pages instead, with Lean here
+katib alburhan             # asks: Katib on this computer, or on GitHub Pages
 ```
 
 `pip install alkatib` also installs `alburhan`, the AlBurhan library built
