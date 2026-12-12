@@ -58,6 +58,10 @@ export function pickProject(opts: PickerOptions): Promise<string | null> {
     box.append(head, bar, places, list, status, foot);
     dialog.append(box);
     document.body.append(dialog);
+    // Take the keyboard at once: the folder list may take a moment to load, and
+    // Escape pressed meanwhile must close this window, not reach the editor.
+    dialog.tabIndex = -1;
+    dialog.focus();
 
     let current: FolderListing | null = null;
     let selected: FolderEntry | null = null;

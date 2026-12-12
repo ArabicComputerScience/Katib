@@ -6,12 +6,19 @@
 // and the checking progress notification ($/lean/fileProgress).
 
 import { LSPClient, type Transport, serverDiagnostics, hoverTooltips,
-  serverCompletion, jumpToDefinitionKeymap, findReferencesKeymap } from "@codemirror/lsp-client";
+  serverCompletionSource, jumpToDefinitionKeymap, findReferencesKeymap } from "@codemirror/lsp-client";
 import { keymap } from "@codemirror/view";
+import { EditorState } from "@codemirror/state";
+import { autocompletion, type CompletionContext } from "@codemirror/autocomplete";
+import { typingAbbreviation } from "../editor/abbrev";
 import type { Host } from "../host";
 import { KatibWorkspace } from "./workspace";
 import { withoutGuillemetsDeep } from "../project/sources";
 import { HIDDEN_HEADER, HIDDEN_LINES, applyChange, needsHiddenHeader, shiftLines } from "./header";
+
+function leanCompletions(ctx: CompletionContext) {
+  return typingAbbreviation(ctx.state) ? null : serverCompletionSource(ctx);
+}
 
 export interface Position { line: number; character: number }
 export interface Range { start: Position; end: Position }
@@ -181,7 +188,10 @@ export class LeanConnection {
       extensions: [
         serverDiagnostics(),
         hoverTooltips({ hoverTime: 350 }),
-        serverCompletion(),
+        // Lean's completions, except while a \ abbreviation is typed
+        // (src/editor/abbrev.ts).
+        autocompletion(),
+        EditorState.languageData.of(() => [{ autocomplete: leanCompletions }]),
         keymap.of([...jumpToDefinitionKeymap, ...findReferencesKeymap]),
       ],
       notificationHandlers: {

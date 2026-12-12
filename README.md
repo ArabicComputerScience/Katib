@@ -24,7 +24,12 @@ This is a working prototype, not a release yet.
   library file rewrites their imports. They are not modules: Lake builds
   modules from `.lean` files only, so no file can `import` a `.brhn` file.
   A new file in a project with `.brhn` files is a `.brhn` file and starts
-  with `import Burhan`. Burhan's arrows are typed `\from` (⟵) and `\mf` (↤).
+  with `import Burhan`. Burhan's arrows are typed `\from` (⟵) and `\mf` (↤),
+  `\l` (←) and `\r` (→); its function arrow `<=` is shown as typed (the
+  right-to-left layout would otherwise mirror it into `=>`). In the list
+  after `\`, the arrow keys choose an abbreviation and Enter or Tab takes
+  the chosen one (Lean's own completions wait until the abbreviation is
+  done, so a late answer no longer resets the choice).
   Burhan's words are learned from its library, including the ones it
   declares with `arSym "…"` (`و`, `أو`).
 * **Open a project from anywhere**, also in the browser versions (pip and
@@ -263,11 +268,11 @@ that opens first.
 Version 0.3.0 (Burhan files, opening projects, windows that move), tested
 on Windows 11 in Docker (Linux containers):
 
-* **Unit tests** (`npm test`, 55): the 34 before, plus `.brhn` files in the
+* **Unit tests** (`npm test`, 56): the 34 before, plus `.brhn` files in the
   import graph and in import rewriting, words declared with `arSym`,
   `\from` / `\mf`, and taking Lean's «» off for Burhan files (names only,
   Burhan files only, never data sent back to Lean; renames keep «» where
-  the file wrote them), the right-to-left layout of Burhan lines, night mode
+  the file wrote them), the right-to-left layout of Burhan lines (and `<=` kept as typed), night mode
   and contrast settings, and the hidden `import Burhan` (which texts need
   it, positions moved each way, Lean reading a file anew when an import
   line is typed, the import graph). `tsc` and `vite build` pass. (Once,

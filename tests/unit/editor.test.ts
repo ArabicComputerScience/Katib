@@ -63,6 +63,13 @@ test("bidi: Burhan written in Arabic flows right to left, brackets included", ()
   assert.deepEqual(runs("احسب جمع 10 20"), []);
 });
 
+test("bidi: Burhan's <= arrow keeps its shape, and so does ←", () => {
+  // Without its own isolate the browser would mirror `<=` and show `=>`.
+  assert.deepEqual(runs("عرف مضاعف := دالة (س : عدد) <= 2 * س"), ["L::=", "L:<="]);
+  assert.deepEqual(runs("  | ن + 1 <= (ن + 1) * مضروب ن"), ["L:<="]);
+  assert.deepEqual(runs("مبرهنة ر (أ ب : عبارة) : أ ← ب البرهان"), []);
+});
+
 test("bidi: a comment stays at the end of the line", () => {
   assert.deepEqual(runs("احسب العدد + 2   -- 7"), ["L:-- 7"]);
   assert.deepEqual(runs("احسب مربع 5 -- يعطي 25"), ["A:-- يعطي 25"]);

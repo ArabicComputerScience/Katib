@@ -485,3 +485,6 @@ input, select, textarea { color: var(--text); background: var(--surface); border
   .app-body > .goals-panel[hidden] { display: block !important; }
   .picker-hint { display: none; }
 }
+
+/* The project window takes focus as it opens (for Escape); no ring on the backdrop. */
+.picker-dialog:focus { outline: none; }

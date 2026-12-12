@@ -30,7 +30,7 @@ import { LeanConnection, type FileProgress, type PlainGoal, type PlainTermGoal }
 import { KatibWorkspace } from "./lsp/workspace";
 import { burhan, burhanLanguage } from "./editor/language";
 import { rtlCode, fileDirection, toggleFileDirection, initialDirection } from "./editor/bidi";
-import { abbreviations, abbrevCompletions } from "./editor/abbrev";
+import { abbreviations, abbrevCompletions, typingAbbreviation } from "./editor/abbrev";
 import { hamzaCheck } from "./editor/hamza";
 import { burhanKeywords, burhanTactics, setProjectVocabulary, vocabularySource } from "./editor/keywords";
 import { GoalsPanel } from "./ui/goals";
@@ -208,6 +208,7 @@ function docByUri(uri: string): Doc | null {
 
 /** Arabic words of the language, offered while typing. */
 function vocabularyCompletions(ctx: CompletionContext) {
+  if (typingAbbreviation(ctx.state)) return null;
   const word = ctx.matchBefore(/[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_][؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_0-9]*/);
   if (!word || (word.from === word.to && !ctx.explicit)) return null;
   const options = [

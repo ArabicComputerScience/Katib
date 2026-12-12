@@ -15,7 +15,7 @@
 import { AbbreviationProvider } from "@leanprover/unicode-input";
 import { EditorView, Decoration, ViewPlugin, keymap, type ViewUpdate } from "@codemirror/view";
 import { StateField, StateEffect, Prec, type EditorState, type Transaction } from "@codemirror/state";
-import { completionStatus, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
+import { acceptCompletion, completionStatus, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 
 /** Arabic-friendly aliases, editable by the user later. */
 export const ARABIC_ALIASES: Record<string, string> = {
@@ -104,6 +104,13 @@ export const activeAbbrev = StateField.define<number | null>({
   },
 });
 
+/** True while a backslash abbreviation is being typed. Other completion
+ *  sources stay quiet then: a late answer from Lean would rebuild the list
+ *  and lose the option chosen with the arrow keys. */
+export function typingAbbreviation(state: EditorState): boolean {
+  return pending(state) !== null;
+}
+
 function pending(state: EditorState): { start: number; abbrev: string } | null {
   const start = state.field(activeAbbrev, false);
   if (start === null || start === undefined) return null;
@@ -180,7 +187,10 @@ const abbrevPlugin = ViewPlugin.fromClass(class {
 });
 
 const abbrevKeys = Prec.highest(keymap.of([
-  { key: "Tab", run: (view) => replace(view) },
+  // Tab takes the option chosen in the list, like Enter; with no list, the
+  // abbreviation as typed.
+  { key: "Tab", run: (view) =>
+    (completionStatus(view.state) === "active" && acceptCompletion(view)) || replace(view) },
   { key: "Enter", run: (view) => {
     if (completionStatus(view.state) === "active") return false;
     replace(view);
