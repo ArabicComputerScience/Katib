@@ -8,7 +8,15 @@ pip install alkatib
 katib                      # opens the Lean project in this folder
 katib "C:\Users\me\Desktop\Lean arabic"
 katib example              # copies a small, fully Arabic example project
+katib alburhan             # Katib on GitHub Pages instead, with Lean here
 ```
+
+`pip install alkatib` also installs `alburhan`, the AlBurhan library built
+for its Lean version, and the `katib` command comes from that package: it
+hands every word but `alburhan` to Katib. `.brhn` files therefore work in any
+folder, even one without a lakefile: Katib gives Lean the AlBurhan library,
+and, in a folder that names no Lean version, the version AlBurhan is built
+with.
 
 `katib` starts a small server on this computer only (127.0.0.1), with a secret
 token in the address, and opens your browser on the project. The first time,

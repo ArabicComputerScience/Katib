@@ -195,10 +195,15 @@ class Server:
 
         async def start():
             stop(state["child"])
-            cmd = self.lsp_cmd or __import__("katib.lean", fromlist=["lsp_command"]).lsp_command()
+            # Lean with AlBurhan (the alburhan package): its library on Lean's
+            # path, and its Lean version in a folder that names none.
+            from alburhan.bridge import lean_env, lsp_command, version_warning
+            root = project.root
+            cmd = self.lsp_cmd or lsp_command(root)
+            warning = version_warning(root)
             try:
                 child = await asyncio.create_subprocess_exec(
-                    *cmd, cwd=str(project.root), stdin=asyncio.subprocess.PIPE,
+                    *cmd, cwd=str(root), env=lean_env(root), stdin=asyncio.subprocess.PIPE,
                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
             except OSError as e:
                 state["child"] = None
@@ -210,6 +215,8 @@ class Server:
             asyncio.ensure_future(pump_stdout(child))
             asyncio.ensure_future(pump_stderr(child))
             await out({"t": "started", "command": " ".join(cmd)})
+            if warning:
+                await out({"t": "log", "line": warning})
 
         try:
             while True:

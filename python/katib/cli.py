@@ -20,7 +20,6 @@ from pathlib import Path
 from urllib.parse import quote
 
 from . import __version__
-from .lean import ensure_lean
 from .project import is_lake
 from .server import Server, serve, parse_cmd, STATIC, PAGES_URL
 
@@ -75,7 +74,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if hasattr(sys.stdout, "reconfigure"):
         try:
-            sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Arabic paths in a Windows console
+            # Arabic paths in a Windows console; each line at once, also into a file or a pipe
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
         except Exception:
             pass
     path = Path(a.path).expanduser()
@@ -90,10 +90,10 @@ def main(argv: list[str] | None = None) -> int:
 
     lsp_env = os.environ.get("KATIB_LSP_CMD") or os.environ.get("ALBURHAN_LSP_CMD")
     lsp_cmd = parse_cmd(lsp_env) if lsp_env else None
-    if not lsp_cmd and is_lake(start):
-        ensure_lean(start, yes=a.yes)
-    elif not lsp_cmd:
-        print(f"{start} is not a Lean project (no lakefile or lean-toolchain); Lean checks need one.")
+    if not lsp_cmd:
+        # The project's Lean version, or, in a folder of files, the one AlBurhan is built with.
+        from alburhan.cli import ensure_alburhan_lean
+        ensure_alburhan_lean(start, a.yes)
 
     token = secrets.token_hex(24)
     port = free_port(a.port)

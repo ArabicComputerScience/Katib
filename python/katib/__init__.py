@@ -7,4 +7,4 @@
 Katib runs a small server on this computer only (127.0.0.1), opens your
 web browser on it, and talks to Lean for you, the way Jupyter does.
 """
-__version__ = "0.3.1"
+__version__ = "0.3.2"
