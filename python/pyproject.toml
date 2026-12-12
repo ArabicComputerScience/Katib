@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "katib"
+version = "0.2.0"
+description = "Katib (كاتب): an Arabic, right-to-left editor for Burhan and Lean 4 that runs in your browser, like Jupyter."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["lean", "lean4", "arabic", "burhan", "editor", "theorem-prover", "rtl"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Natural Language :: Arabic",
+  "Topic :: Text Editors",
+  "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+[project.scripts]
+katib = "katib.cli:main"
+
+[tool.setuptools]
+packages = ["katib"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+katib = ["static/*", "static/**/*", "examples/**/*", "examples/*/*", "examples/*/.gitkeep"]

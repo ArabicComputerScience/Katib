@@ -16,7 +16,19 @@ export function createHost(): Host {
 function bridgeUrl(): string {
   const asked = new URLSearchParams(location.search).get("bridge");
   if (asked) return asked;
-  if (import.meta.env.VITE_BURHAN_BRIDGE === "same-origin")
-    return `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/lsp`;
+  if (import.meta.env.VITE_BURHAN_BRIDGE === "same-origin") {
+    // `pip install katib` serves the page with ?token=… (like Jupyter): the
+    // server also keeps it in a cookie, and the page passes it on to /lsp.
+    const params = new URLSearchParams(location.search);
+    const token = params.get("token");
+    let url = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/lsp`;
+    if (token) {
+      url += "?token=" + encodeURIComponent(token);
+      params.delete("token"); // keep the secret out of the address bar and history
+      const rest = params.toString();
+      history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+    }
+    return url;
+  }
   return "ws://localhost:1421";
 }

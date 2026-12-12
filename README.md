@@ -1,8 +1,9 @@
-# كاتب · Katib, the Burhan editor (prototype, phase 1)
+# كاتب · Katib, the Burhan editor (0.2.0)
 
-Katib (كاتب) is a desktop editor for Burhan and Lean 4 that is
-right-to-left from the ground up: CodeMirror 6 inside a Tauri 2 app,
-talking to Lean's own language server (`lake serve`). Its name comes from
+Katib (كاتب) is an editor for Burhan and Lean 4 that is right-to-left
+from the ground up: CodeMirror 6 talking to Lean's own language server
+(`lake serve`), in your browser like Jupyter (`pip install katib`), in a
+Tauri 2 desktop app, or in Docker. Its name comes from
 Al-Baqarah 2:282, «وَلْيَكْتُب بَّيْنَكُمْ كَاتِبٌ بِالْعَدْلِ». Burhan is the
 language; Katib is the editor. Folder, package and image names still say
 `burhan-editor`, so earlier build steps keep working.
@@ -11,10 +12,87 @@ It also edits **plain Lean**: an ordinary English `.lean` file opens left
 to right, like in any Lean editor, with goals, errors and hover from Lean
 (see `examples/hello/Hello/PlainLean.lean`).
 
-This is the first phase of the plan "Burhan desktop editor: implementation
-plan". It is a working prototype, not a release.
+This is a working prototype, not a release yet.
 
 ![Goals at the cursor](docs/screenshots/goals.png)
+
+## Install it like Jupyter: `pip install katib`
+
+Up to version 1.0, pip is the main way to install Katib. You need Python
+3.9 or newer (the same Python you would use for Jupyter). Nothing else:
+no Node, no Rust, no Docker.
+
+```bash
+pip install katib-0.2.0-py3-none-any.whl     # until it is on PyPI; then: pip install katib
+cd "C:\Users\hp UCGS.ma\Desktop\Lean arabic"   # any Lean project folder
+katib
+```
+
+`katib` starts a small server on this computer only (127.0.0.1), prints an
+address with a secret token (like Jupyter's) and opens your browser on the
+project in the current folder. Or name the folder or a file in it:
+`katib "C:\Users\hp UCGS.ma\Desktop\Lean arabic"`. Folder names with
+spaces or Arabic letters are fine.
+
+* **First run without Lean**: Katib asks before installing elan (Lean's own
+  installer) in your user folder, then the Lean version your project names
+  in `lean-toolchain`, and shows their progress. `katib --yes` installs
+  without asking. Without Lean, Katib still opens and edits files, but
+  nothing is checked.
+* **A first project**: `katib example` copies a small, fully Arabic Burhan
+  project (`examples/burhan-arabic`) into `./burhan-arabic`.
+* **Options**: `--port 9000`, `--no-browser` (only print the address),
+  `--version`. Ctrl+C stops it.
+* **Mathlib projects**: run `lake exe cache get` once in the project, or
+  Lean builds Mathlib itself (hours).
+* **Building the package yourself**: `PYTHON=python3 bash scripts/build-wheel.sh`
+  (needs Node for the page and Python's `build` package) writes the wheel
+  and the source package to `dist-py/`. Publishing to PyPI is a separate,
+  later step.
+
+The desktop installers (`.exe`, `.dmg`, `.deb` with Lean inside, nothing
+else to install) come after version 1.0. The Tauri app in `src-tauri/`
+keeps working in the meantime.
+
+## Projects with several files
+
+Katib opens a whole Lake project, not one file:
+
+* **File tree** on the right, with folders. Right-click (or Shift+F10) a file
+  or folder for: new file, new folder, rename or move, delete. F2 renames
+  and Delete deletes the selected entry.
+* **Tabs**: open as many files as you like; each keeps its own Lean state.
+  **Split view** (جنباً إلى جنب) shows two files side by side.
+* **Links between files**: the import lines are links (Ctrl+click),
+  F12 goes to a definition in another file, Shift+F12 lists the uses in
+  every file. The side panel shows what the file imports and which files
+  import it, and "خريطة الوحدات" draws the map of the project's modules.
+* **Saving rechecks**: after Ctrl+S, the open files that import the saved
+  file are checked again.
+* **Burhan's words come from the project.** Katib reads the project's own
+  `macro`, `syntax`, `notation` and `macro_rules` lines and highlights the
+  Arabic keywords and tactics they declare (مبرهنة، البرهان، بالانعكاس…),
+  with where each one comes from. Change a word in your syntax file, save,
+  and the editor follows. No list is built into the editor.
+* **Renaming or moving a file** rewrites the `import` lines that name it
+  in every file (with `«»` for Arabic module names), after showing a preview.
+* **Renaming a name** (F2 on a definition or a use) changes it in every
+  file: through Lean's own rename when the server offers it, otherwise by a
+  whole-word search outside comments and strings. A preview shows every
+  line before anything is written. Hamza variants count as different names.
+* **Deleting** always asks first, and says which files import what you
+  delete.
+* **Several projects**: the project menu in the header switches between
+  the Lean projects next to the open one (in Docker: those under `/projects`).
+
+### Opening your Windows folder `C:\Users\hp UCGS.ma\Desktop\Lean arabic`
+
+* **pip**: `katib "C:\Users\hp UCGS.ma\Desktop\Lean arabic"`.
+* **Desktop app**: "فتح مجلد…" and pick the folder, or start
+  `Katib.exe "C:\Users\hp UCGS.ma\Desktop\Lean arabic"`.
+* **Docker**: `docker compose -f docker-compose.yml -f docker-compose.lean-arabic.yml up --build`
+  (that file mounts the folder as `/projects/lean-arabic`; read its notes on
+  the `.lake` folder and the Lean version).
 
 ## Try it with Docker (nothing else to install)
 
@@ -56,7 +134,7 @@ Then open **http://localhost:8080** in your browser to get Katib.
   instead and says so in its output.
 * **Behind a network that inspects HTTPS** (some school or company
   networks), the downloads fail with certificate errors. Pass the network's
-  root certificate: `docker build --secret id=extra_ca,src=root-ca.pem -t burhan-editor:0.1.0 .`
+  root certificate: `docker build --secret id=extra_ca,src=root-ca.pem -t burhan-editor:0.2.0 .`
   then `docker compose up`.
 
 The browser version is the same editor as the desktop app; only the
@@ -80,7 +158,7 @@ open another Lake project inside `burhan-projects`).
 | Checking progress | Lean's `$/lean/fileProgress`, drawn as an orange bar in the gutter, plus a status line. |
 | Goal at the cursor | `$/lean/plainGoal` and `$/lean/plainTermGoal` on every cursor move. The panel is right to left with Arabic labels (الأهداف، النوع المتوقع، الرسائل); each hypothesis shows its names on the right and its type as a left-to-right isolate. |
 | Hover | Types and docs from the server. |
-| Files | File list of the project's `.lean` files, Ctrl+S to save, "فتح مجلد…" to open another Lean project. |
+| Files | File tree of the whole project, tabs, split view, Ctrl+S to save, Ctrl+Shift+S to save all, "فتح مجلد…" to open another Lean project. See "Projects with several files". |
 | Server restarts | If Lean exits, the editor restarts it and reopens the file. |
 | Hamza check | A warning when two names in the file differ only in hamza, like `«أمر»` and `«امر»`. The names stay exactly as written; nothing is merged (`src/editor/hamza.ts`, see below). |
 | Plain Lean files | A file with no Arabic in it opens left to right, with line numbers on the left, like any Lean editor; goals, errors, hover and `\` input work the same. A file with Arabic opens right to left. Typing an Arabic comment into a plain file does not flip it; Ctrl+Alt+Shift+D or the direction button in the status bar (من اليمين / من اليسار) switches the whole file. The goal rows follow the file's direction; the panel's labels stay Arabic. |
@@ -88,10 +166,38 @@ open another Lake project inside `burhan-projects`).
 
 ## What was tested, and what was not
 
-Tested in a Linux sandbox:
+Version 0.2.0 (projects, files, pip), tested in a Linux sandbox:
+
+* **Unit tests** (`npm test`, 34): imports and the module graph, Arabic
+  module names, words learned from macros, hamza variants, Windows paths
+  with spaces, rewriting imports when a file or folder moves, renaming a
+  name outside comments and strings.
+* **Python package** (`python3 -m unittest discover -s tests/python`, 7):
+  paths kept inside the project (also through links), rename and delete,
+  Windows line ends kept, the WebSocket handshake, and that Lean is never
+  installed without a yes.
+* **The wheel**, installed with pip in a clean virtual environment: the
+  token is required for the page and the WebSocket, other host names and
+  origins are refused, and all 48 project checks below pass through it.
+* **48 project checks in WebKitGTK** on the Arabic example in a folder
+  named `Lean arabic`: tree, tabs, keywords learned and highlighted, goals
+  with البرهان, Ctrl+click on imports, F12 and Shift+F12 across files,
+  split view, the module map, save relearns words and rechecks importers,
+  renaming a name in three files with a preview, renaming and moving files
+  with their imports updated, new folder, new file, delete with a question,
+  and switching projects. The older 40 checks still pass.
+* **Rust** (`cargo test`): file safety, including never deleting or
+  renaming the project folder itself.
+
+Not tested in 0.2.0: real Lean (as before), Windows and macOS, `katib`'s
+Lean install step (it downloads elan; the sandbox cannot reach Lean's
+servers), and the desktop app's new file commands outside the browser
+checks (the Rust side has unit tests).
+
+Version 0.1, tested in a Linux sandbox:
 
 * **Rust core**: builds; unit tests for LSP framing (UTF-8, Arabic, math) and for refusing file paths outside the project (`cargo test`).
-* **Unit tests**: grammar tokens, bidi runs, abbreviations, goal parsing, Windows and Unix file URIs, the hamza check, and which direction a file opens in (`npm test`, 17 tests).
+* **Unit tests**: grammar tokens, bidi runs, abbreviations, goal parsing, Windows and Unix file URIs, the hamza check, and which direction a file opens in.
 * **End to end in WebKitGTK**, the engine Tauri uses on Linux, with real key presses: 40 checks pass (`tests/run-webkit-checks.sh`): goals in the panel, the `sorry` warning and squiggle, `\forall \in \to \N` typed at the end of an Arabic line, the `\لكل` alias, the `\lam` completion list, hover, Ctrl+S, the hamza warning shown next to Lean's own warnings, the left-to-right runs, the plain Lean file (opens left to right with line numbers on the left, goal, `sorry` warning, an error, hover, switching direction and back, and the Arabic file still right to left), and a cursor walk across a mixed Arabic/Latin line where every Left press moves the caret left.
 * **The Tauri desktop app itself** ran under a virtual display: the Rust bridge started the server, diagnostics, goals and hover came through, and a killed server was restarted automatically.
 * **The Docker version**, built without its Lean step: `docker compose up`
@@ -168,7 +274,7 @@ npm run tauri build
 ```
 
 The installer lands in `src-tauri/target/release/bundle/`: `nsis/` on
-Windows (`Katib_0.1.0_x64-setup.exe`), `dmg/` on macOS, `deb/` and
+Windows (`Katib_0.2.0_x64-setup.exe`), `dmg/` on macOS, `deb/` and
 `appimage/` on Linux. This prototype's installer does **not** bundle Lean
 yet (that is phase 4), so Lean must be installed with elan. On first launch
 the installed app copies the starter project to `Documents/Burhan/hello`.
@@ -196,10 +302,15 @@ $env:BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"; npm run tauri dev
 | Keys | Action |
 |---|---|
 | `\` + name | math symbol (`\to` → `→`); Tab completes, Escape cancels |
-| Ctrl+S | save |
+| Ctrl+S / Ctrl+Shift+S | save / save all |
+| F2 | rename the name under the cursor in every file (preview first) |
+| Ctrl+click on an import | open that file |
+| Ctrl+Alt+W | close the tab |
+| Ctrl+Alt+→ / ← | the tab to the right / left |
+| Ctrl+Alt+\ | move the tab to the other side of the split |
 | Ctrl+Alt+D | flip the current line's direction |
 | Ctrl+Alt+Shift+D | switch the whole file between right to left and left to right |
-| F12 / Shift+F12 | go to definition / find references (when the server supports them) |
+| F12 / Shift+F12 | go to definition / find references, across files |
 | Ctrl+Space | completion |
 | Ctrl+F | search |
 | Ctrl+Shift+M | list of problems |
@@ -208,7 +319,14 @@ $env:BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"; npm run tauri dev
 
 ```
 src/
-  main.ts              app shell: file list, editor, goals panel, status bar
+  main.ts              app shell: file tree, tabs and split, editor, goals panel,
+                       status bar, file commands (new, rename/move, delete, rename name)
+  project/imports.ts   import lines, file <-> module, the module graph
+  project/vocabulary.ts  Burhan's words learned from macro/syntax/notation lines
+  project/refactor.ts  edits across files: imports after a move, renaming a name
+  ui/filetree.ts       file tree and its menu
+  ui/relations.ts      imports / imported by, module map
+  ui/preview.ts        preview of a change across files, small question windows
   editor/
     burhan.grammar     Lezer grammar (npm run grammar regenerates burhan.grammar.js)
     tokens.ts          nested comments, keyword lookup
@@ -219,6 +337,7 @@ src/
     abbrev.ts          backslash input and Arabic aliases
     hamza.ts           warning for names that differ only in hamza
   lsp/lean.ts          LSP client setup and Lean's $/lean/* requests
+  lsp/workspace.ts     several open files for one Lean server
   host/                the only place that talks to Tauri (or to the WebSocket bridge)
   ui/goals.ts          goals panel
   ui/progress.ts       checking-progress gutter
@@ -234,6 +353,11 @@ scripts/
   mock-lean-server.mjs stand-in Lean server for tests
 examples/hello/        starter Lake project: Arabic examples (Hello/Basic.lean)
                        and a plain Lean file (Hello/PlainLean.lean)
+examples/burhan-arabic/  a fully Arabic Burhan project built on macros
+python/katib/          the `pip install katib` package: server.py (page + /lsp),
+                       websocket.py, project.py (files), lean.py (elan), cli.py
+scripts/build-wheel.sh builds the wheel into dist-py/
+Katib_info.md          handoff notes for whoever continues the work
 tests/                 unit tests, WebKit end-to-end checks, bidi test lines
 ```
 
@@ -241,6 +365,7 @@ tests/                 unit tests, WebKit end-to-end checks, bidi test lines
 
 ```bash
 npm test                          # unit tests (Node, no browser needed)
+PYTHONPATH=python python3 -m unittest discover -s tests/python   # the pip package
 (cd src-tauri && cargo test)      # Rust: LSP framing, project file safety
 # End-to-end checks in WebKitGTK on Linux, against the stand-in server.
 # Needs xvfb, xdotool and Python with GTK bindings
@@ -263,9 +388,9 @@ Screenshots and a results file land in `/tmp/burhan-shots` (set `OUT` to change 
   Greek and letter-like symbols but not Arabic letters, so the examples write
   `«مجموع»`. If Burhan changes this (open question 1 in the plan), the
   grammar already accepts bare Arabic identifiers.
-* **Arabic keywords are placeholders.** `burhan-keywords.json` lists words
-  like نظرية، تعريف، بـ only for highlighting; replace the list with one
-  generated from the Burhan library.
+* **Arabic keywords come from the project.** Since 0.2.0 the words
+  declared by the open project's macros are highlighted. `burhan-keywords.json`
+  still holds a few common words (نظرية، تعريف، بـ) for files outside a project.
 * **How mixed lines are laid out.** Arabic keywords, the Arabic name after
   them, and Arabic comments or strings follow right-to-left order. Every
   stretch of Lean between them is one left-to-right block. A `:` or `:=` at
@@ -293,11 +418,14 @@ Screenshots and a results file land in `/tmp/burhan-shots` (set `OUT` to change 
   `src-tauri/icons/` holds every size; `public/` holds the favicons for the
   browser and Docker versions. `npx tauri icon path/to/logo.png` regenerates them.
 
-## Next phases (from the plan)
+## Roadmap
 
-* Phase 2: Lean's interactive infoview (clickable subexpressions, widgets) in place of the plain-text goals panel.
-* Phase 3: semantic highlighting from Lean, completion polish, tabs, command palette, build-and-run with a terminal panel.
-* Phase 4: one installer per platform with Lean and the prebuilt Burhan library inside, signing and auto-update.
+* **Up to 1.0: pip first.** `pip install katib` is the main way to install
+  Katib; publishing on PyPI comes when the author decides.
+* Lean's interactive infoview (clickable subexpressions, widgets) in place of the plain-text goals panel.
+* Semantic highlighting from Lean, completion polish, command palette, build-and-run with a terminal panel.
+* **After 1.0: desktop installers**, one per system with Lean and the prebuilt
+  Burhan library inside, signing and auto-update (the Tauri app).
 
 ## Licence
 

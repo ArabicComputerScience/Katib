@@ -9,3 +9,8 @@ tests/*.png
 __pycache__/
 *.log
 burhan-projects/
+python/katib/static/
+python/katib/examples/
+python/build/
+python/*.egg-info/
+dist-py/
