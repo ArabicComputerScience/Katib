@@ -26,6 +26,21 @@ COPY src ./src
 # The page talks to /lsp on the server that served it (works from a phone too).
 RUN VITE_BURHAN_BRIDGE=same-origin npm run build
 
+# ---- Burhan, the language: its source ---------------------------------------
+# By default from GitHub. docker-compose.yml passes its own source instead
+# (build.additional_contexts: burhan-src, KATIB_BURHAN_SRC), for example the
+# Burhan folder next to this one. Built below, it serves every project that has
+# no Burhan of its own, so .brhn files work anywhere (KATIB_BURHAN_LIB).
+FROM alpine:3.20 AS burhan-git
+ARG BURHAN_GIT=https://github.com/ArabicComputerScience/Burahan.git
+ARG BURHAN_REF=main
+RUN --mount=type=secret,id=extra_ca,required=false \
+    apk add --no-cache git ca-certificates >/dev/null; \
+    if [ -f /run/secrets/extra_ca ]; then export GIT_SSL_CAINFO=/run/secrets/extra_ca; fi; \
+    git clone --depth 1 --branch "$BURHAN_REF" "$BURHAN_GIT" /burhan && rm -rf /burhan/.git
+FROM scratch AS burhan-src
+COPY --from=burhan-git /burhan /
+
 # ---- 2. runtime: Lean + server ---------------------------------------------
 FROM node:22-bookworm-slim
 
@@ -38,6 +53,8 @@ ENV PATH=/opt/elan/bin:$PATH
 # built the first time it is opened.
 COPY examples/hello /opt/burhan/examples/hello
 COPY examples/burhan-arabic /opt/burhan/examples/burhan-arabic
+# Burhan, the language (see the burhan-src stage above).
+COPY --from=burhan-src / /opt/burhan/burhan
 
 # INSTALL_LEAN=0 skips Lean (only for testing the image with the stand-in
 # server, see README). Lean's version comes from examples/hello/lean-toolchain;
@@ -64,6 +81,9 @@ RUN --mount=type=secret,id=extra_ca,required=false \
       fi; \
       lake build; \
       cp lean-toolchain ../burhan-arabic/lean-toolchain; \
+      cd /opt/burhan/burhan; rm -rf .lake; \
+      if ! lake build; then echo "WARNING: the Burhan library did not build; .brhn files will need it in their project." >&2; fi; \
+      chmod -R a+rX /opt/burhan/burhan; \
       chmod -R a+rX /opt/elan; \
     fi
 
@@ -78,7 +98,8 @@ RUN sed -i "s/\r$//" /usr/local/bin/burhan-entrypoint && chmod +x /usr/local/bin
 ENV BURHAN_HOST=0.0.0.0 \
     BURHAN_BRIDGE_PORT=8080 \
     BURHAN_STATIC=/opt/burhan/web \
-    BURHAN_PROJECTS=/projects
+    BURHAN_PROJECTS=/projects \
+    KATIB_BURHAN_LIB=/opt/burhan/burhan/.lake/build/lib/lean
 EXPOSE 8080
 VOLUME ["/projects"]
 ENTRYPOINT ["burhan-entrypoint"]

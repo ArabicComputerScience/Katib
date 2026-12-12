@@ -6,7 +6,13 @@
 # C:\Users\hp UCGS.ma\Desktop\Lean arabic), see docker-compose.lean-arabic.yml.
 services:
   burhan:
-    build: .
+    build:
+      context: .
+      # Burhan, built into the image for projects without their own: from GitHub,
+      # or set KATIB_BURHAN_SRC=../Burhan to use the Burhan folder next to this one
+      # (windows\katib.cmd and linux/katib.sh do that when it is there).
+      additional_contexts:
+        burhan-src: "${KATIB_BURHAN_SRC:-https://github.com/ArabicComputerScience/Burahan.git}"
     image: burhan-editor:0.3.0
     ports:
       # 0.0.0.0 lets a phone on the same Wi-Fi connect. Set BURHAN_BIND=127.0.0.1

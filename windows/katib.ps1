@@ -72,6 +72,11 @@ foreach ($d in $drives) {
 if ($drives.Count -eq 1) { $lines = $lines[0..($lines.Count - 2)] }
 Set-Content -Path (Join-Path $katib "docker-compose.drives.local.yml") -Value $lines -Encoding ascii
 
+# The Burhan folder next to this one, if there is one, is the Burhan built into
+# the image (otherwise Docker takes it from GitHub).
+$sibling = Join-Path (Split-Path -Parent $katib) "Burhan"
+if (-not $env:KATIB_BURHAN_SRC -and (Test-Path (Join-Path $sibling "Burhan.lean"))) { $env:KATIB_BURHAN_SRC = "../Burhan" }
+
 $files = @("-f", "docker-compose.yml", "-f", "docker-compose.windows.yml", "-f", "docker-compose.drives.local.yml")
 Push-Location $katib
 try {

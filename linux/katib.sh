@@ -37,6 +37,9 @@ command -v docker >/dev/null 2>&1 || problem "Docker is not installed: https://d
 docker info >/dev/null 2>&1 || problem "Docker is not running, or you may not use it (sudo usermod -aG docker \$USER, then log in again)."
 
 export KATIB_UID=$(id -u) KATIB_GID=$(id -g)
+# The Burhan folder next to this one, if there is one, is the Burhan built into
+# the image (otherwise Docker takes it from GitHub).
+[ -z "$KATIB_BURHAN_SRC" ] && [ -f "$here/../Burhan/Burhan.lean" ] && export KATIB_BURHAN_SRC=../Burhan
 cd "$here"
 echo "Starting Katib (the first time, Docker builds it: this takes several minutes)..."
 docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d $build || problem "Katib could not start. Run linux/katib.sh in a terminal to see Docker's messages."

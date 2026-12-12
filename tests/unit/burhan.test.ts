@@ -42,7 +42,7 @@ test(".brhn and .lean are the sources; other files are not", () => {
   assert.equal(sourceExtension("a/b.brhn"), ".brhn");
   assert.equal(sourceExtension("a/b.lean"), ".lean");
   assert.equal(sourceExtension("a/b.md"), "");
-  assert.equal(BURHAN_HEADER, "import Burhan\n\n");
+  assert.equal(BURHAN_HEADER, "", "a new .brhn file starts empty: Katib adds import Burhan for Lean");
 });
 
 test("a .brhn file imports modules but is not one", () => {

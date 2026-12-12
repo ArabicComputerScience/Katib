@@ -124,6 +124,32 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
   the new name without «» (`burhanSpelling` in `refactor.ts`), except where
   the file wrote «» (a `def «طول»` in a library file). Import lines keep
   their «»: Lean reads the header before Burhan's parser exists.
+* **Burhan files without `import Burhan`** (0.3.0): `src/lsp/header.ts`.
+  For a `.brhn` file whose text has no `import` / `prelude` / `module`
+  before its first command, `HostTransport` sends Lean `import Burhan\n` +
+  the text and moves every position one line down going out (`didChange`
+  ranges, request positions) and one line up coming back (answers,
+  diagnostics, `fileProgress`; `shiftLines` follows `uri` fields and
+  `WorkspaceEdit.changes`; nothing goes above line 0, so "unknown module
+  prefix 'Burhan'" lands on the first line). It keeps its own copy of the
+  text (`applyChange`) and, when an import line appears or goes, closes and
+  reopens the file in Lean. The import graph treats such a file as
+  importing `Burhan`. `ws-bridge.mjs` puts `KATIB_BURHAN_LIB` on
+  `LEAN_PATH` for projects with no `Burhan.lean` and no
+  `.lake/packages/burhan` (Lake keeps an inherited LEAN_PATH after its own
+  folders); the Dockerfile builds Burhan (stage `burhan-src`: GitHub, or
+  `KATIB_BURHAN_SRC` through `additional_contexts`) into
+  `/opt/burhan/burhan`. The pip server does not do this yet.
+* **Right-to-left Burhan lines** (0.3.0): `computeIsolates` in
+  `src/editor/bidi.ts`. Arabic tokens and the signs between them are left
+  to the browser's bidi in the RTL line (brackets mirror); only the stretch
+  from the first to the last Latin-letter token is an LTR isolate, widened
+  to its brackets; multi-character signs (`:=`, `=>`) get their own LTR
+  isolate; comments end the run.
+* **Accessibility** (0.3.0): `src/ui/a11y.ts` sets `data-theme`,
+  `data-contrast` and `--code-size` on `<html>`; `style.css` defines every
+  colour as a variable in four sets (day, night, high contrast, both), and
+  the syntax colours in `language.ts` are `var(--syn-…)`.
 * **Burhan files** (0.3.0): `.brhn` files are sources (`src/project/sources.ts`):
   listed by all three servers, sent to Lean with language id `lean4`, read for
   the import graph and the words, renamed with their importers. Only `.lean`

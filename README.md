@@ -49,6 +49,27 @@ This is a working prototype, not a release yet.
 * **The mouse wheel scrolls the editor.** The editor had no height of its
   own, grew as tall as the file, and only the keyboard could move through
   it.
+* **No `import Burhan` needed.** A `.brhn` file can start straight with
+  Burhan code; Katib adds `import Burhan` for Lean, out of sight, and keeps
+  every message, goal and error on the line you see. New `.brhn` files start
+  empty. A file with its own `import` lines is sent as it is (typing one in
+  works too). Any project can have `.brhn` files: the Docker image has
+  Burhan built in and gives it to projects that have no Burhan of their own
+  (`KATIB_BURHAN_LIB`). With Lean alone (lake, VS Code) a `.brhn` file still
+  needs its `import Burhan` line.
+* **Burhan code reads right to left, brackets included.** `(س : عدد)` was
+  drawn as `س) : عدد(`: brackets and signs between Arabic words were treated
+  as left-to-right. Now Arabic code flows right to left with its brackets
+  mirrored, only Latin stretches (`(n : Nat) : n + 0 = n`) stay left to
+  right, `:=` and `=>` keep their shape, numbers keep their order
+  (`جمع 10 20`), and a comment stays at the end of its line.
+* **Accessibility** (◐ in the header, also on a phone): colours automatic
+  (as the system), day or night; contrast automatic, normal or high; the
+  size of the code text (A− / A+, 12 to 28 px, for the editor, goals and
+  messages). The choices are remembered. Every colour of the page and of
+  the code changes with them; measured contrast of the code colours is at
+  least 4.5:1 (WCAG AA) in day and night, and at least 7:1 (AAA) in high
+  contrast. Focus rings are thicker in high contrast.
 * **Windows that move.** The project panel (files) and the Lean panel
   (goals and messages) have a title bar. Drag a handle to resize a panel;
   drag its title to undock it into a floating window that you move
@@ -242,11 +263,16 @@ that opens first.
 Version 0.3.0 (Burhan files, opening projects, windows that move), tested
 on Windows 11 in Docker (Linux containers):
 
-* **Unit tests** (`npm test`, 45): the 34 before, plus `.brhn` files in the
+* **Unit tests** (`npm test`, 55): the 34 before, plus `.brhn` files in the
   import graph and in import rewriting, words declared with `arSym`,
   `\from` / `\mf`, and taking Lean's «» off for Burhan files (names only,
   Burhan files only, never data sent back to Lean; renames keep «» where
-  the file wrote them). `tsc` and `vite build` pass.
+  the file wrote them), the right-to-left layout of Burhan lines, night mode
+  and contrast settings, and the hidden `import Burhan` (which texts need
+  it, positions moved each way, Lean reading a file anew when an import
+  line is typed, the import graph). `tsc` and `vite build` pass. (Once,
+  under heavy load, the hamza test timed out parsing; it passed alone and in
+  two more full runs.)
 * **Python package** (9 tests): the 7 before, plus opening any folder (the
   Lake project that holds it) or a `.brhn` file, and listing folders.
 * **39 checks in Chromium (Playwright), against real Lean 4.36.0** through
@@ -274,12 +300,24 @@ on Windows 11 in Docker (Linux containers):
   shared, refuses a whole drive, and `?project=C:\…\Examples2.brhn` (the
   launcher's address) opens that file. With a stand-in Ubuntu `/`: the
   home folder, typed `/home/…` paths, and Katib's own `/projects` paths.
+* **26 more checks** (87 in all, all passing): Burhan lines measured
+  character by character on screen read right to left in their written
+  order with brackets in place, `10` right of `20`, comments at the end;
+  the ◐ menu: night mode, high contrast (contrast measured for keywords,
+  names, comments, numbers, operators and the header: at least 4.5:1, 7:1
+  in high contrast), A+ (16 to 20 px), Escape, kept after a reload, reset;
+  with real Lean, a `.brhn` file without `import Burhan` (results, goal and
+  the one error on their own lines, `اذا … فان … والا`, `أحسب`, and again
+  after typing the import line), and a `.brhn` file in a project without
+  Burhan (the hello project) through `KATIB_BURHAN_LIB`.
 
 Not tested in 0.3.0: the desktop app (the Rust changes for `.brhn` files and
 opening a file were not compiled here), the pip server on Windows itself
 (its tests ran on Linux), Safari/WebKit, the launchers and installers
 (`windows\*.ps1`, `linux/*.sh`: written, not run), and Docker with a real
-drive or `/` shared (stand-ins were used).
+drive or `/` shared (stand-ins were used), and the new image build that
+puts Burhan in the image (the checks used a Burhan built in the test
+container, given through the same `KATIB_BURHAN_LIB`).
 
 Version 0.2.0 (projects, files, pip), tested in a Linux sandbox:
 

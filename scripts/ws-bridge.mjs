@@ -23,6 +23,8 @@
 //                      "/host=/" (Ubuntu). The page may open anything under
 //                      them, and sees and types the computer's own paths
 //                      (C:\Users\..., /home/...), not the container's.
+//   KATIB_BURHAN_LIB   built Burhan modules (.lake/build/lib/lean of a Burhan
+//                      checkout), given to projects without Burhan of their own
 //   KATIB_HOST_HOME    the user's folder on that computer (C:\Users\name or
 //                      /home/name), offered first in the folder window.
 //   BURHAN_STATIC      folder with the built web page (vite build output).
@@ -265,6 +267,29 @@ async function places() {
   return out;
 }
 
+// ---- The Burhan library for every project ------------------------------------
+
+// KATIB_BURHAN_LIB: the folder with Burhan's built modules (`.lake/build/lib/lean`
+// of a built Burhan checkout; the Docker image has one). A project that has no
+// Burhan of its own (no `Burhan.lean`, no `.lake/packages/burhan`) gets it on
+// Lean's search path, so its `.brhn` files work without any setup. Lake adds
+// the project's own folders in front of LEAN_PATH, so a project's own Burhan wins.
+const burhanLib = process.env.KATIB_BURHAN_LIB ? path.resolve(process.env.KATIB_BURHAN_LIB) : null;
+
+async function hasOwnBurhan(root) {
+  if (await isFile(path.join(root, "Burhan.lean"))) return true;
+  try { return (await readdir(path.join(root, ".lake", "packages"))).some((n) => n.toLowerCase() === "burhan"); }
+  catch { return false; }
+}
+
+/** The environment of the Lean server of `root`. */
+async function leanEnv(root) {
+  const env = { ...process.env };
+  if (burhanLib && !(await hasOwnBurhan(root)))
+    env.LEAN_PATH = [process.env.LEAN_PATH, burhanLib].filter(Boolean).join(path.delimiter);
+  return env;
+}
+
 /** Path of `rel` inside `root`, refusing anything that leaves it (also through links). */
 async function inside(root, rel) {
   if (typeof rel !== "string" || path.isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) throw new Error("outside the project");
@@ -329,9 +354,11 @@ wss.on("connection", (ws) => {
   let child = null;
   let root = startRoot; // each page has its own open project
   const out = (obj) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(obj));
-  const start = () => {
+  const start = async () => {
     child?.kill();
-    child = spawn(cmdLine[0], cmdLine.slice(1), { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
+    child = null;
+    const env = await leanEnv(root);
+    child = spawn(cmdLine[0], cmdLine.slice(1), { cwd: root, env, stdio: ["pipe", "pipe", "pipe"] });
     const me = child;
     child.stdout.on("data", createReader((m) => out({ t: "lsp", m })));
     child.stderr.on("data", (d) => String(d).split("\n").filter(Boolean).forEach((line) => out({ t: "log", line })));

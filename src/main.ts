@@ -47,6 +47,7 @@ import { pickProject } from "./ui/folderpicker";
 import { isSource, isBurhan, sourceExtension, BURHAN_HEADER, speaksBurhan } from "./project/sources";
 import { ar } from "./i18n";
 import katibIcon from "./assets/logo/katib-icon.svg";
+import { accessibilityMenu } from "./ui/a11y";
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
   const e = document.createElement(tag);
@@ -72,7 +73,9 @@ const projectLabel = h("bdi", "project-path");
 const openFolderBtn = h("button", "btn open-folder-btn", ar.openFolder);
 openFolderBtn.title = ar.openProjectHint;
 const windowTools = h("div", "window-tools");
-header.append(brand, projectSelect, projectLabel, openFolderBtn, windowTools);
+// Night mode, contrast and text size (also on a phone, unlike the window tools).
+const a11y = accessibilityMenu(() => { for (const d of docs.values()) d.view.requestMeasure(); });
+header.append(brand, projectSelect, projectLabel, openFolderBtn, windowTools, a11y);
 
 const sidebar = h("nav", "sidebar");
 const filesHead = h("div", "sidebar-head");
@@ -1097,6 +1100,8 @@ async function loadProject(info: ProjectInfo) {
   rememberProject(info.root);
 
   conn = new LeanConnection(host, pathToUri(info.root));
+  // .brhn files may start without `import Burhan`: Katib adds it for Lean (src/lsp/header.ts).
+  conn.mayHideImport = (uri) => { const rel = relFromUri(project.root, uri); return !!rel && isBurhan(rel); };
   conn.isBurhan = (uri) => {
     const rel = relFromUri(project.root, uri);
     return !!rel && speaksBurhan(rel, contents.get(rel));

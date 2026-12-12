@@ -48,9 +48,29 @@ test("tokens: nested block comments and doc comments", () => {
   assert.deepEqual(tokens("/-- doc -/"), ["DocComment:/-- doc -/"]);
 });
 
-test("bidi: a Latin-only line is one left-to-right run", () => {
+test("bidi: a Latin-only line is one left-to-right run, then its comment", () => {
   assert.deepEqual(runs(`theorem t (n : Nat) : n + 0 = n := by simp -- note "x"`),
-    [`L:theorem t (n : Nat) : n + 0 = n := by simp -- note "x"`]);
+    [`L:theorem t (n : Nat) : n + 0 = n := by simp`, `L:-- note "x"`]);
+});
+
+test("bidi: Burhan written in Arabic flows right to left, brackets included", () => {
+  // Nothing is isolated but `:=` (kept as one sign): `(س : عدد)` is laid out
+  // like Arabic text, and the browser mirrors its brackets.
+  assert.deepEqual(runs("عرف مربع (س : عدد) : عدد := س * س"), ["L::="]);
+  assert.deepEqual(runs("عرف جمع (س ص : عدد) : عدد := س + ص"), ["L::="]);
+  assert.deepEqual(runs("مبرهنة التناظر (أ ب : عدد) : أ = ب ⟵ ب = أ البرهان"), []);
+  // Numbers between Arabic words keep the order of the line: 10 on the right of 20.
+  assert.deepEqual(runs("احسب جمع 10 20"), []);
+});
+
+test("bidi: a comment stays at the end of the line", () => {
+  assert.deepEqual(runs("احسب العدد + 2   -- 7"), ["L:-- 7"]);
+  assert.deepEqual(runs("احسب مربع 5 -- يعطي 25"), ["A:-- يعطي 25"]);
+});
+
+test("bidi: Latin inside Burhan is one left-to-right stretch with its brackets", () => {
+  assert.deepEqual(runs("مبرهنة t (n : Nat) : n + 0 = n البرهان"), ["L:t (n : Nat) : n + 0 = n"]);
+  assert.deepEqual(runs("عرف طول_ (س : List Nat) := س.length"), ["L:List Nat", "L::="]);
 });
 
 test("bidi: Arabic keyword, Arabic name, then the expression as one run", () => {

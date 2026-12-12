@@ -11,6 +11,7 @@ import { keymap } from "@codemirror/view";
 import type { Host } from "../host";
 import { KatibWorkspace } from "./workspace";
 import { withoutGuillemetsDeep } from "../project/sources";
+import { HIDDEN_HEADER, HIDDEN_LINES, applyChange, needsHiddenHeader, shiftLines } from "./header";
 
 export interface Position { line: number; character: number }
 export interface Range { start: Position; end: Position }
@@ -41,28 +42,105 @@ export class HostTransport implements Transport {
   /** Ids of pending requests about a Burhan file. */
   private burhanIds = new Set<number | string>();
   private lastCompletionBurhan = false;
+  /** Burhan files open in Lean: their text as the editor has it, and whether
+   *  Lean gets the hidden `import Burhan` line (src/lsp/header.ts). */
+  private open = new Map<string, { text: string; hidden: boolean }>();
+  /** Ids of pending requests about a file with the hidden line. */
+  private shiftedIds = new Set<number | string>();
   isBurhan: (uri: string) => boolean = () => false;
+  /** Files that may start without `import Burhan` (`.brhn` files). */
+  mayHideImport: (uri: string) => boolean = () => false;
   constructor(private host: Host) {}
+
+  private hidden = (uri: string) => this.open.get(uri)?.hidden === true;
+  private out(m: unknown) {
+    const s = typeof m === "string" ? m : JSON.stringify(m);
+    this.host.sendLsp(s).catch((e) => console.error("LSP send failed", e));
+  }
+
   send(message: string) {
+    let m: any = null;
+    try { m = JSON.parse(message); } catch { /* not JSON: send as is */ }
+    if (!m) { this.out(message); return; }
+    const uri: unknown = m.params?.textDocument?.uri;
     if (SHOWN.test(message)) {
-      try {
-        const m = JSON.parse(message);
-        let burhan = typeof m.params?.textDocument?.uri === "string" && this.isBurhan(m.params.textDocument.uri);
-        if (m.method === "textDocument/completion") this.lastCompletionBurhan = burhan;
-        if (m.method === "completionItem/resolve") burhan = this.lastCompletionBurhan;
-        if (burhan && m.id !== undefined) {
-          this.burhanIds.add(m.id);
-          if (this.burhanIds.size > 200) this.burhanIds.delete(this.burhanIds.values().next().value!);
-        }
-      } catch { /* not JSON: send as is */ }
+      let burhan = typeof uri === "string" && this.isBurhan(uri);
+      if (m.method === "textDocument/completion") this.lastCompletionBurhan = burhan;
+      if (m.method === "completionItem/resolve") burhan = this.lastCompletionBurhan;
+      if (burhan && m.id !== undefined) {
+        this.burhanIds.add(m.id);
+        if (this.burhanIds.size > 200) this.burhanIds.delete(this.burhanIds.values().next().value!);
+      }
     }
-    this.host.sendLsp(message).catch((e) => console.error("LSP send failed", e));
+    if (typeof uri !== "string") { this.out(message); return; }
+
+    if (m.method === "textDocument/didOpen") {
+      if (!this.mayHideImport(uri)) { this.out(message); return; }
+      const text: string = m.params.textDocument.text ?? "";
+      const hidden = needsHiddenHeader(text);
+      this.open.set(uri, { text, hidden });
+      if (hidden) m.params.textDocument.text = HIDDEN_HEADER + text;
+      this.out(m);
+      return;
+    }
+    const doc = this.open.get(uri);
+    if (m.method === "textDocument/didChange" && doc) {
+      let text = doc.text;
+      for (const c of m.params.contentChanges ?? []) text = applyChange(text, c);
+      const hidden = needsHiddenHeader(text);
+      if (hidden !== doc.hidden) {
+        // An `import` line was written or taken away: Lean reads the file anew.
+        this.out({ jsonrpc: "2.0", method: "textDocument/didClose", params: { textDocument: { uri } } });
+        this.out({ jsonrpc: "2.0", method: "textDocument/didOpen", params: { textDocument: {
+          uri, languageId: "lean4", version: m.params.textDocument.version, text: (hidden ? HIDDEN_HEADER : "") + text } } });
+      } else if (hidden) {
+        m.params.contentChanges = (m.params.contentChanges ?? []).map((c: any) =>
+          c.range ? { ...c, range: shiftLines(c.range, HIDDEN_LINES, () => true, true) } : { ...c, text: HIDDEN_HEADER + c.text });
+        this.out(m);
+      } else this.out(m);
+      this.open.set(uri, { text, hidden });
+      return;
+    }
+    if (m.method === "textDocument/didClose") { this.open.delete(uri); this.out(message); return; }
+    if (this.hidden(uri)) {
+      // A request about a file with the hidden line: one line down for Lean.
+      m.params = shiftLines(m.params, HIDDEN_LINES, this.hidden, true);
+      if (m.id !== undefined && m.method !== undefined) {
+        this.shiftedIds.add(m.id);
+        if (this.shiftedIds.size > 200) this.shiftedIds.delete(this.shiftedIds.values().next().value!);
+      }
+      this.out(m);
+      return;
+    }
+    this.out(message);
   }
   subscribe(h: (m: string) => void) { this.handlers.add(h); }
   unsubscribe(h: (m: string) => void) { this.handlers.delete(h); }
   deliver(m: string) {
+    if ([...this.open.values()].some((d) => d.hidden)) m = this.unshift(m);
     if (m.includes("«")) m = this.forBurhan(m);
     for (const h of this.handlers) h(m);
+  }
+  /** Lean's positions in files with the hidden line, one line up for the editor. */
+  private unshift(m: string): string {
+    try {
+      const msg = JSON.parse(m);
+      if (msg.id !== undefined && msg.method === undefined && this.shiftedIds.delete(msg.id)) {
+        msg.result = shiftLines(msg.result, -HIDDEN_LINES, this.hidden, true);
+        return JSON.stringify(msg);
+      }
+      const uri = msg.params?.uri ?? msg.params?.textDocument?.uri;
+      if (msg.method !== undefined && typeof uri === "string" && this.hidden(uri)) {
+        msg.params = shiftLines(msg.params, -HIDDEN_LINES, this.hidden, true);
+        return JSON.stringify(msg);
+      }
+      if (msg.id !== undefined && msg.method === undefined && msg.result && typeof msg.result === "object") {
+        // Answers about other files may point into one with the hidden line (a definition).
+        const shifted = shiftLines(msg.result, -HIDDEN_LINES, this.hidden, false);
+        if (JSON.stringify(shifted) !== JSON.stringify(msg.result)) { msg.result = shifted; return JSON.stringify(msg); }
+      }
+    } catch { /* not JSON: pass it on */ }
+    return m;
   }
   private forBurhan(m: string): string {
     try {
@@ -79,6 +157,7 @@ export class HostTransport implements Transport {
     return m;
   }
 }
+
 
 export type ServerState = "starting" | "ready" | "restarting" | "failed";
 
@@ -166,6 +245,8 @@ export class LeanConnection {
 
   /** Which files are Burhan files (their Arabic names are shown without «»). */
   set isBurhan(test: (uri: string) => boolean) { this.transport.isBurhan = test; }
+  /** Which files may start without `import Burhan` (Katib adds it for Lean). */
+  set mayHideImport(test: (uri: string) => boolean) { this.transport.mayHideImport = test; }
 
   /** Tell Lean a file was saved (it may then report that files importing it are out of date). */
   didSave(uri: string) {

@@ -1,8 +1,10 @@
 // Which files of a project are source files that Lean checks.
 //
-// `.lean` is plain Lean. `.brhn` is Burhan (برهان): an ordinary Lean file
-// that starts with `import Burhan`, whose Arabic words are macros of the
-// Burhan library. Lean's server checks both the same way (VS Code maps
+// `.lean` is plain Lean. `.brhn` is Burhan (برهان): Lean code whose Arabic
+// words are macros of the Burhan library. In Katib it needs no `import Burhan`
+// line (Katib adds it for Lean when the file has no imports of its own); with
+// Lean alone (lake, VS Code) the file starts with `import Burhan`. Lean's server
+// checks both the same way (VS Code maps
 // `*.brhn` to `lean4`), but only `.lean` files are modules that another file
 // can import: Lake builds modules from `.lean` files only.
 
@@ -23,8 +25,9 @@ export function sourceExtension(path: string): string {
   return SOURCE_EXTENSIONS.find((e) => path.endsWith(e)) ?? "";
 }
 
-/** What a new, empty Burhan file starts with. */
-export const BURHAN_HEADER = "import Burhan\n\n";
+/** What a new Burhan file starts with: nothing. A .brhn file needs no
+ *  `import Burhan`; Katib adds that line for Lean (src/lsp/header.ts). */
+export const BURHAN_HEADER = "";
 
 /** A file whose Arabic names need no «»: a `.brhn` file, or a `.lean` file
  *  that imports Burhan (whose parser reads Arabic names as they are). */

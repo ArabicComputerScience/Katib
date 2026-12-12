@@ -44,19 +44,20 @@ export const burhanLanguage = LRLanguage.define({
   },
 });
 
-// Colours meant for a light background, readable for Arabic and Latin.
+// Colours readable for Arabic and Latin. They are CSS variables (style.css),
+// so night mode and high contrast change the code too.
 export const burhanHighlight = HighlightStyle.define([
-  { tag: t.keyword, color: "#7a1fa2", fontWeight: "bold" },
-  { tag: t.controlKeyword, color: "#a3460c" },
-  { tag: t.special(t.variableName), color: "#0b5e8a" },
-  { tag: t.variableName, color: "#1d2733" },
-  { tag: t.number, color: "#0a7d55" },
-  { tag: [t.string, t.character], color: "#b3261e" },
-  { tag: [t.lineComment, t.blockComment], color: "#6b7a85", fontStyle: "italic" },
-  { tag: t.docComment, color: "#2f6f3e", fontStyle: "italic" },
-  { tag: t.operator, color: "#5d4ab1" },
-  { tag: t.special(t.operator), color: "#026573", fontWeight: "bold" },
-  { tag: [t.paren, t.squareBracket, t.brace, t.angleBracket], color: "#55606b" },
+  { tag: t.keyword, color: "var(--syn-keyword)", fontWeight: "bold" },
+  { tag: t.controlKeyword, color: "var(--syn-control)" },
+  { tag: t.special(t.variableName), color: "var(--syn-special)" },
+  { tag: t.variableName, color: "var(--syn-name)" },
+  { tag: t.number, color: "var(--syn-number)" },
+  { tag: [t.string, t.character], color: "var(--syn-string)" },
+  { tag: [t.lineComment, t.blockComment], color: "var(--syn-comment)", fontStyle: "italic" },
+  { tag: t.docComment, color: "var(--syn-doc)", fontStyle: "italic" },
+  { tag: t.operator, color: "var(--syn-operator)" },
+  { tag: t.special(t.operator), color: "var(--syn-operator-2)", fontWeight: "bold" },
+  { tag: [t.paren, t.squareBracket, t.brace, t.angleBracket], color: "var(--syn-bracket)" },
 ]);
 
 export function burhan() {

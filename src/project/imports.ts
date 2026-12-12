@@ -8,7 +8,7 @@
 // files import it), so the editor can open an imported file, show the links
 // between modules, and recheck the files that depend on a file you saved.
 
-import { isSource } from "./sources";
+import { isSource, isBurhan } from "./sources";
 
 export interface ImportRef {
   /** Module name as written, without «» quotes: `Hello.Basic`. */
@@ -170,7 +170,11 @@ export function buildGraph(contents: Map<string, string>, srcDirs: string[] = ["
   const moduleOf = new Map<string, string | null>();
   for (const f of files) { importedBy.set(f, []); moduleOf.set(f, moduleOfFile(f, srcDirs)); }
   for (const f of files) {
-    const edges = parseImports(contents.get(f) ?? "").map((r) => ({
+    // A .brhn file without import lines imports Burhan all the same: Katib adds
+    // `import Burhan` for Lean (src/lsp/header.ts).
+    let refs: { module: string }[] = parseImports(contents.get(f) ?? "");
+    if (!refs.length && isBurhan(f)) refs = [{ module: "Burhan" }];
+    const edges = refs.map((r) => ({
       module: r.module, file: resolveModule(r.module, modules, srcDirs),
     }));
     imports.set(f, edges);

@@ -7,19 +7,13 @@
 // button in the status bar) switches it by hand.
 //
 // Inside a line, the Unicode bidi algorithm alone would scramble Lean
-// expressions such as `n + 0 = n` or `ℕ → ℕ` (arrows and brackets get
-// reordered around Arabic words). So we split each line into runs:
-//
-//   * Arabic-side tokens: Arabic keywords and tactics, the name right after
-//     an Arabic keyword, and comments or strings that contain Arabic.
-//   * Everything else (Latin names, numbers, operators, math symbols,
-//     brackets) is grouped into maximal runs that are shown as one
-//     left-to-right isolate.
-//
-// Comments and strings with Arabic in them get their own isolate with
-// `dir="auto"`; Latin-only ones simply join the left-to-right run.
-// The same ranges are given to `EditorView.bidiIsolatedRanges`, so cursor
-// motion with the arrow keys follows what is on screen.
+// expressions such as `n + 0 = n` or `(n : ℕ)` (brackets and signs get
+// reordered around Arabic words). So Latin stretches are shown as
+// left-to-right isolates, while Burhan code written in Arabic, with its
+// brackets and signs, flows right to left like Arabic text (see the rules
+// above `computeIsolates`). The same ranges are given to
+// `EditorView.bidiIsolatedRanges`, so cursor motion with the arrow keys
+// follows what is on screen.
 
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, Direction, keymap } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
@@ -27,7 +21,6 @@ import { Prec, RangeSetBuilder, StateEffect, StateField, type EditorState } from
 
 const ARABIC_SIDE = new Set(["ArabicKeyword", "ArabicTactic"]);
 const OWN_ISOLATE = new Set(["LineComment", "BlockComment", "DocComment", "String"]);
-const NAME_AFTER_KEYWORD = new Set(["ArabicIdent", "QuotedIdent"]);
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 
 const ltrRun = Decoration.mark({
@@ -56,11 +49,77 @@ function leaves(state: EditorState, from: number, to: number): Leaf[] {
   return out;
 }
 
-// Tokens that have no direction of their own. At the edge of a run that
-// touches Arabic, they are shown on their own (still left to right inside),
-// so `:=` or `:` stays next to the Arabic word it belongs to instead of
-// being carried to the far end of the run.
-const NEUTRAL = new Set(["Operator", "Punct"]);
+// Which tokens keep their own direction inside a right-to-left line:
+//
+//   * Arabic-side: Arabic keywords and tactics, and every token whose text is
+//     Arabic (names such as `مربع` or `س`, «quoted» Arabic names, Arabic
+//     digits). They and the signs between them follow the line, right to
+//     left, so `(س : عدد)` reads like Arabic and its brackets are mirrored by
+//     the browser, as Arabic text needs.
+//   * Strong left-to-right: tokens with a Latin, Greek or other non-Arabic
+//     letter (`n`, `ℕ`, `Nat.succ`, `by`, `#eval`). Between two Arabic-side
+//     tokens, the stretch from the first to the last such token is one
+//     left-to-right isolate, widened to take in the brackets it opens or
+//     closes, so `(n : ℕ) : n + 0 = n` is never scrambled.
+//   * Neutral: operators, math signs, punctuation, brackets, Latin digits.
+//     Outside a left-to-right stretch they follow the line. A sign of more
+//     than one character (`:=`, `=>`, `<-`) gets its own small isolate, so
+//     it keeps its shape (`:=`, not `=:`).
+//   * Comments end the expression: they get their own isolate (direction
+//     from their text), so `-- 7` stays at the end of the line instead of
+//     slipping between `+` and `2`.
+const OPEN = "([{⟨⦃", CLOSE = ")]}⟩⦄";
+const SIGNS = new Set(["Operator", "MathSymbol", "Punct"]);
+const LETTER = /\p{L}/u;
+
+function strongLtr(name: string, text: string): boolean {
+  if (ARABIC.test(text)) return false;
+  if (name === "String" || name === "Char") return true;
+  return [...text].some((c) => LETTER.test(c));
+}
+
+type Tok = { from: number; to: number; name: string; text: string };
+
+/** Index of the bracket that closes run[k] (an opener), or -1. */
+function closerOf(run: Tok[], k: number): number {
+  let depth = 0;
+  for (let j = k; j < run.length; j++) {
+    if (OPEN.includes(run[j].text)) depth++;
+    else if (CLOSE.includes(run[j].text) && --depth === 0) return j;
+  }
+  return -1;
+}
+/** Index of the bracket that opens run[k] (a closer), or -1. */
+function openerOf(run: Tok[], k: number): number {
+  let depth = 0;
+  for (let j = k; j >= 0; j--) {
+    if (CLOSE.includes(run[j].text)) depth++;
+    else if (OPEN.includes(run[j].text) && --depth === 0) return j;
+  }
+  return -1;
+}
+
+/** The left-to-right stretch of a run: first to last strong token, widened to
+ *  its brackets. Null when the run has no strong token. */
+function ltrCore(run: Tok[]): [number, number] | null {
+  let lo = run.findIndex((t) => strongLtr(t.name, t.text));
+  if (lo < 0) return null;
+  let hi = run.length - 1;
+  while (!strongLtr(run[hi].name, run[hi].text)) hi--;
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let k = lo; k <= hi; k++) {
+      if (OPEN.includes(run[k].text)) {
+        const j = closerOf(run, k);
+        if (j > hi) { hi = j; changed = true; }
+      } else if (CLOSE.includes(run[k].text)) {
+        const j = openerOf(run, k);
+        if (j >= 0 && j < lo) { lo = j; changed = true; }
+      }
+    }
+  }
+  return [lo, hi];
+}
 
 export function computeIsolates(state: EditorState, from: number, to: number): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
@@ -71,19 +130,15 @@ export function computeIsolates(state: EditorState, from: number, to: number): D
   let i = 0;
   while (pos <= end) {
     const line = doc.lineAt(pos);
-    let run: Array<{ from: number; to: number; name: string }> = [];
-    let arabicBefore = false;      // the run follows an Arabic-side token
-    let prevArabicKeyword = false;
-    const flush = (arabicAfter: boolean) => {
+    let run: Tok[] = [];
+    const flush = () => {
       if (!run.length) return;
-      let lo = 0, hi = run.length;
-      const alone: typeof run = [];
-      if (arabicBefore) while (lo < hi && NEUTRAL.has(run[lo].name)) alone.push(run[lo++]);
-      const tail: typeof run = [];
-      if (arabicAfter) while (hi > lo && NEUTRAL.has(run[hi - 1].name)) tail.unshift(run[--hi]);
-      for (const t of alone) builder.add(t.from, t.to, ltrRun);
-      if (lo < hi) builder.add(run[lo].from, run[hi - 1].to, ltrRun);
-      for (const t of tail) builder.add(t.from, t.to, ltrRun);
+      const core = ltrCore(run);
+      const [lo, hi] = core ?? [run.length, run.length - 1];
+      const sign = (t: Tok) => { if (t.to - t.from > 1 && SIGNS.has(t.name)) builder.add(t.from, t.to, ltrRun); };
+      for (let k = 0; k < Math.min(lo, run.length); k++) sign(run[k]);
+      if (core) builder.add(run[lo].from, run[hi].to, ltrRun);
+      for (let k = Math.max(hi + 1, 0); k < run.length; k++) sign(run[k]);
       run = [];
     };
     while (i < all.length && all[i].from < line.to) {
@@ -94,24 +149,23 @@ export function computeIsolates(state: EditorState, from: number, to: number): D
         continue;
       }
       const text = doc.sliceString(a, b);
-      if (OWN_ISOLATE.has(leaf.name) && ARABIC.test(text)) {
+      const comment = OWN_ISOLATE.has(leaf.name) && leaf.name !== "String";
+      if ((comment || leaf.name === "String") && ARABIC.test(text)) {
         // An Arabic comment or string: its own isolate, direction from its text.
-        flush(true);
+        flush();
         builder.add(a, b, autoIsolate);
-        arabicBefore = true;
-        prevArabicKeyword = false;
-      } else if (ARABIC_SIDE.has(leaf.name) ||
-                 (prevArabicKeyword && NAME_AFTER_KEYWORD.has(leaf.name) && ARABIC.test(text))) {
-        flush(true);
-        arabicBefore = true;
-        prevArabicKeyword = ARABIC_SIDE.has(leaf.name);
+      } else if (comment) {
+        // A Latin comment: left to right, after the code it follows.
+        flush();
+        builder.add(a, b, ltrRun);
+      } else if (ARABIC_SIDE.has(leaf.name) || ARABIC.test(text)) {
+        flush();
       } else {
-        run.push({ from: a, to: b, name: leaf.name });
-        prevArabicKeyword = false;
+        run.push({ from: a, to: b, name: leaf.name, text });
       }
       if (leaf.to > line.to) { i--; break; } // multi-line token: revisit on next line
     }
-    flush(false);
+    flush();
     pos = line.to + 1;
   }
   return builder.finish();
