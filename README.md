@@ -427,7 +427,18 @@ Screenshots and a results file land in `/tmp/burhan-shots` (set `OUT` to change 
 * **After 1.0: desktop installers**, one per system with Lean and the prebuilt
   Burhan library inside, signing and auto-update (the Tauri app).
 
-## Licence
+## License / الرخصة
 
-Apache-2.0, like the Lean libraries it builds on. Fonts keep their own
-licences (OFL for Noto, Bitstream Vera/DejaVu licence for DejaVu).
+- **Code:** Apache License 2.0, see [LICENSE](LICENSE).
+- **Documentation, tutorials and glossary:** CC BY 4.0.
+- **Fonts:** keep their own licences (OFL for Noto, Bitstream Vera/DejaVu
+  licence for DejaVu), see [src/assets/fonts/](src/assets/fonts/).
+- **Names and logos:** "Burhan" (برهان), "Katib" (كاتب) and their logos are
+  reserved and not covered by these licences. See [TRADEMARKS.md](TRADEMARKS.md).
+
+- **الشيفرة:** رخصة Apache 2.0، انظر [LICENSE](LICENSE).
+- **التوثيق والدروس والمعجم:** CC BY 4.0.
+- **الخطوط:** تحتفظ برخصها الخاصة (OFL لخط Noto، ورخصة Bitstream Vera/DejaVu
+  لخط DejaVu)، انظر [src/assets/fonts/](src/assets/fonts/).
+- **الأسماء والشعارات:** «برهان» و«كاتب» وشعاراهما محفوظة ولا تشملها هذه
+  الرخص. انظر [TRADEMARKS.md](TRADEMARKS.md).
