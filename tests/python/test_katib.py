@@ -162,3 +162,56 @@ class FindingLean(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WhoMayConnect(unittest.IsolatedAsyncioTestCase):
+    """The /lsp WebSocket: Katib's own page, or Katib on GitHub Pages, and
+    always with the token."""
+
+    async def asyncSetUp(self):
+        import asyncio
+        import socket
+        from katib.server import Server
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            self.port = s.getsockname()[1]
+        self.server = Server(root, root, "s3cret", self.port, None, static=root, quiet=True)
+        self.srv = await asyncio.start_server(self.server.handle, "127.0.0.1", self.port)
+
+    async def asyncTearDown(self):
+        self.srv.close()
+        await self.srv.wait_closed()
+        self.tmp.cleanup()
+
+    async def status(self, query="", origin=None, host=None):
+        import asyncio
+        reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
+        head = (f"GET /lsp{query} HTTP/1.1\r\nHost: {host or f'127.0.0.1:{self.port}'}\r\n"
+                "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
+                "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n")
+        if origin:
+            head += f"Origin: {origin}\r\n"
+        writer.write((head + "\r\n").encode())
+        await writer.drain()
+        line = await reader.readline()
+        writer.close()
+        return int(line.split()[1])
+
+    async def test_own_page_with_token(self):
+        self.assertEqual(await self.status("?token=s3cret", f"http://127.0.0.1:{self.port}"), 101)
+
+    async def test_pages_with_token(self):
+        self.assertEqual(await self.status("?token=s3cret", "https://arabiccomputerscience.github.io"), 101)
+
+    async def test_pages_without_token(self):
+        self.assertEqual(await self.status("", "https://arabiccomputerscience.github.io"), 403)
+        self.assertEqual(await self.status("?token=nope", "https://arabiccomputerscience.github.io"), 403)
+
+    async def test_other_site_refused_even_with_token(self):
+        self.assertEqual(await self.status("?token=s3cret", "https://evil.example"), 403)
+        self.assertEqual(await self.status("?token=s3cret", "https://someone.github.io"), 403)
+
+    async def test_other_host_name_refused(self):
+        self.assertEqual(await self.status("?token=s3cret", None, "evil.example"), 403)

@@ -30,12 +30,25 @@
 //   ALBURHAN_STATIC      folder with the built web page (vite build output).
 //                      When set, the page is served over HTTP on the same
 //                      port and the WebSocket lives at /lsp.
+//   KATIB_TOKEN        the secret that Katib on GitHub Pages must send
+//                      (default: a new random one at each start, printed
+//                      inside the link to that page)
+//   KATIB_PAGES_ORIGINS  web sites (origins, separated by spaces) that may
+//                      connect with the token (default: Katib on GitHub Pages)
 //
-// There is no login: anyone who can reach the port can edit the project and
+// Which pages may connect: pages this bridge served, pages of the computer
+// itself (http://localhost…: the development server), and, with the token,
+// Katib on GitHub Pages. Every other web site is refused, so a site open in
+// the same browser cannot reach your files. Programs that are not browsers
+// (no Origin header) may connect. On 127.0.0.1 the bridge also refuses other
+// host names for its address (DNS rebinding).
+//
+// Anyone who can reach the port from an allowed page can edit the project and
 // run Lean code (which can run programs). Only listen beyond 127.0.0.1 on a
 // network you trust.
 
 import { spawn } from "node:child_process";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { readFile, writeFile, readdir, stat, lstat, mkdir, realpath, rm, rename } from "node:fs/promises";
 import path from "node:path";
@@ -340,16 +353,54 @@ async function serveStatic(req, res) {
   }
 }
 
+// ---- Which pages may connect ------------------------------------------------
+
+const PAGES_URL = "https://arabiccomputerscience.github.io/Katib/";
+const token = process.env.KATIB_TOKEN || randomBytes(24).toString("hex");
+const pagesOrigins = new Set((process.env.KATIB_PAGES_ORIGINS ?? new URL(PAGES_URL).origin).split(/\s+/).filter(Boolean));
+const LOCAL_NAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const loopbackOnly = LOCAL_NAMES.has(host) || host === "::1";
+
+const hostName = (h) => { try { return new URL("http://" + h).hostname; } catch { return ""; } };
+function sameSecret(given) {
+  const a = Buffer.from(String(given ?? "")), b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Why a WebSocket connection is refused, or "" when it may connect. */
+function refusal(origin, hostHeader, givenToken) {
+  if (loopbackOnly && !LOCAL_NAMES.has(hostName(hostHeader ?? ""))) return "wrong host name";
+  if (!origin) return ""; // not a browser
+  let o;
+  try { o = new URL(origin); } catch { return "bad origin"; }
+  if (o.host === hostHeader) return ""; // a page this bridge served
+  if (o.protocol === "http:" && LOCAL_NAMES.has(o.hostname)) return ""; // the development server
+  if (pagesOrigins.has(o.origin)) return sameSecret(givenToken) ? "" : "missing or wrong token";
+  return "this web site may not use the bridge";
+}
+
+function verifyClient(info, done) {
+  const token = new URL(info.req.url ?? "/", "http://x").searchParams.get("token");
+  const why = refusal(info.origin, info.req.headers.host, token);
+  if (!why) return done(true);
+  console.log(`refused a page of ${info.origin ?? "?"}: ${why}`);
+  done(false, 403, why);
+}
+
 let wss;
+let wsAddress;
 if (staticDir) {
   const server = http.createServer(serveStatic);
-  wss = new WebSocketServer({ server, path: "/lsp" });
+  wss = new WebSocketServer({ server, path: "/lsp", verifyClient });
   server.listen(port, host);
+  wsAddress = `ws://${loopbackOnly ? host : "127.0.0.1"}:${port}/lsp`;
   console.log(`Katib, the AlBurhan editor, on http://${host}:${port}/ (WebSocket /lsp), project ${startRoot}, projects in ${projectsDir}, server: ${cmdLine.join(" ")}`);
 } else {
-  wss = new WebSocketServer({ host, port });
+  wss = new WebSocketServer({ host, port, verifyClient });
+  wsAddress = `ws://${loopbackOnly ? host : "127.0.0.1"}:${port}`;
   console.log(`AlBurhan bridge on ws://${host}:${port}, project ${startRoot}, projects in ${projectsDir}, server: ${cmdLine.join(" ")}`);
 }
+console.log(`Katib on GitHub Pages can use this bridge with this link (keep it private):\n    ${PAGES_URL}#bridge=${encodeURIComponent(`${wsAddress}?token=${token}`)}`);
 
 wss.on("connection", (ws) => {
   let child = null;

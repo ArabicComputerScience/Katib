@@ -22,7 +22,7 @@ from urllib.parse import quote
 from . import __version__
 from .lean import ensure_lean
 from .project import is_lake
-from .server import Server, serve, parse_cmd, STATIC
+from .server import Server, serve, parse_cmd, STATIC, PAGES_URL
 
 EXAMPLES = Path(__file__).parent / "examples"
 
@@ -110,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Katib {__version__}: {start}")
         print("Open this address in your browser (it is only for you, keep it private):")
         print(f"    {url}")
+        print("Or use Katib on GitHub Pages with this link (also private):")
+        print(f"    {PAGES_URL}#bridge=" + quote(f"ws://127.0.0.1:{port}/lsp?token={token}", safe=""))
         print("Press Ctrl+C to stop Katib.")
         if not a.no_browser:
             try:

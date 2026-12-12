@@ -24,7 +24,7 @@ import { lintGutter, lintKeymap, forEachDiagnostic, type Diagnostic } from "@cod
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { jumpToDefinition, findReferences, LSPPlugin } from "@codemirror/lsp-client";
 
-import { createHost, pathToUri, joinPath, relFromUri, uriToPath, uriKey,
+import { createHost, onPages, pathToUri, joinPath, relFromUri, uriToPath, uriKey,
   type Host, type ProjectInfo, type ProjectChoice } from "./host";
 import { LeanConnection, type FileProgress, type PlainGoal, type PlainTermGoal } from "./lsp/lean";
 import { KatibWorkspace } from "./lsp/workspace";
@@ -42,6 +42,7 @@ import { learnVocabulary, type Vocabulary } from "./project/vocabulary";
 import { applyEdits, previewLines, movedFiles, moduleRenames, importEdits, nameAt, asLeanName, wordEdits, alburhanSpelling,
   lspEdits, countEdits, cleanPath, type FileEdits, type Edit } from "./project/refactor";
 import { showPreview, askText, askYes } from "./ui/preview";
+import { showConnect } from "./ui/connect";
 import { Layout, movableDialogs } from "./ui/layout";
 import { pickProject } from "./ui/folderpicker";
 import { isSource, isAlBurhan, sourceExtension, ALBURHAN_HEADER, speaksAlBurhan } from "./project/sources";
@@ -1191,6 +1192,8 @@ async function boot() {
   } catch (e) {
     serverStatus.textContent = ar.serverFailed;
     log(String(e));
+    // On GitHub Pages, no bridge answered: say how to start one.
+    if (onPages && host.kind === "websocket") { showConnect(String(e)); return; }
     logPanel.hidden = false;
   }
   void renderProjectMenu();

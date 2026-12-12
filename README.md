@@ -132,6 +132,36 @@ The desktop installers (`.exe`, `.dmg`, `.deb` with Lean inside, nothing
 else to install) come after version 1.0. The Tauri app in `src-tauri/`
 keeps working in the meantime.
 
+## Open it from GitHub Pages, with Lean on your computer
+
+The page is also on GitHub Pages: https://arabiccomputerscience.github.io/Katib/.
+Only the page comes from there. Lean, and your files, stay on your computer,
+behind a small bridge you start there, much as Jupyter pages connect to a
+kernel:
+
+1. Start the bridge in your project folder: `katib` (the pip package above)
+   or, from this repository, `npm run bridge -- "C:\path\to\project"`.
+2. It prints a link like
+   `https://arabiccomputerscience.github.io/Katib/#bridge=ws%3A%2F%2F127.0.0.1%3A1421%3Ftoken%3D…`.
+   Open it. Or open the page and paste the link (or the `ws://…` address) in
+   the window it shows when no bridge answers.
+
+The token after `#` never reaches GitHub, and the page removes it from the
+address bar once read (a reload in the same tab still finds it). Keep the
+link private.
+
+The bridge refuses every other web site, so a page open in the same browser
+cannot reach your files: it accepts pages it served itself, pages of the
+computer (`http://localhost…`, the development server), programs that are
+not browsers, and Katib on GitHub Pages with the token. `KATIB_TOKEN` sets
+the token and `KATIB_PAGES_ORIGINS` the allowed sites, if you publish the
+page elsewhere.
+
+Chrome, Edge and Firefox allow this (recent Chrome may ask once for access to
+the local network); Safari does not, so use Katib on your computer there.
+`.github/workflows/pages.yml` publishes the page on every push to `main`
+(built with `VITE_ALBURHAN_BRIDGE=pages KATIB_BASE=/Katib/`).
+
 ## Projects with several files
 
 Katib opens a whole Lake project, not one file:

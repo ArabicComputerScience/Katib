@@ -4,7 +4,8 @@ scripts/ws-bridge.mjs (see src/host/websocket.ts).
 
 Only this computer can connect (127.0.0.1), and only with the token printed
 in the address, like Jupyter: Lean code can run programs, so nobody else
-should reach the server.
+should reach the server. Pages from other web sites are refused, except Katib
+on GitHub Pages, which still needs the token.
 """
 from __future__ import annotations
 
@@ -27,6 +28,9 @@ MIME = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-
         ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json",
         ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon"}
 COOKIE = "katib_token"
+# Katib on GitHub Pages may use this server too, with the token in the address.
+PAGES_URL = "https://arabiccomputerscience.github.io/Katib/"
+PAGES_ORIGIN = "https://arabiccomputerscience.github.io"
 
 
 def frame(text: str) -> bytes:
@@ -110,7 +114,8 @@ class Server:
             return await self.reply(writer, 403, b"Katib only answers on 127.0.0.1 or localhost.")
         if url.path == "/lsp":
             origin = headers.get("origin")
-            if origin and origin not in {f"http://127.0.0.1:{self.port}", f"http://localhost:{self.port}", f"http://[::1]:{self.port}"}:
+            if origin and origin not in {f"http://127.0.0.1:{self.port}", f"http://localhost:{self.port}",
+                                         f"http://[::1]:{self.port}", PAGES_ORIGIN}:
                 return await self.reply(writer, 403, b"wrong origin")
             if not self.has_token(query, headers):
                 return await self.reply(writer, 403, b"missing or wrong token")

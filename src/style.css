@@ -488,3 +488,12 @@ input, select, textarea { color: var(--text); background: var(--surface); border
 
 /* The project window takes focus as it opens (for Escape); no ring on the backdrop. */
 .picker-dialog:focus { outline: none; }
+
+/* Katib on GitHub Pages: connecting to Lean on the user's computer */
+.connect-box { width: min(620px, 94vw); }
+.connect-body { padding-block: 6px 16px; padding-inline: 18px; overflow: auto; line-height: 1.8; }
+.connect-body code { font-family: var(--code-font, monospace); background: var(--bg, transparent); border: 1px solid var(--border); border-radius: 4px; padding-inline: 5px; unicode-bidi: isolate; }
+.connect-form { display: flex; gap: 8px; }
+.connect-form input { flex: 1; min-width: 0; font: inherit; font-family: monospace; padding-block: 4px; padding-inline: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.connect-problem { color: var(--error); min-height: 1em; margin-block: 6px; }
+.connect-note { font-size: 13px; opacity: .8; margin-block: 4px; overflow-wrap: anywhere; }
