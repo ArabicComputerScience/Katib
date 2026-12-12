@@ -1,6 +1,6 @@
-// Burhan's Arabic words, learned from the project itself.
+// AlBurhan's Arabic words, learned from the project itself.
 //
-// Burhan is written as Lean macros, syntax and notation declarations, e.g.
+// AlBurhan is written as Lean macros, syntax and notation declarations, e.g.
 //
 //   macro "عرف " n:ident " := " v:term : command => `(def $n := $v)
 //   syntax "بالانعكاس" : tactic
@@ -8,7 +8,7 @@
 //
 // Every quoted atom in such a declaration is a word of the language, and so
 // is every `arSym "…"` (or `symbol "…"`) in a parser registered with
-// `@[term_parser]`, `@[tactic_parser]`… (Burhan writes `و` and `أو` that way). Katib
+// `@[term_parser]`, `@[tactic_parser]`… (AlBurhan writes `و` and `أو` that way). Katib
 // reads them from the open project (and its Lake packages), so when a term
 // changes in the language, the editor follows on the next load or save,
 // with no list to edit by hand. Words declared for the `tactic` category are
@@ -19,7 +19,7 @@ const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const ARABIC_WORD = /^[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_][؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_0-9٠-٩'!?]*$/;
 
 const DECL = /^[ \t]*(?:@\[[^\]]*\][ \t]*)?(?:(?:scoped|local|private|protected)[ \t]+)*(syntax|macro|notation|infixl|infixr|infix|prefix|postfix|elab|declare_syntax_cat|binder_predicate|syntax_cat)\b/;
-/** A parser written by hand and registered for a category, as Burhan does for `و` and `أو`:
+/** A parser written by hand and registered for a category, as AlBurhan does for `و` and `أو`:
  *  `@[term_parser] def arAnd := trailing_parser:35:35 arSym "و" >> termParser 36`. */
 const PARSER_DECL = /^[ \t]*@\[[ \t]*(?:scoped[ \t]+)?(\w+)_parser\b[^\]]*\][ \t]*(?:(?:private|protected|partial|noncomputable)[ \t]+)*def\b/;
 /** Where a hand-written parser names its words: `arSym "و"`, `symbol "x"`, `nonReservedSymbol "x"`. */

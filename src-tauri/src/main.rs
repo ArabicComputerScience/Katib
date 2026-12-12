@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-  burhan_editor_lib::run();
+  alburhan_editor_lib::run();
 }

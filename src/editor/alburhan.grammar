@@ -1,4 +1,4 @@
-// Lezer grammar for Burhan / Lean 4 source.
+// Lezer grammar for AlBurhan / Lean 4 source.
 //
 // Deliberately shallow: Lean's syntax is extensible, so this grammar only
 // knows tokens and bracket nesting. That is enough for highlighting,

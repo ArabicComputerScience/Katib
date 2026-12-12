@@ -2,13 +2,13 @@
 //
 // Lean modules are named after their path: `Hello/Basic.lean` is the module
 // `Hello.Basic`, and `import Hello.Basic` at the top of another file makes
-// that file depend on it. Burhan files (`.brhn`) import modules the same way
+// that file depend on it. AlBurhan files (`.brhn`) import modules the same way
 // but cannot be imported themselves. This file reads the import lines at the top of
 // each file and builds the graph both ways (what a file imports, and which
 // files import it), so the editor can open an imported file, show the links
 // between modules, and recheck the files that depend on a file you saved.
 
-import { isSource, isBurhan } from "./sources";
+import { isSource, isAlBurhan } from "./sources";
 
 export interface ImportRef {
   /** Module name as written, without «» quotes: `Hello.Basic`. */
@@ -170,10 +170,10 @@ export function buildGraph(contents: Map<string, string>, srcDirs: string[] = ["
   const moduleOf = new Map<string, string | null>();
   for (const f of files) { importedBy.set(f, []); moduleOf.set(f, moduleOfFile(f, srcDirs)); }
   for (const f of files) {
-    // A .brhn file without import lines imports Burhan all the same: Katib adds
-    // `import Burhan` for Lean (src/lsp/header.ts).
+    // A .brhn file without import lines imports AlBurhan all the same: Katib adds
+    // `import AlBurhan` for Lean (src/lsp/header.ts).
     let refs: { module: string }[] = parseImports(contents.get(f) ?? "");
-    if (!refs.length && isBurhan(f)) refs = [{ module: "Burhan" }];
+    if (!refs.length && isAlBurhan(f)) refs = [{ module: "AlBurhan" }];
     const edges = refs.map((r) => ({
       module: r.module, file: resolveModule(r.module, modules, srcDirs),
     }));

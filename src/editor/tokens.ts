@@ -1,13 +1,13 @@
-// External tokens for the Burhan grammar: nested block comments and
+// External tokens for the AlBurhan grammar: nested block comments and
 // keyword specialisation (the keyword lists live in keywords.ts, so they
-// can later be generated from the Burhan library).
+// can later be generated from the AlBurhan library).
 
 import { ExternalTokenizer, type Stack } from "@lezer/lr";
 import {
   BlockComment, DocComment,
   Keyword, Tactic, ArabicKeyword, ArabicTactic,
-} from "./burhan.grammar.terms";
-import { leanKeywords, leanTactics, burhanKeywords, burhanTactics } from "./keywords";
+} from "./alburhan.grammar.terms";
+import { leanKeywords, leanTactics, alburhanKeywords, alburhanTactics } from "./keywords";
 
 const SLASH = 47, DASH = 45, BANG = 33;
 
@@ -34,7 +34,7 @@ export function latinKeyword(value: string, _stack: Stack) {
 }
 
 export function arabicKeyword(value: string, _stack: Stack) {
-  if (burhanKeywords.has(value)) return ArabicKeyword;
-  if (burhanTactics.has(value)) return ArabicTactic;
+  if (alburhanKeywords.has(value)) return ArabicKeyword;
+  if (alburhanTactics.has(value)) return ArabicTactic;
   return -1;
 }

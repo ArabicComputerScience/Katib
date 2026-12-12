@@ -37,10 +37,10 @@ pub struct StartInfo {
 
 /// Work out which command starts the language server.
 ///
-/// Order: `BURHAN_LSP_CMD` (a full command line, for testing), the Lean
+/// Order: `ALBURHAN_LSP_CMD` (a full command line, for testing), the Lean
 /// toolchain bundled inside the app, `lake` on PATH, then `~/.elan/bin/lake`.
 fn server_command(app: &AppHandle) -> (PathBuf, Vec<String>) {
-    if let Ok(cmd) = std::env::var("BURHAN_LSP_CMD") {
+    if let Ok(cmd) = std::env::var("ALBURHAN_LSP_CMD") {
         let mut parts = cmd.split_whitespace().map(String::from);
         if let Some(program) = parts.next() {
             return (PathBuf::from(program), parts.collect());

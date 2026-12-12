@@ -1,13 +1,13 @@
-// The Burhan language for CodeMirror: parser, highlighting, folding and
+// The AlBurhan language for CodeMirror: parser, highlighting, folding and
 // bracket matching, all from one Lezer grammar.
 
 import { LRLanguage, LanguageSupport, foldNodeProp, foldInside, indentNodeProp,
   HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { styleTags, tags as t } from "@lezer/highlight";
-import { parser } from "./burhan.grammar.js";
+import { parser } from "./alburhan.grammar.js";
 
-export const burhanLanguage = LRLanguage.define({
-  name: "burhan",
+export const alburhanLanguage = LRLanguage.define({
+  name: "alburhan",
   parser: parser.configure({
     props: [
       styleTags({
@@ -46,7 +46,7 @@ export const burhanLanguage = LRLanguage.define({
 
 // Colours readable for Arabic and Latin. They are CSS variables (style.css),
 // so night mode and high contrast change the code too.
-export const burhanHighlight = HighlightStyle.define([
+export const alburhanHighlight = HighlightStyle.define([
   { tag: t.keyword, color: "var(--syn-keyword)", fontWeight: "bold" },
   { tag: t.controlKeyword, color: "var(--syn-control)" },
   { tag: t.special(t.variableName), color: "var(--syn-special)" },
@@ -60,6 +60,6 @@ export const burhanHighlight = HighlightStyle.define([
   { tag: [t.paren, t.squareBracket, t.brace, t.angleBracket], color: "var(--syn-bracket)" },
 ]);
 
-export function burhan() {
-  return new LanguageSupport(burhanLanguage, [syntaxHighlighting(burhanHighlight)]);
+export function alburhan() {
+  return new LanguageSupport(alburhanLanguage, [syntaxHighlighting(alburhanHighlight)]);
 }

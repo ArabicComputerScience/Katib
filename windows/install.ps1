@@ -45,8 +45,8 @@ if ($Uninstall) {
   foreach ($s in $shortcuts) { if (Test-Path -LiteralPath $s) { Remove-Item -LiteralPath $s -Force } }
   Write-Host "Katib was removed from Explorer."
 } else {
-  # .brhn files: a Burhan file, opened by Katib.
-  Set-Default "$classes\Katib.brhn" "Burhan file"
+  # .brhn files: an AlBurhan file, opened by Katib.
+  Set-Default "$classes\Katib.brhn" "AlBurhan file"
   Set-Default "$classes\Katib.brhn\DefaultIcon" "`"$icon`""
   Set-Default "$classes\Katib.brhn\shell\open\command" "$run `"%1`""
   Set-Default "$classes\.brhn" "Katib.brhn"
@@ -72,7 +72,7 @@ if ($Uninstall) {
     $lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File `"$launcher`""
     $lnk.WorkingDirectory = $katib
     $lnk.IconLocation = $icon
-    $lnk.Description = "Katib, the editor for Burhan and Lean"
+    $lnk.Description = "Katib, the editor for AlBurhan and Lean"
     $lnk.Save()
   }
   Write-Host "Done. Double-click a .brhn file, or right-click a folder > $label."

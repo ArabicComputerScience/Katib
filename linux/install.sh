@@ -1,7 +1,7 @@
 #!/bin/sh
 # Add Katib to Ubuntu's desktop (for your user only):
 #   * "Katib" in the applications menu;
-#   * .brhn files are known as Burhan files and open in Katib with a double click;
+#   * .brhn files are known as AlBurhan files and open in Katib with a double click;
 #   * Katib in "Open With" for folders and .lean files.
 #
 #   sh linux/install.sh            install
@@ -15,7 +15,7 @@ mime=${XDG_DATA_HOME:-$HOME/.local/share}/mime
 desktop=$apps/katib.desktop
 
 if [ "$1" = "--remove" ]; then
-  rm -f "$desktop" "$mime/packages/katib-burhan.xml"
+  rm -f "$desktop" "$mime/packages/katib-alburhan.xml"
   update-mime-database "$mime" 2>/dev/null || true
   update-desktop-database "$apps" 2>/dev/null || true
   echo "Katib was removed."
@@ -24,12 +24,12 @@ fi
 
 chmod +x "$here/linux/katib.sh"
 mkdir -p "$apps" "$mime/packages"
-cat > "$mime/packages/katib-burhan.xml" <<'EOF'
+cat > "$mime/packages/katib-alburhan.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="text/x-burhan">
+  <mime-type type="text/x-alburhan">
     <sub-class-of type="text/plain"/>
-    <comment>Burhan file</comment>
+    <comment>AlBurhan file</comment>
     <glob pattern="*.brhn"/>
   </mime-type>
   <mime-type type="text/x-lean">
@@ -44,14 +44,14 @@ cat > "$desktop" <<EOF
 Type=Application
 Name=Katib
 Name[ar]=كاتب
-Comment=The editor for Burhan and Lean
+Comment=The editor for AlBurhan and Lean
 Exec="$here/linux/katib.sh" %f
 Icon=$here/src-tauri/icons/128x128.png
 Terminal=false
 Categories=Development;TextEditor;
-MimeType=text/x-burhan;text/x-lean;inode/directory;
+MimeType=text/x-alburhan;text/x-lean;inode/directory;
 EOF
 update-mime-database "$mime" 2>/dev/null || true
 update-desktop-database "$apps" 2>/dev/null || true
-xdg-mime default katib.desktop text/x-burhan 2>/dev/null || true
+xdg-mime default katib.desktop text/x-alburhan 2>/dev/null || true
 echo "Done. Double-click a .brhn file, or right-click a folder > Open With > Katib."

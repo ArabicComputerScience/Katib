@@ -8,10 +8,10 @@ cd "$(dirname "$0")/.."
 OUT="${1:-dist-py}"
 rm -rf python/katib/static python/katib/examples python/build python/*.egg-info
 npm run grammar && npx tsc --noEmit
-VITE_BURHAN_BRIDGE=same-origin npx vite build --outDir python/katib/static --emptyOutDir
+VITE_ALBURHAN_BRIDGE=same-origin npx vite build --outDir python/katib/static --emptyOutDir
 find python/katib/static -name "*.map" -delete
 mkdir -p python/katib/examples
-for ex in burhan-arabic hello; do
+for ex in alburhan-arabic hello; do
   cp -r "examples/$ex" python/katib/examples/
   rm -rf "python/katib/examples/$ex/.lake"
 done

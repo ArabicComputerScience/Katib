@@ -3,7 +3,7 @@
 //
 // The abbreviation table and the matching rules come from Lean's own
 // @leanprover/unicode-input package (Apache-2.0); this file only wires it
-// into CodeMirror. Burhan adds Arabic aliases on top (see ARABIC_ALIASES).
+// into CodeMirror. AlBurhan adds Arabic aliases on top (see ARABIC_ALIASES).
 //
 // Behaviour:
 //  * The pending abbreviation is underlined.
@@ -36,7 +36,7 @@ export const ARABIC_ALIASES: Record<string, string> = {
   "أكبر": "≥",
   "لايساوي": "≠",
   "إذن": "⊢",
-  // Burhan's own arrows (its .vscode/settings.json): `عدد ⟵ عدد` is a function
+  // AlBurhan's own arrows (its .vscode/settings.json): `عدد ⟵ عدد` is a function
   // type read right to left, and `دالة س ↤ س + 1` a function.
   "from": "⟵",
   "mf": "↤",

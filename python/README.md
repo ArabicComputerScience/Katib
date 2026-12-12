@@ -1,6 +1,6 @@
 # Katib (كاتب)
 
-An editor for **Burhan**, the Arabic programming language built on Lean 4, and
+An editor for **AlBurhan**, the Arabic programming language built on Lean 4, and
 for plain Lean. It runs in your web browser, like Jupyter:
 
 ```
@@ -18,7 +18,7 @@ version your project asks for in its `lean-toolchain` file.
 Features: right-to-left Arabic and left-to-right Lean in the same editor, the
 goals panel in Arabic, a warning when two names differ only by hamza, `\`
 input for symbols, a file tree with tabs and a split view, go to definition and
-references across files, a map of the project's modules, Burhan's keywords
+references across files, a map of the project's modules, AlBurhan's keywords
 learned from the project's own macros, and creating, renaming, moving and
 deleting files with the imports updated.
 

@@ -1,4 +1,4 @@
-"""Katib (كاتب), the editor for Burhan, the Arabic front end on Lean 4.
+"""Katib (كاتب), the editor for AlBurhan, the Arabic front end on Lean 4.
 
     pip install katib
     katib                 # open the Lean project in this folder

@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Katib",
   "version": "0.3.0",
-  "identifier": "ma.burhan.editor",
+  "identifier": "ma.alburhan.editor",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -42,8 +42,8 @@
     "resources": {
       "../examples/hello/": "examples/hello/"
     },
-    "shortDescription": "Katib: the Arabic right-to-left editor for Burhan and Lean 4",
-    "publisher": "Burhan"
+    "shortDescription": "Katib: the Arabic right-to-left editor for AlBurhan and Lean 4",
+    "publisher": "AlBurhan"
   },
-  "mainBinaryName": "burhan"
+  "mainBinaryName": "alburhan"
 }

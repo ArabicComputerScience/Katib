@@ -7,15 +7,15 @@ import { readFileSync } from "node:fs";
 import { applyEdits, previewLines, movedFiles, moduleRenames, importEdits, moduleToWrite, nameAt,
   asLeanName, wordEdits, lspEdits, cleanPath, countEdits } from "../../src/project/refactor";
 
-const ex = (f: string) => readFileSync(new URL("../../examples/burhan-arabic/" + f, import.meta.url), "utf8");
-const arabicProject = () => new Map(["برهان.lean", "برهان/صيغة.lean", "برهان/حساب.lean", "برهان/تمارين.lean"]
+const ex = (f: string) => readFileSync(new URL("../../examples/alburhan-arabic/" + f, import.meta.url), "utf8");
+const arabicProject = () => new Map(["البرهان.lean", "البرهان/صيغة.lean", "البرهان/حساب.lean", "البرهان/تمارين.lean"]
   .map((f) => [f, ex(f)] as [string, string]));
 const applyAll = (contents: Map<string, string>, edits: Map<string, { from: number; to: number; insert: string }[]>) =>
   new Map([...contents].map(([f, t]) => [f, edits.has(f) ? applyEdits(t, edits.get(f)!) : t] as [string, string]));
 
 test("module names are written as Lean needs them", () => {
   assert.equal(moduleToWrite("Hello/Basic.lean"), "Hello.Basic");
-  assert.equal(moduleToWrite("برهان/صيغة.lean"), "«برهان».«صيغة»");
+  assert.equal(moduleToWrite("البرهان/صيغة.lean"), "«البرهان».«صيغة»");
   assert.equal(asLeanName("مربع"), "«مربع»");
   assert.equal(asLeanName("double"), "double");
   assert.equal(asLeanName("«أكبر»"), "«أكبر»");
@@ -24,23 +24,23 @@ test("module names are written as Lean needs them", () => {
 test("renaming an Arabic file rewrites the imports that name it", () => {
   const contents = arabicProject();
   const files = [...contents.keys()];
-  const moved = movedFiles("برهان/صيغة.lean", "برهان/قواعد.lean", files);
+  const moved = movedFiles("البرهان/صيغة.lean", "البرهان/قواعد.lean", files);
   const edits = importEdits(contents, moduleRenames(moved));
   assert.ok(edits.size >= 2, "the root file and the others import صيغة");
   const after = applyAll(contents, edits);
   for (const [f, t] of after) {
     assert.ok(!/«صيغة»/.test(t.split("\n").filter((l) => l.startsWith("import")).join("\n")), f);
   }
-  assert.match(after.get("برهان.lean")!, /^import «برهان»\.«قواعد»$/m);
+  assert.match(after.get("البرهان.lean")!, /^import «البرهان»\.«قواعد»$/m);
 });
 
 test("moving a folder moves every module in it", () => {
   const contents = arabicProject();
-  const moved = movedFiles("برهان", "أساس/برهان", [...contents.keys()]);
-  assert.equal(moved.get("برهان/حساب.lean"), "أساس/برهان/حساب.lean");
-  assert.ok(!moved.has("برهان.lean"), "a file next to the folder does not move");
+  const moved = movedFiles("البرهان", "أساس/البرهان", [...contents.keys()]);
+  assert.equal(moved.get("البرهان/حساب.lean"), "أساس/البرهان/حساب.lean");
+  assert.ok(!moved.has("البرهان.lean"), "a file next to the folder does not move");
   const after = applyAll(contents, importEdits(contents, moduleRenames(moved)));
-  assert.match(after.get("برهان.lean")!, /^import «أساس»\.«برهان»\.«حساب»$/m);
+  assert.match(after.get("البرهان.lean")!, /^import «أساس»\.«البرهان»\.«حساب»$/m);
 });
 
 test("hamza variants are different names", () => {
@@ -80,7 +80,7 @@ test("edits from Lean (line and character) become offsets", () => {
 });
 
 test("typed paths are checked", () => {
-  assert.equal(cleanPath(" برهان\\جديد.lean "), "برهان/جديد.lean");
+  assert.equal(cleanPath(" البرهان\\جديد.lean "), "البرهان/جديد.lean");
   assert.equal(cleanPath("./Hello//New.lean/"), "Hello/New.lean");
   for (const bad of ["", "../x.lean", "/etc/x", "C:/x.lean", "a/./b", "a:b.lean", "trailing. "]) assert.equal(cleanPath(bad), null, bad);
 });

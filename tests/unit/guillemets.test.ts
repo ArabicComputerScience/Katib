@@ -1,10 +1,10 @@
-// Burhan writes Arabic names as they are (`مربع`), never `«مربع»`: Katib takes
-// Lean's «» off what it shows for Burhan files, and writes renamed names
+// AlBurhan writes Arabic names as they are (`مربع`), never `«مربع»`: Katib takes
+// Lean's «» off what it shows for AlBurhan files, and writes renamed names
 // without them there.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { speaksBurhan, withoutGuillemets, withoutGuillemetsDeep } from "../../src/project/sources";
-import { burhanSpelling, type FileEdits } from "../../src/project/refactor";
+import { speaksAlBurhan, withoutGuillemets, withoutGuillemetsDeep } from "../../src/project/sources";
+import { alburhanSpelling, type FileEdits } from "../../src/project/refactor";
 import { HostTransport } from "../../src/lsp/lean";
 
 test("names lose their «», anything else keeps them", () => {
@@ -17,13 +17,13 @@ test("names lose their «», anything else keeps them", () => {
   assert.equal(withoutGuillemets("«a+b»"), "«a+b»");
 });
 
-test("which files speak Burhan", () => {
-  assert.ok(speaksBurhan("Examples.brhn"));
-  assert.ok(speaksBurhan("Test.lean", "-- notes\nimport Burhan\n\nعرف س := 1\n"));
-  assert.ok(speaksBurhan("Test.lean", "import Lean Burhan\n"));
-  assert.ok(!speaksBurhan("Burhan/Prelude.lean", "import Burhan.Syntax\n"));
-  assert.ok(!speaksBurhan("Hello.lean", "import Hello.Basic\n"));
-  assert.ok(!speaksBurhan("Hello.lean", null));
+test("which files speak AlBurhan", () => {
+  assert.ok(speaksAlBurhan("Examples.brhn"));
+  assert.ok(speaksAlBurhan("Test.lean", "-- notes\nimport AlBurhan\n\nعرف س := 1\n"));
+  assert.ok(speaksAlBurhan("Test.lean", "import Lean AlBurhan\n"));
+  assert.ok(!speaksAlBurhan("AlBurhan/Prelude.lean", "import AlBurhan.Syntax\n"));
+  assert.ok(!speaksAlBurhan("Hello.lean", "import Hello.Basic\n"));
+  assert.ok(!speaksAlBurhan("Hello.lean", null));
 });
 
 test("deep: every shown string, never what goes back to the server", () => {
@@ -37,11 +37,11 @@ test("deep: every shown string, never what goes back to the server", () => {
   assert.equal(item.label, "«طول»", "the original is not changed");
 });
 
-test("a rename writes Arabic names plainly in Burhan files only", () => {
+test("a rename writes Arabic names plainly in AlBurhan files only", () => {
   const texts = new Map([
-    ["Examples.brhn", "import Burhan\nعرف مربع (س : عدد) : عدد := س * س\nاحسب مربع 3\n"],
+    ["Examples.brhn", "import AlBurhan\nعرف مربع (س : عدد) : عدد := س * س\nاحسب مربع 3\n"],
     ["Lib.lean", "def «مربع» := 1\n#eval «مربع»\n"],
-    ["Mixed.lean", "import Burhan\ndef «مربع» := 1\nاحسب مربع\n"],
+    ["Mixed.lean", "import AlBurhan\ndef «مربع» := 1\nاحسب مربع\n"],
   ]);
   const at = (file: string, word: string, nth = 0) => {
     let i = -1;
@@ -53,18 +53,18 @@ test("a rename writes Arabic names plainly in Burhan files only", () => {
     ["Lib.lean", [at("Lib.lean", "«مربع»"), at("Lib.lean", "«مربع»", 1)]],
     ["Mixed.lean", [at("Mixed.lean", "«مربع»"), at("Mixed.lean", "مربع", 1)]],
   ]);
-  const out = burhanSpelling(edits, texts);
+  const out = alburhanSpelling(edits, texts);
   assert.deepEqual(out.get("Examples.brhn")!.map((e) => e.insert), ["ضعف", "ضعف"]);
   assert.deepEqual(out.get("Lib.lean")!.map((e) => e.insert), ["«ضعف»", "«ضعف»"]);
   // `def «مربع»` keeps its «» (Lean's own def reads the name), `احسب مربع` does not need them.
   assert.deepEqual(out.get("Mixed.lean")!.map((e) => e.insert), ["«ضعف»", "ضعف"]);
 });
 
-test("the transport cleans Lean's answers about Burhan files only", async () => {
+test("the transport cleans Lean's answers about AlBurhan files only", async () => {
   const sent: string[] = [];
   const host = { sendLsp: async (m: string) => { sent.push(m); } } as any;
   const t = new HostTransport(host);
-  t.isBurhan = (uri) => uri.endsWith(".brhn");
+  t.isAlBurhan = (uri) => uri.endsWith(".brhn");
   const got: any[] = [];
   t.subscribe((m) => got.push(JSON.parse(m)));
   const req = (id: number, method: string, uri: string) =>

@@ -1,11 +1,11 @@
-/* Burhan editor styles. Everything uses logical properties
+/* AlBurhan editor styles. Everything uses logical properties
    (inline-start / inline-end), so the layout mirrors correctly in RTL. */
 
-@font-face { font-family: "Burhan Naskh"; src: url("./assets/fonts/NotoNaskhArabic-Regular.ttf") format("truetype"); font-weight: 400; }
-@font-face { font-family: "Burhan Naskh"; src: url("./assets/fonts/NotoNaskhArabic-Bold.ttf") format("truetype"); font-weight: 700; }
-@font-face { font-family: "Burhan Kufi"; src: url("./assets/fonts/NotoKufiArabic-Regular.ttf") format("truetype"); }
-@font-face { font-family: "Burhan Mono"; src: url("./assets/fonts/DejaVuSansMono.ttf") format("truetype"); font-weight: 400; unicode-range: U+0000-05FF, U+0700-074F, U+0780-089F, U+0900-FB4F, U+FE00-FE6F, U+FF00-10FFFF; }
-@font-face { font-family: "Burhan Mono"; src: url("./assets/fonts/DejaVuSansMono-Bold.ttf") format("truetype"); font-weight: 700; unicode-range: U+0000-05FF, U+0700-074F, U+0780-089F, U+0900-FB4F, U+FE00-FE6F, U+FF00-10FFFF; }
+@font-face { font-family: "AlBurhan Naskh"; src: url("./assets/fonts/NotoNaskhArabic-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "AlBurhan Naskh"; src: url("./assets/fonts/NotoNaskhArabic-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "AlBurhan Kufi"; src: url("./assets/fonts/NotoKufiArabic-Regular.ttf") format("truetype"); }
+@font-face { font-family: "AlBurhan Mono"; src: url("./assets/fonts/DejaVuSansMono.ttf") format("truetype"); font-weight: 400; unicode-range: U+0000-05FF, U+0700-074F, U+0780-089F, U+0900-FB4F, U+FE00-FE6F, U+FF00-10FFFF; }
+@font-face { font-family: "AlBurhan Mono"; src: url("./assets/fonts/DejaVuSansMono-Bold.ttf") format("truetype"); font-weight: 700; unicode-range: U+0000-05FF, U+0700-074F, U+0780-089F, U+0900-FB4F, U+FE00-FE6F, U+FF00-10FFFF; }
 
 /* Colours. Every colour of the page and of the code is one of these
    variables, so the accessibility menu (src/ui/a11y.ts) can switch the whole
@@ -35,7 +35,7 @@
   --goal-bg: #fcfdfd;
   --del-bg: #fdecec;
   --add-bg: #e6f4ea;
-  --burhan-bg: #f3e8f8;
+  --alburhan-bg: #f3e8f8;
   --graph-edge: #b9c6cb;
   --backdrop: rgba(16, 24, 31, .45);
   /* Code */
@@ -51,10 +51,10 @@
   --syn-operator-2: #026573;
   --syn-bracket: #55606b;
   --code-size: 16px;
-  /* Monospace for Latin and math; "Burhan Mono" leaves out the Arabic
+  /* Monospace for Latin and math; "AlBurhan Mono" leaves out the Arabic
      blocks (unicode-range), so Arabic letters are drawn in Naskh. */
-  --code-font: "Burhan Mono", "Burhan Naskh", monospace;
-  --ui-font: "Burhan Kufi", "Burhan Naskh", system-ui, sans-serif;
+  --code-font: "AlBurhan Mono", "AlBurhan Naskh", monospace;
+  --ui-font: "AlBurhan Kufi", "AlBurhan Naskh", system-ui, sans-serif;
 }
 
 /* Night mode. */
@@ -83,7 +83,7 @@
   --goal-bg: #172026;
   --del-bg: #4a1f1d;
   --add-bg: #1b3b28;
-  --burhan-bg: #3b2547;
+  --alburhan-bg: #3b2547;
   --graph-edge: #4b5d68;
   --backdrop: rgba(0, 0, 0, .6);
   --syn-keyword: #d29bf0;
@@ -157,7 +157,7 @@
   --goal-bg: #000000;
   --del-bg: #5a1612;
   --add-bg: #12401f;
-  --burhan-bg: #3d1a52;
+  --alburhan-bg: #3d1a52;
   --graph-edge: #9aa9b1;
   --syn-keyword: #eab6ff;
   --syn-control: #ffbe8a;
@@ -185,7 +185,7 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 }
 .brand { display: flex; align-items: center; gap: 8px; }
 .brand-icon { width: 26px; height: 26px; display: block; flex: none; }
-.brand-ar { font-family: "Burhan Naskh"; font-weight: 700; font-size: 22px; }
+.brand-ar { font-family: "AlBurhan Naskh"; font-weight: 700; font-size: 22px; }
 .brand-tag { font-size: 13px; opacity: .75; }
 .brand-lat { font-size: 12px; opacity: .8; letter-spacing: .08em; text-transform: uppercase; font-family: system-ui, sans-serif; }
 .project-path { flex: 1; font-size: 12px; opacity: .85; font-family: var(--code-font); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -432,7 +432,7 @@ body.resizing .panel-bar, body.resizing .panel-bar * { cursor: grabbing !importa
 .picker-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-badge { flex: none; font-family: var(--ui-font); font-size: 11px; border-radius: 10px; padding-inline: 8px; }
 .picker-badge.lake { background: var(--accent-bg); color: var(--on-accent); }
-.picker-badge.burhan { background: var(--burhan-bg); color: var(--syn-keyword); }
+.picker-badge.alburhan { background: var(--alburhan-bg); color: var(--syn-keyword); }
 .picker-status { padding-inline: 16px; min-height: 2.6em; }
 .picker-hint { margin-inline-start: auto; align-self: center; margin-block: 0; }
 .picker-loading, .picker-empty { padding: 12px; }

@@ -1,7 +1,7 @@
 // Hamza check.
 //
 // In Arabic, أ إ آ ؤ ئ ء mark different words: «أمر» and «امر», or «سئل» and
-// «سيل», are not spellings of one name. Burhan keeps every name exactly as
+// «سيل», are not spellings of one name. AlBurhan keeps every name exactly as
 // written and never folds hamza away. Because the forms look so alike, the
 // editor warns when two names in the same file differ ONLY in hamza, so a
 // slip of the keyboard is caught before Lean reports a confusing
@@ -92,7 +92,7 @@ export function hamzaDiagnostics(state: EditorState): Diagnostic[] {
     from: c.from,
     to: c.to,
     severity: "warning",
-    source: "برهان",
+    source: "البرهان",
     message: hamzaMessage(c.name, c.others),
   }));
 }

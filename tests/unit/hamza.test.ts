@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
-import { burhan } from "../../src/editor/language";
+import { alburhan } from "../../src/editor/language";
 import { findHamzaClashes, hamzaDiagnostics, hamzaFreeKey, spellingKey } from "../../src/editor/hamza";
 
 const occ = (...names: string[]) => names.map((name, i) => ({ name, from: i * 10, to: i * 10 + name.length }));
@@ -37,7 +37,7 @@ test("hamza: warnings come from names in code, not comments or strings", () => {
     "-- «إيمان» and «ايمان» in a comment are ignored",
     "#eval «أمر» + «امر»",
   ].join("\n");
-  const state = EditorState.create({ doc, extensions: [burhan()] });
+  const state = EditorState.create({ doc, extensions: [alburhan()] });
   ensureSyntaxTree(state, state.doc.length, 5000);
   const d = hamzaDiagnostics(state);
   assert.equal(d.length, 4);

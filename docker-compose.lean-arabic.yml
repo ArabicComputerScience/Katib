@@ -1,5 +1,5 @@
 # Open a project folder from anywhere on your computer in Katib's Docker
-# version, here Zouhair's Burhan project on Windows. Use it together with
+# version, here Zouhair's AlBurhan project on Windows. Use it together with
 # docker-compose.yml:
 #
 #   docker compose -f docker-compose.yml -f docker-compose.lean-arabic.yml up --build
@@ -18,11 +18,11 @@
 # * If the project's lean-toolchain names a Lean version that is not in the
 #   image, Lean downloads it the first time (internet needed). Uncomment the
 #   `elan` volume below to keep downloaded versions between restarts.
-# * With Mathlib: run once  docker compose exec burhan sh -c "cd /projects/lean-arabic && lake exe cache get"
+# * With Mathlib: run once  docker compose exec alburhan sh -c "cd /projects/lean-arabic && lake exe cache get"
 services:
-  burhan:
+  alburhan:
     environment:
-      BURHAN_PROJECT: /projects/lean-arabic
+      ALBURHAN_PROJECT: /projects/lean-arabic
     volumes:
       - type: bind
         source: "C:/Users/hp UCGS.ma/Desktop/Lean arabic"

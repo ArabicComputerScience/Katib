@@ -4,14 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
-import { burhan } from "../../src/editor/language";
+import { alburhan } from "../../src/editor/language";
 import { computeIsolates } from "../../src/editor/bidi";
 import { expand } from "../../src/editor/abbrev";
 import { parseGoal } from "../../src/ui/goals";
 import { pathToUri } from "../../src/host/types";
 
 function stateOf(doc: string) {
-  const state = EditorState.create({ doc, extensions: burhan() });
+  const state = EditorState.create({ doc, extensions: alburhan() });
   ensureSyntaxTree(state, doc.length, 5000);
   return state;
 }
@@ -53,7 +53,7 @@ test("bidi: a Latin-only line is one left-to-right run, then its comment", () =>
     [`L:theorem t (n : Nat) : n + 0 = n := by simp`, `L:-- note "x"`]);
 });
 
-test("bidi: Burhan written in Arabic flows right to left, brackets included", () => {
+test("bidi: AlBurhan written in Arabic flows right to left, brackets included", () => {
   // Nothing is isolated but `:=` (kept as one sign): `(س : عدد)` is laid out
   // like Arabic text, and the browser mirrors its brackets.
   assert.deepEqual(runs("عرف مربع (س : عدد) : عدد := س * س"), ["L::="]);
@@ -63,7 +63,7 @@ test("bidi: Burhan written in Arabic flows right to left, brackets included", ()
   assert.deepEqual(runs("احسب جمع 10 20"), []);
 });
 
-test("bidi: Burhan's <= arrow keeps its shape, and so does ←", () => {
+test("bidi: AlBurhan's <= arrow keeps its shape, and so does ←", () => {
   // Without its own isolate the browser would mirror `<=` and show `=>`.
   assert.deepEqual(runs("عرف مضاعف := دالة (س : عدد) <= 2 * س"), ["L::=", "L:<="]);
   assert.deepEqual(runs("  | ن + 1 <= (ن + 1) * مضروب ن"), ["L:<="]);
@@ -75,7 +75,7 @@ test("bidi: a comment stays at the end of the line", () => {
   assert.deepEqual(runs("احسب مربع 5 -- يعطي 25"), ["A:-- يعطي 25"]);
 });
 
-test("bidi: Latin inside Burhan is one left-to-right stretch with its brackets", () => {
+test("bidi: Latin inside AlBurhan is one left-to-right stretch with its brackets", () => {
   assert.deepEqual(runs("مبرهنة t (n : Nat) : n + 0 = n البرهان"), ["L:t (n : Nat) : n + 0 = n"]);
   assert.deepEqual(runs("عرف طول_ (س : List Nat) := س.length"), ["L:List Nat", "L::="]);
 });
@@ -90,7 +90,7 @@ test("bidi: Arabic comments and strings get their own isolate", () => {
     ["L:#eval IO.println", `A:"مرحبا"`, "A:-- تحية"]);
 });
 
-test("abbreviations: Lean's table and Burhan's Arabic aliases", () => {
+test("abbreviations: Lean's table and AlBurhan's Arabic aliases", () => {
   assert.equal(expand("lambda")?.text, "λ");
   assert.equal(expand("forall")?.text, "∀");
   assert.equal(expand("to")?.text, "→");
@@ -110,7 +110,7 @@ test("goals: hypotheses, case names and the target are split", () => {
 
 test("file URIs for Unix and Windows paths", () => {
   assert.equal(pathToUri("/home/u/My Proj/A.lean"), "file:///home/u/My%20Proj/A.lean");
-  assert.equal(pathToUri("C:\\Users\\u\\Burhan\\A.lean"), "file:///C:/Users/u/Burhan/A.lean");
+  assert.equal(pathToUri("C:\\Users\\u\\AlBurhan\\A.lean"), "file:///C:/Users/u/AlBurhan/A.lean");
 });
 
 test("tokens: plain Lean commands like #eval and #check", () => {

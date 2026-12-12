@@ -1,0 +1,25 @@
+# Open the AlBurhan language project (البرهان: the library and its .brhn files)
+# in Katib's Docker version. Use it together with docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.alburhan.yml up --build
+#
+# then open http://localhost:8080. AlBurhan opens first; "فتح مجلد…" (Ctrl+O)
+# browses everything under /projects, so the example projects stay one click away.
+#
+# Notes
+# * `source` is the AlBurhan folder next to this Katib folder
+#   (…\Burhan And Katib\AlBurhan). Change it if yours is elsewhere; use forward
+#   slashes and keep the quotes when the path has spaces.
+# * Edits in Katib are saved straight into that folder on your computer.
+# * Lean inside Docker is Linux Lean: the first time, it builds AlBurhan's .lake
+#   folder for Linux (a few seconds for this library). Lean on Windows rebuilds
+#   it for Windows when you go back to VS Code. That only costs build time.
+# * AlBurhan pins leanprover/lean4:v4.36.0, the version already in the image.
+services:
+  alburhan:
+    environment:
+      ALBURHAN_PROJECT: /projects/alburhan
+    volumes:
+      - type: bind
+        source: ../AlBurhan
+        target: /projects/alburhan

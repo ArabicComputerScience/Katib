@@ -33,8 +33,8 @@ export interface FolderEntry {
   kind: "dir" | "file";
   /** A folder that is a Lake project (it has a lakefile or a lean-toolchain). */
   lake?: boolean;
-  /** A folder with Burhan files (`.brhn`) directly inside. */
-  burhan?: boolean;
+  /** A folder with AlBurhan files (`.brhn`) directly inside. */
+  alburhan?: boolean;
 }
 
 /** A folder seen from the "open a project" window. */

@@ -1,6 +1,6 @@
 // "Open a project": a window that walks the folders of the computer (or, in
 // Docker, the folders under /projects and the computer's shared drives) through the server, since a web page
-// cannot read folder paths itself. Lake projects and folders with Burhan
+// cannot read folder paths itself. Lake projects and folders with AlBurhan
 // files are marked. Opening a folder opens the Lake project that holds it;
 // opening a .lean or .brhn file opens its project and that file.
 
@@ -113,7 +113,7 @@ export function pickProject(opts: PickerOptions): Promise<string | null> {
         name.setAttribute("dir", "auto");
         li.append(name);
         if (entry.lake) li.append(el("span", "picker-badge lake", ar.pickerLakeBadge));
-        if (entry.burhan || entry.name.endsWith(".brhn")) li.append(el("span", "picker-badge burhan", ar.pickerBurhanBadge));
+        if (entry.alburhan || entry.name.endsWith(".brhn")) li.append(el("span", "picker-badge alburhan", ar.pickerAlBurhanBadge));
         // One click selects, a double click (or Enter) goes in a folder or opens a file.
         li.onclick = () => select(entry, li);
         li.ondblclick = () => (entry.kind === "dir" ? void show(entry.path) : done(entry.path));

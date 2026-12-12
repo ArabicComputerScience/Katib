@@ -25,10 +25,10 @@ class Files(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
         self.root = self.dir / "Lean arabic"
-        (self.root / "برهان").mkdir(parents=True)
+        (self.root / "البرهان").mkdir(parents=True)
         (self.root / "lean-toolchain").write_text("leanprover/lean4:v4.36.0\n")
-        (self.root / "برهان.lean").write_text("import «برهان».«صيغة»\n", encoding="utf-8")
-        (self.root / "برهان" / "صيغة.lean").write_text("-- صيغة\n", encoding="utf-8")
+        (self.root / "البرهان.lean").write_text("import «البرهان».«صيغة»\n", encoding="utf-8")
+        (self.root / "البرهان" / "صيغة.lean").write_text("-- صيغة\n", encoding="utf-8")
         (self.dir / "hello").mkdir()
         (self.dir / "hello" / "lakefile.toml").write_text('name = "hello"\n')
         self.p = Project(self.root, self.dir)
@@ -38,7 +38,7 @@ class Files(unittest.TestCase):
 
     def test_info_and_projects(self):
         info = self.p.handle({"op": "projectInfo"})
-        self.assertEqual(sorted(info["files"]), ["lean-toolchain", "برهان.lean", "برهان/صيغة.lean"])
+        self.assertEqual(sorted(info["files"]), ["lean-toolchain", "البرهان.lean", "البرهان/صيغة.lean"])
         self.assertTrue(info["lake"])
         names = [p["name"] for p in list_projects(self.root, self.dir)]
         self.assertEqual(names[0], "Lean arabic")
@@ -49,31 +49,31 @@ class Files(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 self.p.handle({"op": "openProject", "path": bad})
 
-    def test_open_any_folder_or_burhan_file(self):
-        # A Burhan project like Zouhair's: a Lake library and .brhn files next to it.
-        burhan = self.dir / "Burhan And Katib" / "Burhan"
-        (burhan / "Burhan").mkdir(parents=True)
-        (burhan / "lakefile.lean").write_text("import Lake\n", encoding="utf-8")
-        (burhan / "Burhan" / "Syntax.lean").write_text("-- syntax\n", encoding="utf-8")
-        (burhan / "Examples.brhn").write_text("import Burhan\n\nاحسب 1 + 1\n", encoding="utf-8")
-        (burhan / "#Examples.brhn#").write_text("autosave\n", encoding="utf-8")
+    def test_open_any_folder_or_alburhan_file(self):
+        # An AlBurhan project like Zouhair's: a Lake library and .brhn files next to it.
+        alburhan = self.dir / "Burhan And Katib" / "AlBurhan"
+        (alburhan / "AlBurhan").mkdir(parents=True)
+        (alburhan / "lakefile.lean").write_text("import Lake\n", encoding="utf-8")
+        (alburhan / "AlBurhan" / "Syntax.lean").write_text("-- syntax\n", encoding="utf-8")
+        (alburhan / "Examples.brhn").write_text("import AlBurhan\n\nاحسب 1 + 1\n", encoding="utf-8")
+        (alburhan / "#Examples.brhn#").write_text("autosave\n", encoding="utf-8")
         # A sub-folder opens the project that holds it.
-        info = self.p.handle({"op": "openProject", "path": str(burhan / "Burhan")})
-        self.assertEqual(info["root"], str(real(burhan)))
+        info = self.p.handle({"op": "openProject", "path": str(alburhan / "AlBurhan")})
+        self.assertEqual(info["root"], str(real(alburhan)))
         self.assertIn("Examples.brhn", info["files"])
-        self.assertIn("Burhan/Syntax.lean", info["files"])
+        self.assertIn("AlBurhan/Syntax.lean", info["files"])
         self.assertNotIn("#Examples.brhn#", info["files"])
         self.assertNotIn("file", info)
         # A .brhn file opens its project and names the file.
-        info = self.p.handle({"op": "openProject", "path": str(burhan / "Examples.brhn")})
-        self.assertEqual((info["root"], info["file"]), (str(real(burhan)), "Examples.brhn"))
-        self.assertEqual(self.p.handle({"op": "read", "path": "Examples.brhn"}), "import Burhan\n\nاحسب 1 + 1\n")
+        info = self.p.handle({"op": "openProject", "path": str(alburhan / "Examples.brhn")})
+        self.assertEqual((info["root"], info["file"]), (str(real(alburhan)), "Examples.brhn"))
+        self.assertEqual(self.p.handle({"op": "read", "path": "Examples.brhn"}), "import AlBurhan\n\nاحسب 1 + 1\n")
         with self.assertRaises(ValueError):
-            self.p.handle({"op": "openProject", "path": str(burhan / "lakefile.lean").replace(".lean", ".txt")})
+            self.p.handle({"op": "openProject", "path": str(alburhan / "lakefile.lean").replace(".lean", ".txt")})
 
     def test_browse(self):
         (self.dir / "notes").mkdir()
-        (self.dir / "notes" / "a.brhn").write_text("import Burhan\n", encoding="utf-8")
+        (self.dir / "notes" / "a.brhn").write_text("import AlBurhan\n", encoding="utf-8")
         (self.dir / ".hidden").mkdir()
         listing = self.p.handle({"op": "browse", "path": str(self.dir)})
         self.assertEqual(listing["path"], str(real(self.dir)))
@@ -82,7 +82,7 @@ class Files(unittest.TestCase):
         self.assertTrue(by_name["hello"]["lake"])
         self.assertTrue(by_name["Lean arabic"]["lake"])
         self.assertFalse(by_name["notes"]["lake"])
-        self.assertTrue(by_name["notes"]["burhan"])
+        self.assertTrue(by_name["notes"]["alburhan"])
         self.assertEqual(self.p.handle({"op": "browse", "path": str(self.dir / "notes")})["entries"],
                          [{"name": "a.brhn", "path": str(real(self.dir) / "notes" / "a.brhn"), "kind": "file"}])
         # Without a path: the folder that holds the open project.
@@ -95,24 +95,24 @@ class Files(unittest.TestCase):
         for bad in ["../x.lean", "/etc/passwd", "C:/x", "a/../../x", "", None]:
             with self.assertRaises(ValueError, msg=bad):
                 inside(self.root, bad)
-        self.assertEqual(inside(self.root, "برهان/صيغة.lean"), self.root / "برهان" / "صيغة.lean")
+        self.assertEqual(inside(self.root, "البرهان/صيغة.lean"), self.root / "البرهان" / "صيغة.lean")
         if hasattr(os, "symlink"):
             os.symlink(self.dir, self.root / "link")
             with self.assertRaises(ValueError):
                 inside(self.root, "link/hello/lakefile.toml")
 
     def test_write_rename_delete(self):
-        self.p.handle({"op": "write", "path": "برهان/جديد/ملف.lean", "text": "عرف «س» := 1\r\n"})
-        self.assertEqual(self.p.handle({"op": "read", "path": "برهان/جديد/ملف.lean"}), "عرف «س» := 1\r\n")
-        self.p.handle({"op": "rename", "from": "برهان/جديد", "to": "أجزاء/جديد"})
+        self.p.handle({"op": "write", "path": "البرهان/جديد/ملف.lean", "text": "عرف «س» := 1\r\n"})
+        self.assertEqual(self.p.handle({"op": "read", "path": "البرهان/جديد/ملف.lean"}), "عرف «س» := 1\r\n")
+        self.p.handle({"op": "rename", "from": "البرهان/جديد", "to": "أجزاء/جديد"})
         self.assertTrue((self.root / "أجزاء" / "جديد" / "ملف.lean").is_file())
         with self.assertRaises(ValueError):
             self.p.handle({"op": "rename", "from": "أجزاء", "to": "أجزاء/داخل"})
         with self.assertRaises(ValueError):
-            self.p.handle({"op": "rename", "from": "برهان.lean", "to": "برهان/صيغة.lean"})
+            self.p.handle({"op": "rename", "from": "البرهان.lean", "to": "البرهان/صيغة.lean"})
         with self.assertRaises(ValueError):
-            self.p.handle({"op": "mkdir", "path": "برهان"})
-        for root_itself in [".", "./", "برهان/.."]:
+            self.p.handle({"op": "mkdir", "path": "البرهان"})
+        for root_itself in [".", "./", "البرهان/.."]:
             with self.assertRaises(ValueError):
                 self.p.handle({"op": "delete", "path": root_itself})
         self.p.handle({"op": "delete", "path": "أجزاء"})
@@ -126,9 +126,9 @@ class Protocol(unittest.TestCase):
 
     def test_lsp_framing(self):
         r = LspReader()
-        data = frame('{"a":"برهان"}') + frame("{}")
+        data = frame('{"a":"البرهان"}') + frame("{}")
         got = list(r.feed(data[:7])) + list(r.feed(data[7:30])) + list(r.feed(data[30:]))
-        self.assertEqual(got, ['{"a":"برهان"}', "{}"])
+        self.assertEqual(got, ['{"a":"البرهان"}', "{}"])
 
 
 @unittest.skipIf(sys.platform == "win32", "uses a shell script as a fake elan")

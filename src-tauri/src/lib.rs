@@ -1,4 +1,4 @@
-//! Burhan editor: the Rust core.
+//! AlBurhan editor: the Rust core.
 //!
 //! The Rust side does three small things and nothing else:
 //! 1. starts Lean's language server (`lake serve`) and pipes LSP messages
@@ -51,5 +51,5 @@ pub fn run() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("error while running the Burhan editor");
+        .expect("error while running the AlBurhan editor");
 }

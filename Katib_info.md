@@ -7,22 +7,22 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
 
 ---
 
-## 1. What Katib and Burhan are
+## 1. What Katib and AlBurhan are
 
-* **Burhan (برهان)** is Zouhair's Arabic programming language. It is an Arabic
+* **AlBurhan (البرهان)** is Zouhair's Arabic programming language. It is an Arabic
   front end on **Lean 4**: Arabic keywords and tactics declared with Lean's
-  own `macro`, `syntax`, `notation` and `macro_rules`, so Burhan code is Lean
-  code. His own Burhan syntax project lives on his PC at
+  own `macro`, `syntax`, `notation` and `macro_rules`, so AlBurhan code is Lean
+  code. His own AlBurhan syntax project lives on his PC at
   `C:\Users\hp UCGS.ma\Desktop\Lean arabic` (a folder with a space in its
   path, and a user folder with a space too). The motto is Al-Baqarah 2:111,
   «قُلْ هَاتُوا بُرْهَانَكُمْ إِن كُنتُمْ صَادِقِينَ».
-* **Katib (كاتب)** is the editor for Burhan, and for plain Lean. The name comes
+* **Katib (كاتب)** is the editor for AlBurhan, and for plain Lean. The name comes
   from Al-Baqarah 2:282, «وَلْيَكْتُب بَّيْنَكُمْ كَاتِبٌ بِالْعَدْلِ». Its logo
   is the **Qalam**: a reed pen writing a stroke (app icons in
   `src-tauri/icons/`, favicons in `public/`, the header icon in `src/main.ts`).
-  Burhan's own logo is a separate thing (⊢ before ب), not used inside Katib.
-* Internal names still say `burhan-editor` / `burhan` (Rust crate, Docker
-  image, environment variables `BURHAN_*`). They were kept so earlier build
+  AlBurhan's own logo is a separate thing (⊢ before ب), not used inside Katib.
+* Internal names still say `alburhan-editor` / `alburhan` (Rust crate, Docker
+  image, environment variables `ALBURHAN_*`). They were kept so earlier build
   steps keep working. Renaming them is fine but not urgent.
 
 ## 2. The author's design rules (do not break these)
@@ -34,12 +34,12 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
    leaves «اكبر» alone.
 2. **The editor must handle plain Lean.** An English `.lean` file opens left
    to right with goals, errors and hover, like any Lean editor.
-3. **Burhan's terms must be easy to change.** If the community changes a term,
+3. **AlBurhan's terms must be easy to change.** If the community changes a term,
    changing it must be easy; the old term should stay as a deprecated alias.
-   For Katib this means: **no Burhan word list is hard-coded**. Katib learns
+   For Katib this means: **no AlBurhan word list is hard-coded**. Katib learns
    the keywords and tactics from the open project's macro/syntax/notation
-   lines (`src/project/vocabulary.ts`). A renamed term in the Burhan library
-   shows up in the editor as soon as the file is saved. The plan for Burhan
+   lines (`src/project/vocabulary.ts`). A renamed term in the AlBurhan library
+   shows up in the editor as soon as the file is saved. The plan for AlBurhan
    itself: one vocabulary file mapping Arabic terms to Lean, with old terms
    kept as deprecated aliases.
 4. **Installing must be simple.** Decision of 12 December 2026: **up to version
@@ -69,12 +69,12 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
 ```
 
 * **Front end**: Vite + TypeScript + CodeMirror 6 + `@codemirror/lsp-client`.
-  A Lezer grammar (`src/editor/burhan.grammar`) highlights Lean and Arabic;
+  A Lezer grammar (`src/editor/alburhan.grammar`) highlights Lean and Arabic;
   its keyword sets are mutable and filled from the project.
 * **Hosts** (`src/host/`): `Host` in `types.ts` is the interface (project info,
   read, write, create folder, delete, rename, start Lean, send LSP). Two
   implementations: `tauri.ts` (desktop) and `websocket.ts` (browser: pip,
-  Docker, development). `index.ts` picks one; with `VITE_BURHAN_BRIDGE=same-origin`
+  Docker, development). `index.ts` picks one; with `VITE_ALBURHAN_BRIDGE=same-origin`
   the page talks to `/lsp` on the server that served it and passes `?token=`
   on (then removes it from the address bar).
 * **WebSocket protocol** (same for the Python server and the Node bridge):
@@ -95,8 +95,8 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
   names the file so the page shows it). The pip server lets the page open
   and browse any folder of the computer (it answers 127.0.0.1 only, with the
   token; a whole drive is refused). The Node bridge (Docker) keeps the page
-  inside `BURHAN_PROJECTS` and the starting project, unless
-  `BURHAN_OPEN_ANYWHERE=1` (development only).
+  inside `ALBURHAN_PROJECTS` and the starting project, unless
+  `ALBURHAN_OPEN_ANYWHERE=1` (development only).
 * **The computer's own folders in Docker** (0.3.0): `KATIB_HOST_MOUNTS`
   ("inside=outside" pairs, `|`-separated: `/host/c=C:\|/host/d=D:\` on
   Windows, `/host=/` on Ubuntu) lists folders of the computer shared with
@@ -114,33 +114,33 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
   folder menu and shortcuts in HKCU. `linux/katib.sh` and `linux/install.sh`
   do the same with a `.desktop` file and a MIME type. The page drops
   `?project=` from the address once it is open, and says why when it failed.
-* **Burhan without «»** (0.3.0): Lean prints names it cannot parse in «»
+* **AlBurhan without «»** (0.3.0): Lean prints names it cannot parse in «»
   (`«مربع» («س» : عدد)`). `HostTransport` in `src/lsp/lean.ts` remembers the
-  ids of hover, completion, signature and goal requests about Burhan files
-  (`speaksBurhan`: `.brhn`, or a file with `import Burhan`) and passes their
+  ids of hover, completion, signature and goal requests about AlBurhan files
+  (`speaksAlBurhan`: `.brhn`, or a file with `import AlBurhan`) and passes their
   answers, and the diagnostics of those files, through `withoutGuillemetsDeep`
   (`sources.ts`): «x» becomes x when x is a plain name; `data`, `uri`,
   `range` and `command` go back to Lean unchanged. F2 in such files writes
-  the new name without «» (`burhanSpelling` in `refactor.ts`), except where
+  the new name without «» (`alburhanSpelling` in `refactor.ts`), except where
   the file wrote «» (a `def «طول»` in a library file). Import lines keep
-  their «»: Lean reads the header before Burhan's parser exists.
-* **Burhan files without `import Burhan`** (0.3.0): `src/lsp/header.ts`.
+  their «»: Lean reads the header before AlBurhan's parser exists.
+* **AlBurhan files without `import AlBurhan`** (0.3.0): `src/lsp/header.ts`.
   For a `.brhn` file whose text has no `import` / `prelude` / `module`
-  before its first command, `HostTransport` sends Lean `import Burhan\n` +
+  before its first command, `HostTransport` sends Lean `import AlBurhan\n` +
   the text and moves every position one line down going out (`didChange`
   ranges, request positions) and one line up coming back (answers,
   diagnostics, `fileProgress`; `shiftLines` follows `uri` fields and
   `WorkspaceEdit.changes`; nothing goes above line 0, so "unknown module
-  prefix 'Burhan'" lands on the first line). It keeps its own copy of the
+  prefix 'AlBurhan'" lands on the first line). It keeps its own copy of the
   text (`applyChange`) and, when an import line appears or goes, closes and
   reopens the file in Lean. The import graph treats such a file as
-  importing `Burhan`. `ws-bridge.mjs` puts `KATIB_BURHAN_LIB` on
-  `LEAN_PATH` for projects with no `Burhan.lean` and no
-  `.lake/packages/burhan` (Lake keeps an inherited LEAN_PATH after its own
-  folders); the Dockerfile builds Burhan (stage `burhan-src`: GitHub, or
-  `KATIB_BURHAN_SRC` through `additional_contexts`) into
-  `/opt/burhan/burhan`. The pip server does not do this yet.
-* **Right-to-left Burhan lines** (0.3.0): `computeIsolates` in
+  importing `AlBurhan`. `ws-bridge.mjs` puts `KATIB_ALBURHAN_LIB` on
+  `LEAN_PATH` for projects with no `AlBurhan.lean` and no
+  `.lake/packages/alburhan` (Lake keeps an inherited LEAN_PATH after its own
+  folders); the Dockerfile builds AlBurhan (stage `alburhan-src`: GitHub, or
+  `KATIB_ALBURHAN_SRC` through `additional_contexts`) into
+  `/opt/alburhan/alburhan`. The pip server does not do this yet.
+* **Right-to-left AlBurhan lines** (0.3.0): `computeIsolates` in
   `src/editor/bidi.ts`. Arabic tokens and the signs between them are left
   to the browser's bidi in the RTL line (brackets mirror); only the stretch
   from the first to the last Latin-letter token is an LTR isolate, widened
@@ -150,7 +150,7 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
   `data-contrast` and `--code-size` on `<html>`; `style.css` defines every
   colour as a variable in four sets (day, night, high contrast, both), and
   the syntax colours in `language.ts` are `var(--syn-…)`.
-* **Burhan files** (0.3.0): `.brhn` files are sources (`src/project/sources.ts`):
+* **AlBurhan files** (0.3.0): `.brhn` files are sources (`src/project/sources.ts`):
   listed by all three servers, sent to Lean with language id `lean4`, read for
   the import graph and the words, renamed with their importers. Only `.lean`
   files are modules (Lake builds those), so `.brhn` files import but are
@@ -179,34 +179,34 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
 | File | Role |
 |---|---|
 | `src/main.ts` | App shell. Doc model (one `EditorView` per tab, hidden when not shown), panes and split, tabs, file tree actions, saving, rechecking importers, module graph, vocabulary relearning, project menu, session restore (`localStorage katib.session:<root>`), file commands: `newFile`, `newFolder`, `renameItem`, `removeItem`, `renameSymbol` (F2), `applyFileEdits`, `liveContents`. `window.katib` exposes internals for tests. |
-| `src/editor/burhan.grammar`, `tokens.ts`, `keywords.ts` | Lezer grammar; external specializers read keyword sets that `setProjectVocabulary` fills. Run `npm run grammar` after editing the grammar. |
+| `src/editor/alburhan.grammar`, `tokens.ts`, `keywords.ts` | Lezer grammar; external specializers read keyword sets that `setProjectVocabulary` fills. Run `npm run grammar` after editing the grammar. |
 | `src/editor/language.ts` | Highlight colours (keyword #7a1fa2, tactic #a3460c), folding. |
 | `src/editor/bidi.ts` | Right-to-left layout of mixed lines; Lean runs are LTR isolates. |
 | `src/editor/abbrev.ts` | Backslash input (`\to` → →) from `@leanprover/unicode-input`, plus Arabic aliases (`\لكل` → ∀). |
 | `src/editor/hamza.ts` | The hamza warning. |
-| `src/editor/burhan-keywords.json` | A few fallback words for files outside a project. Not the source of truth. |
+| `src/editor/alburhan-keywords.json` | A few fallback words for files outside a project. Not the source of truth. |
 | `src/lsp/lean.ts` | LSP client config, Lean requests, didSave, restart of one file, F12 / Shift+F12 keys. |
 | `src/lsp/workspace.ts` | `KatibWorkspace`: many open files on one server; wraps the client's position mapping so references in closed files work. |
 | `src/project/imports.ts` | Import lines, file ↔ module names (Arabic parts in «»), source folders from the lakefile, the module graph, dependents. |
-| `src/project/vocabulary.ts` | Learns Burhan keywords and tactics from `macro`/`syntax`/`notation`/`macro_rules`, ignoring `(name := …)`-style options. |
+| `src/project/vocabulary.ts` | Learns AlBurhan keywords and tactics from `macro`/`syntax`/`notation`/`macro_rules`, ignoring `(name := …)`-style options. |
 | `src/project/refactor.ts` | Edits across files: moved files → module renames → import edits; renaming a name by whole word outside comments and strings; LSP edits to offsets; `cleanPath` for typed paths. Pure functions, unit-tested. |
 | `src/ui/filetree.ts` | File tree, folders, right-click menu, F2/Delete keys. |
 | `src/ui/relations.ts` | "Imports / imported by" panel and the module map. |
 | `src/ui/preview.ts` | Preview window for changes across files; small text and yes/no windows. |
 | `src/ui/layout.ts` | Movable windows: the files panel and the Lean panel get a title bar (drag to undock and move, ⧉/⇲ float/dock, × hide), resize handles between columns and between split panes, header toggles, layout saved in `localStorage katib.layout`; `movableDialogs()` lets every dialog move by its title. Docked layout is a 5-column grid driven by CSS variables (`--col-files`, `--col-goals`…); phones keep the stacked layout. |
-| `src/ui/folderpicker.ts` | The "open a project" window (browser versions): walks folders through `Host.browse`, marks Lake projects and Burhan folders, opens a folder or a source file. |
-| `src/project/sources.ts` | `.lean` and `.brhn` are sources; `BURHAN_HEADER` for new `.brhn` files. |
+| `src/ui/folderpicker.ts` | The "open a project" window (browser versions): walks folders through `Host.browse`, marks Lake projects and AlBurhan folders, opens a folder or a source file. |
+| `src/project/sources.ts` | `.lean` and `.brhn` are sources; `ALBURHAN_HEADER` for new `.brhn` files. |
 | `src/ui/goals.ts`, `progress.ts` | Arabic goals panel; checking progress in the gutter. |
 | `src/i18n.ts` | All Arabic interface strings (`ar`). |
 | `src/style.css` | All styles; `[hidden]{display:none!important}` matters (CodeMirror sets display:flex). |
-| `src-tauri/src/lsp.rs` | Starts `lake serve`, frames LSP, restarts it. Finds lake: `BURHAN_LSP_CMD`, bundled toolchain (future), PATH, `~/.elan/bin`. |
+| `src-tauri/src/lsp.rs` | Starts `lake serve`, frames LSP, restarts it. Finds lake: `ALBURHAN_LSP_CMD`, bundled toolchain (future), PATH, `~/.elan/bin`. |
 | `src-tauri/src/files.rs` | Project files for the desktop app (open, read, write, create folder, delete, rename, read external), all path-checked; starter project on first run. |
 | `scripts/ws-bridge.mjs` | Node bridge for development and Docker. |
 | `scripts/mock-lean-server.mjs` | Stand-in Lean server for tests: diagnostics, goals (also after `البرهان`), hover, definition, references, rename across project files. |
 | `scripts/build-wheel.sh` | Builds the pip wheel and sdist into `dist-py/`. |
 | `python/katib/*` | The pip package (see section 3). |
 | `examples/hello` | Starter project: Arabic examples and `Hello/PlainLean.lean`. |
-| `examples/burhan-arabic` | A small fully Arabic project built on macros: `برهان/صيغة.lean` (syntax: عرف، دالة، احسب، تحقق، مبرهنة … البرهان، اذا/فان/والا، tactics بالانعكاس، بالتبسيط، بالحساب، افتح، قدم), `برهان/حساب.lean`, `برهان/تمارين.lean`. **Not yet checked with real Lean.** |
+| `examples/alburhan-arabic` | A small fully Arabic project built on macros: `البرهان/صيغة.lean` (syntax: عرف، دالة، احسب، تحقق، مبرهنة … البرهان، اذا/فان/والا، tactics بالانعكاس، بالتبسيط، بالحساب، افتح، قدم), `البرهان/حساب.lean`, `البرهان/تمارين.lean`. **Not yet checked with real Lean.** |
 | `tests/unit/*.test.ts` | Node unit tests (`npm test`). |
 | `tests/python/test_katib.py` | Tests of the pip package. |
 | `tests/check_editor.py`, `webkit_harness.py`, `run-webkit-checks.sh`, `check_phone.py` | End-to-end checks in WebKitGTK (Linux, xvfb, xdotool). Modes: main, plain, bidi, project. |
@@ -232,14 +232,14 @@ katib "C:\Users\hp UCGS.ma\Desktop\Lean arabic"
 ```
 
 Without bash, the wheel build is: `npm run grammar`, then
-`$env:VITE_BURHAN_BRIDGE="same-origin"; npx vite build --outDir python/katib/static --emptyOutDir`,
-copy `examples/burhan-arabic` and `examples/hello` (without `.lake`) into
+`$env:VITE_ALBURHAN_BRIDGE="same-origin"; npx vite build --outDir python/katib/static --emptyOutDir`,
+copy `examples/alburhan-arabic` and `examples/hello` (without `.lake`) into
 `python/katib/examples/`, then `python -m build --wheel --outdir dist-py python`.
 
 For quick work on the page: `npm run bridge` (Node bridge on
 ws://127.0.0.1:1421) plus `npm run dev` (http://127.0.0.1:1420), or
-`npm run tauri dev` for the desktop app. `BURHAN_PROJECT` picks the starting
-project; `BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"` (or
+`npm run tauri dev` for the desktop app. `ALBURHAN_PROJECT` picks the starting
+project; `ALBURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"` (or
 `KATIB_LSP_CMD` for the pip server) uses the stand-in instead of Lean.
 
 ### On Linux
@@ -253,8 +253,8 @@ Desktop package: `npx tauri build --bundles deb`. Rust tests: `cd src-tauri && c
 
 `docker compose up --build`, then http://localhost:8080. Any folder of the
 computer: `windows\katib.cmd [path]` (all drives) or `linux/katib.sh [path]`;
-the Burhan repository alone:
-`docker compose -f docker-compose.yml -f docker-compose.burhan.yml up --build`.
+the AlBurhan repository alone:
+`docker compose -f docker-compose.yml -f docker-compose.alburhan.yml up --build`.
 
 ## 6. Features and how they work
 
@@ -288,7 +288,7 @@ the Burhan repository alone:
   modules (Arabic parts written in «»), after a preview. Unsaved changes in
   moved files are saved first; their tabs follow the new names.
 * **Renaming a name (F2)**: asks for the new name (Arabic gets «» added in
-  plain Lean files, not in Burhan files),
+  plain Lean files, not in AlBurhan files),
   then uses Lean's `textDocument/rename` when the server advertises it,
   otherwise a whole-word search across the project outside comments and
   strings. A preview shows every changed line first. Open files are changed
@@ -303,16 +303,16 @@ the Burhan repository alone:
 Tested for 0.3.0 (Zouhair's Windows 11 PC, in Docker, 12 December 2026): 40
 Node unit tests, `tsc` and `vite build`; 9 Python tests (python:3.12-slim);
 39 browser checks in Chromium (Playwright, in a container made from the
-`burhan-editor` image) against **real Lean 4.36.0** on a copy of the Burhan
+`alburhan-editor` image) against **real Lean 4.36.0** on a copy of the AlBurhan
 repository: the "open a project" window, `Examples.brhn` checked by Lean with
-no errors and `7` shown for `احسب العدد + 2`, Burhan's words learned (51
+no errors and `7` shown for `احسب العدد + 2`, AlBurhan's words learned (51
 keywords, 9 tactics), the movable windows (undock, move, keep on screen,
 remembered after reload, dock, resize, hide, split handle), a new `.brhn`
 file, Ctrl+O, the phone layout. That script is not in the repository (it
 needs Playwright); the WebKitGTK checks below were not rerun for 0.3.0.
 Then, the same day, 45 unit tests and 61 browser checks: the mouse wheel
 scrolls the editor (it had no height of its own), no «» in goals, hovers and
-messages of Burhan files with real Lean, and the computer's paths through
+messages of AlBurhan files with real Lean, and the computer's paths through
 stand-ins for a Windows C: drive and an Ubuntu `/` (KATIB_HOST_MOUNTS).
 Not tested for 0.3.0: the Rust side (no Rust toolchain on the PC; the
 changes are small: `.brhn` in the file list, `open_project` taking a file),
@@ -332,7 +332,7 @@ image (without its Lean step).
 
 * **Real Lean.** The sandbox cannot download Lean, so everything ran against
   `scripts/mock-lean-server.mjs`. First thing to do on the PC: run Katib on
-  `examples/burhan-arabic` and on his own project with real Lean. The Arabic
+  `examples/alburhan-arabic` and on his own project with real Lean. The Arabic
   example's macros were written carefully but never compiled.
 * **Windows and macOS** (the page in Edge/Chrome/WebView2, paths, the
   console with Arabic text, `lake serve` started from Python on Windows).
@@ -376,10 +376,10 @@ From the plan (https://claude.ai/artifact/3HmqxFQy7ZbM7aEJecBYtf) and this round
 3. Lean's interactive infoview in place of the text goals panel.
 4. Semantic highlighting from Lean, completion polish, command palette,
    a terminal panel for `lake build` / `lake exe`.
-5. Settle with the Burhan library: one vocabulary file (Arabic term → Lean),
+5. Settle with the AlBurhan library: one vocabulary file (Arabic term → Lean),
    deprecated aliases; Katib could read it directly and show deprecation
    warnings for old terms.
-6. After 1.0: desktop installers with Lean and the Burhan library inside,
+6. After 1.0: desktop installers with Lean and the AlBurhan library inside,
    signing, auto-update.
 
 ## 10. Git history
@@ -391,13 +391,13 @@ af5ec84 2026-12-12 Katib logo (Qalam) integrated: app icons, favicon, header ico
 eb2ee21 2026-12-11 Keep LF line endings for container scripts on Windows
 8a2b087 2026-12-11 Docker version: editor in the browser with Lean inside
 66d9ec8 2026-12-11 Warn when two names differ only in hamza; keep bidi runs whole
-29dd79a 2026-12-11 Burhan editor prototype, phase 1
+29dd79a 2026-12-11 AlBurhan editor prototype, phase 1
 ```
 
 The commit after `ce0412d` adds the pip package, version 0.2.0, the README
 and this file. Later commits add the bilingual licence section and
-TRADEMARKS.md, then version 0.3.0 (Burhan files, opening projects, movable
+TRADEMARKS.md, then version 0.3.0 (AlBurhan files, opening projects, movable
 windows). The repository is on GitHub:
-https://github.com/ArabicComputerScience/Katib (the Burhan language is
+https://github.com/ArabicComputerScience/Katib (the AlBurhan language is
 https://github.com/ArabicComputerScience/Burahan). Commit messages end with
 a `Co-Authored-By` line for Claude.

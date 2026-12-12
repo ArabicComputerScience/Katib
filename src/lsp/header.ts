@@ -1,13 +1,13 @@
-// Burhan files without `import Burhan`.
+// AlBurhan files without `import AlBurhan`.
 //
-// A Burhan file (.brhn) may start straight with Burhan code: Katib adds the
-// line `import Burhan` for Lean, out of sight. Lean sees one more line at the
+// An AlBurhan file (.brhn) may start straight with AlBurhan code: Katib adds the
+// line `import AlBurhan` for Lean, out of sight. Lean sees one more line at the
 // top than the editor, so every position going to Lean moves one line down,
 // and every position coming back moves one line up (src/lsp/lean.ts applies
 // this to the messages of such files). A file that has its own `import`
 // lines is sent as it is.
 
-export const HIDDEN_HEADER = "import Burhan\n";
+export const HIDDEN_HEADER = "import AlBurhan\n";
 export const HIDDEN_LINES = 1;
 
 /** True when the text has no header of its own: nothing but blank lines and

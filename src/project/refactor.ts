@@ -7,7 +7,7 @@
 // Everything here is plain text work, without the editor, so it can be tested.
 
 import { parseImports, moduleKey, moduleOfFile } from "./imports";
-import { speaksBurhan, withoutGuillemets } from "./sources";
+import { speaksAlBurhan, withoutGuillemets } from "./sources";
 
 /** One replacement in a file's text (offsets in UTF-16 code units, like the editor). */
 export interface Edit { from: number; to: number; insert: string }
@@ -53,7 +53,7 @@ export function leanPart(p: string): string {
   return /^[A-Za-z_][A-Za-z0-9_'!?]*$/.test(p) ? p : `«${p}»`;
 }
 
-/** `برهان/صيغة.lean` (inside source folder "") -> `«برهان».«صيغة»`. */
+/** `البرهان/صيغة.lean` (inside source folder "") -> `«البرهان».«صيغة»`. */
 export function moduleToWrite(rel: string, srcDirs: string[] = [""]): string | null {
   const m = moduleOfFile(rel, srcDirs);
   return m === null ? null : m.split(".").map(leanPart).join(".");
@@ -191,16 +191,16 @@ export function cleanPath(input: string): string | null {
   return p;
 }
 
-/** Burhan reads Arabic names as they are, so in a Burhan file (a `.brhn` file,
- *  or one that imports Burhan) a renamed name is written without «»: `مربع`,
+/** AlBurhan reads Arabic names as they are, so in an AlBurhan file (a `.brhn` file,
+ *  or one that imports AlBurhan) a renamed name is written without «»: `مربع`,
  *  not `«مربع»`. A place written in «» stays so (`def «طول»` in a library
  *  file, where Lean's own `def` reads the name). Other files keep the «»
  *  that Lean needs. */
-export function burhanSpelling(edits: FileEdits, texts: Map<string, string>): FileEdits {
+export function alburhanSpelling(edits: FileEdits, texts: Map<string, string>): FileEdits {
   const out: FileEdits = new Map();
   for (const [file, es] of edits) {
     const text = texts.get(file) ?? "";
-    if (!speaksBurhan(file, text)) { out.set(file, es); continue; }
+    if (!speaksAlBurhan(file, text)) { out.set(file, es); continue; }
     out.set(file, es.map((e) => (text[e.from] === "«" ? e : { ...e, insert: withoutGuillemets(e.insert) })));
   }
   return out;

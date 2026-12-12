@@ -9,7 +9,7 @@
 // Inside a line, the Unicode bidi algorithm alone would scramble Lean
 // expressions such as `n + 0 = n` or `(n : ℕ)` (brackets and signs get
 // reordered around Arabic words). So Latin stretches are shown as
-// left-to-right isolates, while Burhan code written in Arabic, with its
+// left-to-right isolates, while AlBurhan code written in Arabic, with its
 // brackets and signs, flows right to left like Arabic text (see the rules
 // above `computeIsolates`). The same ranges are given to
 // `EditorView.bidiIsolatedRanges`, so cursor motion with the arrow keys

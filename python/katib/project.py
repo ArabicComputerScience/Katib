@@ -11,13 +11,13 @@ import sys
 from pathlib import Path
 
 SKIP = {".lake", ".git", "build", "lake-packages", "node_modules", "target"}
-# Lake packages that are large and declare no Burhan syntax.
+# Lake packages that are large and declare no AlBurhan syntax.
 BIG_PACKAGES = {"mathlib", "batteries", "aesop", "qq", "proofwidgets", "plausible",
                 "leansearchclient", "importgraph", "cli", "lean4-cli", "std", "doc-gen4", "verso"}
 CASE_INSENSITIVE = sys.platform in ("win32", "darwin")
 
 
-SOURCES = (".lean", ".brhn")  # .brhn: Burhan, a Lean file that starts with `import Burhan`
+SOURCES = (".lean", ".brhn")  # .brhn: AlBurhan, a Lean file that starts with `import AlBurhan`
 
 
 def is_source(name: str) -> bool:
@@ -171,10 +171,10 @@ def browse(path, start: Path, current: Path) -> dict:
                 continue
             p = Path(e.path)
             try:
-                burhan = any(n.endswith(".brhn") for n in os.listdir(p))
+                alburhan = any(n.endswith(".brhn") for n in os.listdir(p))
             except OSError:
-                burhan = False
-            dirs.append({"name": e.name, "path": str(p), "kind": "dir", "lake": is_lake(p), "burhan": burhan})
+                alburhan = False
+            dirs.append({"name": e.name, "path": str(p), "kind": "dir", "lake": is_lake(p), "alburhan": alburhan})
         elif is_source(e.name):
             files.append({"name": e.name, "path": e.path, "kind": "file"})
     parent = folder.parent if folder.parent != folder else None

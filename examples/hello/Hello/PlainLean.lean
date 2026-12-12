@@ -1,7 +1,7 @@
 /-!
 # Plain Lean
 
-An ordinary Lean 4 file with no Arabic in it. Katib, the Burhan editor,
+An ordinary Lean 4 file with no Arabic in it. Katib, the AlBurhan editor,
 opens it left to right, like any Lean editor, and the Lean server gives
 goals, errors and hover here just as it does for the Arabic files.
 Only core Lean is used (no Mathlib).

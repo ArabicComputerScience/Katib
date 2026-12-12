@@ -1,27 +1,27 @@
-# Katib, the Burhan editor, with Lean, in the browser.
+# Katib, the AlBurhan editor, with Lean, in the browser.
 #   docker compose up --build      then open http://localhost:8080
-# Your projects are kept in the burhan-projects folder next to this file.
+# Your projects are kept in the alburhan-projects folder next to this file.
 # Every Lake project in that folder shows in the page's project menu.
 # To open a folder from somewhere else on your computer (for example
 # C:\Users\hp UCGS.ma\Desktop\Lean arabic), see docker-compose.lean-arabic.yml.
 services:
-  burhan:
+  alburhan:
     build:
       context: .
-      # Burhan, built into the image for projects without their own: from GitHub,
-      # or set KATIB_BURHAN_SRC=../Burhan to use the Burhan folder next to this one
+      # AlBurhan, built into the image for projects without their own: from GitHub,
+      # or set KATIB_ALBURHAN_SRC=../AlBurhan to use the AlBurhan folder next to this one
       # (windows\katib.cmd and linux/katib.sh do that when it is there).
       additional_contexts:
-        burhan-src: "${KATIB_BURHAN_SRC:-https://github.com/ArabicComputerScience/Burahan.git}"
-    image: burhan-editor:0.3.0
+        alburhan-src: "${KATIB_ALBURHAN_SRC:-https://github.com/ArabicComputerScience/Burahan.git}"
+    image: alburhan-editor:0.3.0
     ports:
-      # 0.0.0.0 lets a phone on the same Wi-Fi connect. Set BURHAN_BIND=127.0.0.1
+      # 0.0.0.0 lets a phone on the same Wi-Fi connect. Set ALBURHAN_BIND=127.0.0.1
       # to allow this computer only.
-      - "${BURHAN_BIND:-0.0.0.0}:${BURHAN_PORT:-8080}:8080"
+      - "${ALBURHAN_BIND:-0.0.0.0}:${ALBURHAN_PORT:-8080}:8080"
     environment:
-      BURHAN_PUBLIC_PORT: "${BURHAN_PORT:-8080}"
+      ALBURHAN_PUBLIC_PORT: "${ALBURHAN_PORT:-8080}"
       # The project that opens first (the page remembers your last choice).
-      BURHAN_PROJECT: "${BURHAN_PROJECT:-/projects/hello}"
+      ALBURHAN_PROJECT: "${ALBURHAN_PROJECT:-/projects/hello}"
     volumes:
-      - ./burhan-projects:/projects
+      - ./alburhan-projects:/projects
     restart: unless-stopped

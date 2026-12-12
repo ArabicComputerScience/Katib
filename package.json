@@ -1,9 +1,9 @@
 {
-  "name": "burhan-editor",
+  "name": "alburhan-editor",
   "version": "0.3.0",
-  "description": "Burhan: a right-to-left editor for Burhan and Lean 4",
+  "description": "AlBurhan: a right-to-left editor for AlBurhan and Lean 4",
   "scripts": {
-    "grammar": "lezer-generator src/editor/burhan.grammar -o src/editor/burhan.grammar.js",
+    "grammar": "lezer-generator src/editor/alburhan.grammar -o src/editor/alburhan.grammar.js",
     "dev": "npm run grammar && vite",
     "build": "npm run grammar && tsc && vite build",
     "tauri": "tauri",

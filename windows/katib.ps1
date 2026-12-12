@@ -18,7 +18,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $katib = Split-Path -Parent $PSScriptRoot
-$port = if ($env:BURHAN_PORT) { $env:BURHAN_PORT } else { "8080" }
+$port = if ($env:ALBURHAN_PORT) { $env:ALBURHAN_PORT } else { "8080" }
 
 function Show-Problem([string] $text) {
   Write-Host $text -ForegroundColor Red
@@ -58,7 +58,7 @@ $mounts = ($drives | ForEach-Object { "/host/$($_.ToLower())=${_}:\" }) -join "|
 $lines = @(
   "# Written by windows\katib.ps1: every fixed drive of this computer. Do not edit.",
   "services:",
-  "  burhan:",
+  "  alburhan:",
   "    environment:",
   "      KATIB_HOST_MOUNTS: '$mounts'",
   "    volumes:"
@@ -72,17 +72,18 @@ foreach ($d in $drives) {
 if ($drives.Count -eq 1) { $lines = $lines[0..($lines.Count - 2)] }
 Set-Content -Path (Join-Path $katib "docker-compose.drives.local.yml") -Value $lines -Encoding ascii
 
-# The Burhan folder next to this one, if there is one, is the Burhan built into
+# The AlBurhan folder next to this one, if there is one, is the AlBurhan built into
 # the image (otherwise Docker takes it from GitHub).
-$sibling = Join-Path (Split-Path -Parent $katib) "Burhan"
-if (-not $env:KATIB_BURHAN_SRC -and (Test-Path (Join-Path $sibling "Burhan.lean"))) { $env:KATIB_BURHAN_SRC = "../Burhan" }
+$sibling = Join-Path (Split-Path -Parent $katib) "AlBurhan"
+if (-not $env:KATIB_ALBURHAN_SRC -and (Test-Path (Join-Path $sibling "AlBurhan.lean"))) { $env:KATIB_ALBURHAN_SRC = "../AlBurhan" }
 
 $files = @("-f", "docker-compose.yml", "-f", "docker-compose.windows.yml", "-f", "docker-compose.drives.local.yml")
 Push-Location $katib
 try {
   if ($Stop) { docker compose @files down; exit $LASTEXITCODE }
   Write-Host "Starting Katib (the first time, Docker builds it: this takes several minutes)..."
-  $up = @("compose") + $files + @("up", "-d")
+  # --remove-orphans: also stops a container left from an older name of the service.
+  $up = @("compose") + $files + @("up", "-d", "--remove-orphans")
   if ($Build) { $up += "--build" }
   docker @up
   if ($LASTEXITCODE -ne 0) { Show-Problem "Katib could not start. Run windows\katib.cmd from a terminal to see Docker's messages." }
@@ -95,7 +96,7 @@ for ($i = 0; $i -lt 120; $i++) {
   try { Invoke-WebRequest -Uri $base -UseBasicParsing -TimeoutSec 2 *> $null; $ready = $true; break }
   catch { Start-Sleep -Seconds 1 }
 }
-if (-not $ready) { Show-Problem "Katib did not answer on $base. See: docker compose logs burhan" }
+if (-not $ready) { Show-Problem "Katib did not answer on $base. See: docker compose logs alburhan" }
 
 $url = $base
 if ($Path) {

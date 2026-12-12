@@ -2,7 +2,7 @@
 
 ## English
 
-The names **Burhan** (برهان) and **Katib** (كاتب), and the Burhan and Katib
+The names **AlBurhan** (البرهان) and **Katib** (كاتب), and the AlBurhan and Katib
 logos, are reserved by Zouhair El Hadiq. They are not covered by the Apache
 License 2.0 that applies to the source code (section 6 of that licence does
 not grant trademark rights).
@@ -10,7 +10,7 @@ not grant trademark rights).
 You are welcome to:
 
 - use the names to refer to the official projects, for example "works with
-  Burhan" or "a tutorial on Katib";
+  AlBurhan" or "a tutorial on Katib";
 - use the unmodified logos in articles, talks, courses and links that point
   to the official projects.
 
@@ -25,13 +25,13 @@ a different name and logo.
 
 ## العربية
 
-اسما **برهان** (Burhan) و**كاتب** (Katib)، وشعارا برهان وكاتب، محفوظة لزهير
+اسما **البرهان** (AlBurhan) و**كاتب** (Katib)، وشعارا البرهان وكاتب، محفوظة لزهير
 الحادق. ولا تشملها رخصة Apache 2.0 التي تسري على الشيفرة المصدرية (فالمادة 6
 من الرخصة لا تمنح حقوق العلامات).
 
 يجوز لك:
 
-- استعمال الاسمين للإشارة إلى المشروعين الرسميين، مثل «يعمل مع برهان» أو
+- استعمال الاسمين للإشارة إلى المشروعين الرسميين، مثل «يعمل مع البرهان» أو
   «درس عن كاتب»؛
 - استعمال الشعارين دون تعديل في المقالات والعروض والدروس والروابط التي تشير
   إلى المشروعين الرسميين.

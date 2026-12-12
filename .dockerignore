@@ -2,7 +2,7 @@ node_modules
 dist
 src-tauri
 .git
-burhan-projects
+alburhan-projects
 examples/*/.lake
 tests/bidi-project/.lake
 docs

@@ -32,14 +32,14 @@ pub struct ProjectInfo {
 /// Folders that never hold the user's own sources.
 const SKIP: &[&str] = &[".lake", ".git", "build", "lake-packages", "node_modules", "target"];
 
-/// Lake packages that are large and declare no Burhan syntax.
+/// Lake packages that are large and declare no AlBurhan syntax.
 const BIG_PACKAGES: &[&str] = &[
     "mathlib", "batteries", "aesop", "Qq", "proofwidgets", "plausible", "LeanSearchClient",
     "importGraph", "Cli", "lean4-cli", "std", "doc-gen4", "verso",
 ];
 
-/// A file Lean checks: `.lean`, or `.brhn` (Burhan: a Lean file that starts
-/// with `import Burhan`).
+/// A file Lean checks: `.lean`, or `.brhn` (AlBurhan: a Lean file that starts
+/// with `import AlBurhan`).
 fn is_source(name: &str) -> bool {
     name.ends_with(".lean") || name.ends_with(".brhn")
 }
@@ -318,12 +318,12 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
 
 /// Which project to open at start.
 ///
-/// 1. `BURHAN_PROJECT` or the first command-line argument, if it is a folder.
+/// 1. `ALBURHAN_PROJECT` or the first command-line argument, if it is a folder.
 /// 2. Development builds: `examples/hello` in the source tree.
-/// 3. Installed app: `Documents/Burhan/hello`, copied from the bundled
+/// 3. Installed app: `Documents/AlBurhan/hello`, copied from the bundled
 ///    starter project the first time.
 pub fn initial_project(app: &AppHandle) -> Option<PathBuf> {
-    let from_env = std::env::var("BURHAN_PROJECT").ok().map(PathBuf::from);
+    let from_env = std::env::var("ALBURHAN_PROJECT").ok().map(PathBuf::from);
     let from_arg = std::env::args().nth(1).map(PathBuf::from);
     for p in [from_env, from_arg].into_iter().flatten() {
         if p.is_dir() {
@@ -337,7 +337,7 @@ pub fn initial_project(app: &AppHandle) -> Option<PathBuf> {
             return fs::canonicalize(dev).ok();
         }
     }
-    let docs = app.path().document_dir().ok()?.join("Burhan").join("hello");
+    let docs = app.path().document_dir().ok()?.join("AlBurhan").join("hello");
     if !docs.is_dir() {
         let bundled = app.path().resource_dir().ok()?.join("examples").join("hello");
         copy_dir(&bundled, &docs).ok()?;
@@ -351,7 +351,7 @@ mod tests {
 
     #[test]
     fn refuses_paths_outside_the_project() {
-        let root = std::env::temp_dir().join("burhan-test-root");
+        let root = std::env::temp_dir().join("alburhan-test-root");
         fs::create_dir_all(root.join("Sub")).unwrap();
         assert!(inside_project(&root, "Sub/A.lean").is_ok());
         assert!(inside_project(&root, "New/Folder/B.lean").is_ok());
@@ -375,14 +375,14 @@ mod tests {
     fn works_with_spaces_in_folder_names() {
         // Like C:\Users\hp UCGS.ma\Desktop\Lean arabic on Windows.
         let base = std::env::temp_dir().join("hp UCGS.ma").join("Lean arabic");
-        fs::create_dir_all(base.join("Burhan Core")).unwrap();
+        fs::create_dir_all(base.join("AlBurhan Core")).unwrap();
         fs::write(base.join("lakefile.toml"), "name = \"x\"\n").unwrap();
-        fs::write(base.join("Burhan Core").join("أساس.lean"), "-- x\n").unwrap();
+        fs::write(base.join("AlBurhan Core").join("أساس.lean"), "-- x\n").unwrap();
         let info = info_for(&base);
         assert!(info.lake);
-        assert!(info.files.contains(&"Burhan Core/أساس.lean".to_string()));
+        assert!(info.files.contains(&"AlBurhan Core/أساس.lean".to_string()));
         assert!(info.files.contains(&"lakefile.toml".to_string()));
-        assert_eq!(project_root_for(&base.join("Burhan Core")), base);
-        assert!(inside_project(&base, "Burhan Core/أساس.lean").is_ok());
+        assert_eq!(project_root_for(&base.join("AlBurhan Core")), base);
+        assert!(inside_project(&base, "AlBurhan Core/أساس.lean").is_ok());
     }
 }

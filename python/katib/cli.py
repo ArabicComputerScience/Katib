@@ -1,6 +1,6 @@
 """The `katib` command.
 
-    katib [folder or file]         open a Lean or Burhan project (default: this folder);
+    katib [folder or file]         open a Lean or AlBurhan project (default: this folder);
                                    a .lean or .brhn file opens its project and the file
     katib example [folder]         copy the small Arabic example project
     katib --help
@@ -51,11 +51,11 @@ def free_port(start: int) -> int:
 
 
 def example(args: list[str]) -> int:
-    dest = Path(args[0] if args else "burhan-arabic").resolve()
+    dest = Path(args[0] if args else "alburhan-arabic").resolve()
     if dest.exists():
         print(f"{dest} already exists; choose another folder: katib example <folder>")
         return 1
-    shutil.copytree(EXAMPLES / "burhan-arabic", dest)
+    shutil.copytree(EXAMPLES / "alburhan-arabic", dest)
     print(f"The Arabic example project is in {dest}")
     print(f'Open it with:  katib "{dest}"')
     return 0
@@ -65,8 +65,8 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["example"]:
         return example(argv[1:])
-    ap = argparse.ArgumentParser(prog="katib", description="Katib (كاتب), the editor for Burhan and Lean 4, in your browser.")
-    ap.add_argument("path", nargs="?", default=".", help="a Lean or Burhan project folder, or a .lean / .brhn file in it (default: this folder)")
+    ap = argparse.ArgumentParser(prog="katib", description="Katib (كاتب), the editor for AlBurhan and Lean 4, in your browser.")
+    ap.add_argument("path", nargs="?", default=".", help="a Lean or AlBurhan project folder, or a .lean / .brhn file in it (default: this folder)")
     ap.add_argument("--port", type=int, default=8890, help="first port to try (default 8890)")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser, only print the address")
     ap.add_argument("--yes", action="store_true", help="install Lean without asking if it is missing")
@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         print("This copy of Katib has no web page built (katib/static). Build it with scripts/build-wheel.sh.")
         return 1
 
-    lsp_env = os.environ.get("KATIB_LSP_CMD") or os.environ.get("BURHAN_LSP_CMD")
+    lsp_env = os.environ.get("KATIB_LSP_CMD") or os.environ.get("ALBURHAN_LSP_CMD")
     lsp_cmd = parse_cmd(lsp_env) if lsp_env else None
     if not lsp_cmd and is_lake(start):
         ensure_lean(start, yes=a.yes)

@@ -12,7 +12,7 @@ url, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 b = Browser(width=390, height=780)
 b.load(url)
-V = "window.burhanView"
+V = "window.alburhanView"
 results = []
 def check(name, ok, detail=""):
     results.append({"name": name, "ok": bool(ok), "detail": str(detail)})

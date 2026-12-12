@@ -40,22 +40,22 @@ const SHOWN = /"method"\s*:\s*"(?:textDocument\/(?:hover|completion|signatureHel
 
 /** A Transport for lsp-client that goes through the host.
  *
- *  In a Burhan file, Arabic names are written as they are: `مربع`, not
+ *  In an AlBurhan file, Arabic names are written as they are: `مربع`, not
  *  `«مربع»`. Lean's answers still put them in «» (its own parser needs them),
- *  so for Burhan files the transport takes the «» off goals, hovers,
+ *  so for AlBurhan files the transport takes the «» off goals, hovers,
  *  completions and messages before the editor sees them. */
 export class HostTransport implements Transport {
   private handlers = new Set<(m: string) => void>();
-  /** Ids of pending requests about a Burhan file. */
-  private burhanIds = new Set<number | string>();
-  private lastCompletionBurhan = false;
-  /** Burhan files open in Lean: their text as the editor has it, and whether
-   *  Lean gets the hidden `import Burhan` line (src/lsp/header.ts). */
+  /** Ids of pending requests about an AlBurhan file. */
+  private alburhanIds = new Set<number | string>();
+  private lastCompletionAlBurhan = false;
+  /** AlBurhan files open in Lean: their text as the editor has it, and whether
+   *  Lean gets the hidden `import AlBurhan` line (src/lsp/header.ts). */
   private open = new Map<string, { text: string; hidden: boolean }>();
   /** Ids of pending requests about a file with the hidden line. */
   private shiftedIds = new Set<number | string>();
-  isBurhan: (uri: string) => boolean = () => false;
-  /** Files that may start without `import Burhan` (`.brhn` files). */
+  isAlBurhan: (uri: string) => boolean = () => false;
+  /** Files that may start without `import AlBurhan` (`.brhn` files). */
   mayHideImport: (uri: string) => boolean = () => false;
   constructor(private host: Host) {}
 
@@ -71,12 +71,12 @@ export class HostTransport implements Transport {
     if (!m) { this.out(message); return; }
     const uri: unknown = m.params?.textDocument?.uri;
     if (SHOWN.test(message)) {
-      let burhan = typeof uri === "string" && this.isBurhan(uri);
-      if (m.method === "textDocument/completion") this.lastCompletionBurhan = burhan;
-      if (m.method === "completionItem/resolve") burhan = this.lastCompletionBurhan;
-      if (burhan && m.id !== undefined) {
-        this.burhanIds.add(m.id);
-        if (this.burhanIds.size > 200) this.burhanIds.delete(this.burhanIds.values().next().value!);
+      let alburhan = typeof uri === "string" && this.isAlBurhan(uri);
+      if (m.method === "textDocument/completion") this.lastCompletionAlBurhan = alburhan;
+      if (m.method === "completionItem/resolve") alburhan = this.lastCompletionAlBurhan;
+      if (alburhan && m.id !== undefined) {
+        this.alburhanIds.add(m.id);
+        if (this.alburhanIds.size > 200) this.alburhanIds.delete(this.alburhanIds.values().next().value!);
       }
     }
     if (typeof uri !== "string") { this.out(message); return; }
@@ -125,7 +125,7 @@ export class HostTransport implements Transport {
   unsubscribe(h: (m: string) => void) { this.handlers.delete(h); }
   deliver(m: string) {
     if ([...this.open.values()].some((d) => d.hidden)) m = this.unshift(m);
-    if (m.includes("«")) m = this.forBurhan(m);
+    if (m.includes("«")) m = this.forAlBurhan(m);
     for (const h of this.handlers) h(m);
   }
   /** Lean's positions in files with the hidden line, one line up for the editor. */
@@ -149,14 +149,14 @@ export class HostTransport implements Transport {
     } catch { /* not JSON: pass it on */ }
     return m;
   }
-  private forBurhan(m: string): string {
+  private forAlBurhan(m: string): string {
     try {
       const msg = JSON.parse(m);
-      if (msg.id !== undefined && msg.method === undefined && this.burhanIds.delete(msg.id)) {
+      if (msg.id !== undefined && msg.method === undefined && this.alburhanIds.delete(msg.id)) {
         msg.result = withoutGuillemetsDeep(msg.result);
         return JSON.stringify(msg);
       }
-      if (msg.method === "textDocument/publishDiagnostics" && typeof msg.params?.uri === "string" && this.isBurhan(msg.params.uri)) {
+      if (msg.method === "textDocument/publishDiagnostics" && typeof msg.params?.uri === "string" && this.isAlBurhan(msg.params.uri)) {
         msg.params.diagnostics = withoutGuillemetsDeep(msg.params.diagnostics);
         return JSON.stringify(msg);
       }
@@ -253,9 +253,9 @@ export class LeanConnection {
 
   get workspace() { return this.client.workspace as KatibWorkspace; }
 
-  /** Which files are Burhan files (their Arabic names are shown without «»). */
-  set isBurhan(test: (uri: string) => boolean) { this.transport.isBurhan = test; }
-  /** Which files may start without `import Burhan` (Katib adds it for Lean). */
+  /** Which files are AlBurhan files (their Arabic names are shown without «»). */
+  set isAlBurhan(test: (uri: string) => boolean) { this.transport.isAlBurhan = test; }
+  /** Which files may start without `import AlBurhan` (Katib adds it for Lean). */
   set mayHideImport(test: (uri: string) => boolean) { this.transport.mayHideImport = test; }
 
   /** Tell Lean a file was saved (it may then report that files importing it are out of date). */

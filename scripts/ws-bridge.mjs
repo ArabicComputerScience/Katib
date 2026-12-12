@@ -3,31 +3,31 @@
 // bridge` in development and by the Docker image). It starts the Lean server
 // for a project folder and relays LSP messages over a WebSocket, plus file
 // reads and writes inside that folder. Each browser tab gets its own Lean
-// server process and can switch between the projects in BURHAN_PROJECTS.
+// server process and can switch between the projects in ALBURHAN_PROJECTS.
 //
 //   node scripts/ws-bridge.mjs [project-folder]
-//   BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs" node scripts/ws-bridge.mjs
+//   ALBURHAN_LSP_CMD="node scripts/mock-lean-server.mjs" node scripts/ws-bridge.mjs
 //
 // Settings (environment variables):
-//   BURHAN_LSP_CMD     command for the Lean server (default: lake serve)
-//   BURHAN_HOST        address to listen on (default 127.0.0.1; Docker: 0.0.0.0)
-//   BURHAN_BRIDGE_PORT port (default 1421)
-//   BURHAN_PROJECTS    folder whose sub-folders are Lean projects the page can
+//   ALBURHAN_LSP_CMD     command for the Lean server (default: lake serve)
+//   ALBURHAN_HOST        address to listen on (default 127.0.0.1; Docker: 0.0.0.0)
+//   ALBURHAN_BRIDGE_PORT port (default 1421)
+//   ALBURHAN_PROJECTS    folder whose sub-folders are Lean projects the page can
 //                      switch to (Docker: /projects). Default: the folder
 //                      that holds the starting project.
-//   BURHAN_OPEN_ANYWHERE=1  the page may open and browse any folder of this
-//                      machine, not only BURHAN_PROJECTS (development only)
+//   ALBURHAN_OPEN_ANYWHERE=1  the page may open and browse any folder of this
+//                      machine, not only ALBURHAN_PROJECTS (development only)
 //   KATIB_HOST_MOUNTS  folders of the computer that runs Docker, shared with
 //                      the container: "inside=outside" pairs separated by
 //                      "|", e.g. "/host/c=C:\|/host/d=D:\" (Windows) or
 //                      "/host=/" (Ubuntu). The page may open anything under
 //                      them, and sees and types the computer's own paths
 //                      (C:\Users\..., /home/...), not the container's.
-//   KATIB_BURHAN_LIB   built Burhan modules (.lake/build/lib/lean of a Burhan
-//                      checkout), given to projects without Burhan of their own
+//   KATIB_ALBURHAN_LIB   built AlBurhan modules (.lake/build/lib/lean of an AlBurhan
+//                      checkout), given to projects without AlBurhan of their own
 //   KATIB_HOST_HOME    the user's folder on that computer (C:\Users\name or
 //                      /home/name), offered first in the folder window.
-//   BURHAN_STATIC      folder with the built web page (vite build output).
+//   ALBURHAN_STATIC      folder with the built web page (vite build output).
 //                      When set, the page is served over HTTP on the same
 //                      port and the WebSocket lives at /lsp.
 //
@@ -45,19 +45,19 @@ import { frame, createReader } from "./lsp-framing.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const startRoot = path.resolve(process.argv[2] ?? path.join(here, "..", "examples", "hello"));
-const projectsDir = path.resolve(process.env.BURHAN_PROJECTS ?? path.dirname(startRoot));
-const port = Number(process.env.BURHAN_BRIDGE_PORT ?? 1421);
-const host = process.env.BURHAN_HOST ?? "127.0.0.1";
-const staticDir = process.env.BURHAN_STATIC ? path.resolve(process.env.BURHAN_STATIC) : null;
-const cmdLine = (process.env.BURHAN_LSP_CMD ?? "lake serve").split(/\s+/);
+const projectsDir = path.resolve(process.env.ALBURHAN_PROJECTS ?? path.dirname(startRoot));
+const port = Number(process.env.ALBURHAN_BRIDGE_PORT ?? 1421);
+const host = process.env.ALBURHAN_HOST ?? "127.0.0.1";
+const staticDir = process.env.ALBURHAN_STATIC ? path.resolve(process.env.ALBURHAN_STATIC) : null;
+const cmdLine = (process.env.ALBURHAN_LSP_CMD ?? "lake serve").split(/\s+/);
 const SKIP = new Set([".lake", ".git", "build", "lake-packages", "node_modules", "target"]);
-// Lake packages that are large and declare no Burhan syntax (see files.rs).
+// Lake packages that are large and declare no AlBurhan syntax (see files.rs).
 const BIG_PACKAGES = new Set(["mathlib", "batteries", "aesop", "qq", "proofwidgets", "plausible",
   "leansearchclient", "importgraph", "cli", "lean4-cli", "std", "doc-gen4", "verso"]);
 // Folders the page may open or browse: the projects folder and the starting
-// project. BURHAN_OPEN_ANYWHERE=1 lifts the limit (a bridge on 127.0.0.1 for
+// project. ALBURHAN_OPEN_ANYWHERE=1 lifts the limit (a bridge on 127.0.0.1 for
 // development); never set it on a bridge that others can reach.
-const openAnywhere = process.env.BURHAN_OPEN_ANYWHERE === "1";
+const openAnywhere = process.env.ALBURHAN_OPEN_ANYWHERE === "1";
 const isSource = (name) => name.endsWith(".lean") || name.endsWith(".brhn");
 const shown = (name) => isSource(name) || name.endsWith(".md") || name === "lakefile.toml" || name === "lean-toolchain";
 
@@ -92,7 +92,7 @@ async function projectInfo(root) {
 }
 
 /** The Lean projects a page may switch to: the starting one, and every
- *  sub-folder of BURHAN_PROJECTS (one or two levels down) with a lakefile. */
+ *  sub-folder of ALBURHAN_PROJECTS (one or two levels down) with a lakefile. */
 async function listProjects() {
   const out = [{ name: path.basename(startRoot), path: startRoot }];
   const add = (p) => { if (!out.some((o) => o.path === p)) out.push({ name: path.relative(projectsDir, p) || path.basename(p), path: p }); };
@@ -229,9 +229,9 @@ async function browse(p) {
     if (e.isSymbolicLink()) { try { isDir = (await stat(full)).isDirectory(); } catch { continue; } }
     if (isDir) {
       if (SKIP.has(e.name)) continue;
-      let burhan = false;
-      try { burhan = (await readdir(full)).some((n) => n.endsWith(".brhn")); } catch { /* unreadable */ }
-      entries.push({ name: e.name, path: full, shown: toShown(full), kind: "dir", lake: await isLake(full), burhan });
+      let alburhan = false;
+      try { alburhan = (await readdir(full)).some((n) => n.endsWith(".brhn")); } catch { /* unreadable */ }
+      entries.push({ name: e.name, path: full, shown: toShown(full), kind: "dir", lake: await isLake(full), alburhan });
     } else if (isSource(e.name)) entries.push({ name: e.name, path: full, shown: toShown(full), kind: "file" });
   }
   entries.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "dir" ? -1 : 1));
@@ -267,26 +267,26 @@ async function places() {
   return out;
 }
 
-// ---- The Burhan library for every project ------------------------------------
+// ---- The AlBurhan library for every project ------------------------------------
 
-// KATIB_BURHAN_LIB: the folder with Burhan's built modules (`.lake/build/lib/lean`
-// of a built Burhan checkout; the Docker image has one). A project that has no
-// Burhan of its own (no `Burhan.lean`, no `.lake/packages/burhan`) gets it on
+// KATIB_ALBURHAN_LIB: the folder with AlBurhan's built modules (`.lake/build/lib/lean`
+// of a built AlBurhan checkout; the Docker image has one). A project that has no
+// AlBurhan of its own (no `AlBurhan.lean`, no `.lake/packages/alburhan`) gets it on
 // Lean's search path, so its `.brhn` files work without any setup. Lake adds
-// the project's own folders in front of LEAN_PATH, so a project's own Burhan wins.
-const burhanLib = process.env.KATIB_BURHAN_LIB ? path.resolve(process.env.KATIB_BURHAN_LIB) : null;
+// the project's own folders in front of LEAN_PATH, so a project's own AlBurhan wins.
+const alburhanLib = process.env.KATIB_ALBURHAN_LIB ? path.resolve(process.env.KATIB_ALBURHAN_LIB) : null;
 
-async function hasOwnBurhan(root) {
-  if (await isFile(path.join(root, "Burhan.lean"))) return true;
-  try { return (await readdir(path.join(root, ".lake", "packages"))).some((n) => n.toLowerCase() === "burhan"); }
+async function hasOwnAlBurhan(root) {
+  if (await isFile(path.join(root, "AlBurhan.lean"))) return true;
+  try { return (await readdir(path.join(root, ".lake", "packages"))).some((n) => n.toLowerCase() === "alburhan"); }
   catch { return false; }
 }
 
 /** The environment of the Lean server of `root`. */
 async function leanEnv(root) {
   const env = { ...process.env };
-  if (burhanLib && !(await hasOwnBurhan(root)))
-    env.LEAN_PATH = [process.env.LEAN_PATH, burhanLib].filter(Boolean).join(path.delimiter);
+  if (alburhanLib && !(await hasOwnAlBurhan(root)))
+    env.LEAN_PATH = [process.env.LEAN_PATH, alburhanLib].filter(Boolean).join(path.delimiter);
   return env;
 }
 
@@ -344,10 +344,10 @@ if (staticDir) {
   const server = http.createServer(serveStatic);
   wss = new WebSocketServer({ server, path: "/lsp" });
   server.listen(port, host);
-  console.log(`Katib, the Burhan editor, on http://${host}:${port}/ (WebSocket /lsp), project ${startRoot}, projects in ${projectsDir}, server: ${cmdLine.join(" ")}`);
+  console.log(`Katib, the AlBurhan editor, on http://${host}:${port}/ (WebSocket /lsp), project ${startRoot}, projects in ${projectsDir}, server: ${cmdLine.join(" ")}`);
 } else {
   wss = new WebSocketServer({ host, port });
-  console.log(`Burhan bridge on ws://${host}:${port}, project ${startRoot}, projects in ${projectsDir}, server: ${cmdLine.join(" ")}`);
+  console.log(`AlBurhan bridge on ws://${host}:${port}, project ${startRoot}, projects in ${projectsDir}, server: ${cmdLine.join(" ")}`);
 }
 
 wss.on("connection", (ws) => {

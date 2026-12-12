@@ -1,11 +1,11 @@
-// Katib, the Burhan editor: application shell.
+// Katib, the AlBurhan editor: application shell.
 //
 // Layout (right to left): project sidebar (file tree, relations between
 // files, the language's words) | one or two editor panes with tabs | goals
 // panel, with a status bar underneath. The sidebar and the goals panel are
 // movable windows (ui/layout.ts): resize, undock, drag, hide, dock back.
 //
-// Source files are `.lean` (Lean) and `.brhn` (Burhan): both are checked by
+// Source files are `.lean` (Lean) and `.brhn` (AlBurhan): both are checked by
 // Lean; only `.lean` files are modules other files can import.
 //
 // Every open tab has its own CodeMirror view, kept alive while the tab is
@@ -28,23 +28,23 @@ import { createHost, pathToUri, joinPath, relFromUri, uriToPath, uriKey,
   type Host, type ProjectInfo, type ProjectChoice } from "./host";
 import { LeanConnection, type FileProgress, type PlainGoal, type PlainTermGoal } from "./lsp/lean";
 import { KatibWorkspace } from "./lsp/workspace";
-import { burhan, burhanLanguage } from "./editor/language";
+import { alburhan, alburhanLanguage } from "./editor/language";
 import { rtlCode, fileDirection, toggleFileDirection, initialDirection } from "./editor/bidi";
 import { abbreviations, abbrevCompletions, typingAbbreviation } from "./editor/abbrev";
 import { hamzaCheck } from "./editor/hamza";
-import { burhanKeywords, burhanTactics, setProjectVocabulary, vocabularySource } from "./editor/keywords";
+import { alburhanKeywords, alburhanTactics, setProjectVocabulary, vocabularySource } from "./editor/keywords";
 import { GoalsPanel } from "./ui/goals";
 import { progressGutter, setProcessing } from "./ui/progress";
 import { FileTree } from "./ui/filetree";
 import { RelationsPanel, showGraph } from "./ui/relations";
 import { buildGraph, dependentsOf, parseImports, sourceDirs, resolveModule, type ProjectGraph } from "./project/imports";
 import { learnVocabulary, type Vocabulary } from "./project/vocabulary";
-import { applyEdits, previewLines, movedFiles, moduleRenames, importEdits, nameAt, asLeanName, wordEdits, burhanSpelling,
+import { applyEdits, previewLines, movedFiles, moduleRenames, importEdits, nameAt, asLeanName, wordEdits, alburhanSpelling,
   lspEdits, countEdits, cleanPath, type FileEdits, type Edit } from "./project/refactor";
 import { showPreview, askText, askYes } from "./ui/preview";
 import { Layout, movableDialogs } from "./ui/layout";
 import { pickProject } from "./ui/folderpicker";
-import { isSource, isBurhan, sourceExtension, BURHAN_HEADER, speaksBurhan } from "./project/sources";
+import { isSource, isAlBurhan, sourceExtension, ALBURHAN_HEADER, speaksAlBurhan } from "./project/sources";
 import { ar } from "./i18n";
 import katibIcon from "./assets/logo/katib-icon.svg";
 import { accessibilityMenu } from "./ui/a11y";
@@ -62,7 +62,7 @@ const host: Host = createHost();
 const root = document.getElementById("app")!;
 const header = h("header", "app-header");
 const brand = h("div", "brand");
-// The editor is called Katib (كاتب, from Al-Baqarah 2:282); Burhan is the language.
+// The editor is called Katib (كاتب, from Al-Baqarah 2:282); AlBurhan is the language.
 const brandIcon = h("img", "brand-icon");
 brandIcon.src = katibIcon;
 brandIcon.alt = "";
@@ -212,8 +212,8 @@ function vocabularyCompletions(ctx: CompletionContext) {
   const word = ctx.matchBefore(/[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_][؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_0-9]*/);
   if (!word || (word.from === word.to && !ctx.explicit)) return null;
   const options = [
-    ...[...burhanKeywords].map((k) => ({ label: k, type: "keyword", detail: vocabulary.origin[k] ? "" : undefined })),
-    ...[...burhanTactics].map((k) => ({ label: k, type: "function", detail: ar.vocabTactic })),
+    ...[...alburhanKeywords].map((k) => ({ label: k, type: "keyword", detail: vocabulary.origin[k] ? "" : undefined })),
+    ...[...alburhanTactics].map((k) => ({ label: k, type: "function", detail: ar.vocabTactic })),
   ];
   return { from: word.from, options, validFor: /^[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_0-9]*$/ };
 }
@@ -318,9 +318,9 @@ function leanExtensions(rel: string): Extension[] {
     ...commonExtensions(),
     progressGutter,
     lintGutter(),
-    languageSlot.of(burhan()),
-    burhanLanguage.data.of({ autocomplete: abbrevCompletions }),
-    burhanLanguage.data.of({ autocomplete: vocabularyCompletions }),
+    languageSlot.of(alburhan()),
+    alburhanLanguage.data.of({ autocomplete: abbrevCompletions }),
+    alburhanLanguage.data.of({ autocomplete: vocabularyCompletions }),
     rtlCode,
     abbreviations,
     hamzaCheck,
@@ -337,7 +337,7 @@ function leanExtensions(rel: string): Extension[] {
 function externalExtensions(key: string): Extension[] {
   return [
     ...commonExtensions(),
-    languageSlot.of(burhan()),
+    languageSlot.of(alburhan()),
     rtlCode,
     EditorState.readOnly.of(true),
     editorKeys(),
@@ -422,7 +422,7 @@ function showDoc(doc: Doc, focus: boolean) {
 
 function afterSwitch() {
   const doc = currentDoc();
-  (window as any).burhanView = doc?.view ?? null; // for tests and debugging
+  (window as any).alburhanView = doc?.view ?? null; // for tests and debugging
   for (const p of panes) p.dom.classList.toggle("focused", p.index === activePane);
   renderTabs();
   renderTree();
@@ -646,7 +646,7 @@ function relearnVocabulary() {
   for (const d of docs.values()) {
     if (!(d.lean || d.readOnly)) continue;
     d.view.dispatch({ effects: languageSlot.reconfigure([]) });
-    d.view.dispatch({ effects: languageSlot.reconfigure(burhan()) });
+    d.view.dispatch({ effects: languageSlot.reconfigure(alburhan()) });
   }
   renderVocabulary();
 }
@@ -867,24 +867,24 @@ function liveContents(): Map<string, string> {
 const exists = (p: string) => project.files.includes(p) || project.files.some((f) => f.startsWith(p + "/")) || emptyFolders.has(p);
 
 async function newFile(dir: string) {
-  // A Burhan project (it has .brhn files) gets a Burhan file; otherwise Lean.
-  const burhan = project.files.some(isBurhan);
-  const arabic = burhan || project.files.some((f) => /[؀-ۿ]/.test(f));
-  const suggestion = (dir ? dir + "/" : "") + (arabic ? "جديد" : "New") + (burhan ? ".brhn" : ".lean");
+  // An AlBurhan project (it has .brhn files) gets an AlBurhan file; otherwise Lean.
+  const alburhan = project.files.some(isAlBurhan);
+  const arabic = alburhan || project.files.some((f) => /[؀-ۿ]/.test(f));
+  const suggestion = (dir ? dir + "/" : "") + (arabic ? "جديد" : "New") + (alburhan ? ".brhn" : ".lean");
   const input = await askText(ar.newFile, ar.newFilePrompt, suggestion);
   if (input === null) return;
   const name = cleanPath(input);
   if (!name || !/\.(lean|brhn|md)$/.test(name) || name === "lakefile.lean") { note(ar.badFileName); return; }
   if (!project.files.includes(name)) {
     if (exists(name)) { note(ar.alreadyExists); return; }
-    // A new Burhan file starts with the line that brings in the language.
-    const text = isBurhan(name) ? BURHAN_HEADER : "";
+    // A new AlBurhan file starts with the line that brings in the language.
+    const text = isAlBurhan(name) ? ALBURHAN_HEADER : "";
     try { await host.writeFile(name, text); } catch (e) { log(String(e)); note(ar.fileOpFailed); return; }
     project.files = [...project.files, name].sort();
     if (isSource(name)) contents.set(name, text);
   }
   const view = await openFile(name);
-  if (view && isBurhan(name)) view.dispatch({ selection: { anchor: view.state.doc.length } });
+  if (view && isAlBurhan(name)) view.dispatch({ selection: { anchor: view.state.doc.length } });
 }
 
 async function newFolder(dir: string) {
@@ -933,7 +933,7 @@ async function renameItem(path: string, folder: boolean) {
   const input = await askText(ar.renameFileTitle, ar.renameFileHint, path);
   if (input === null) return;
   const to = cleanPath(input);
-  // A file keeps its kind: .lean stays a module, .brhn stays Burhan.
+  // A file keeps its kind: .lean stays a module, .brhn stays AlBurhan.
   if (!to || (!folder && sourceExtension(path) !== sourceExtension(to))) { note(ar.badFileName); return; }
   if (to === path) return;
   const caseOnly = to.toLowerCase() === path.toLowerCase();
@@ -1039,7 +1039,7 @@ async function renameSymbol() {
     } catch (e) { log("rename: " + e); }
   }
   if (!byLean) edits = wordEdits(live, at.name, newName);
-  edits = burhanSpelling(edits, live);
+  edits = alburhanSpelling(edits, live);
   if (!edits.size) { note(ar.nothingFound); return; }
   const ok = await showPreview(ar.renameSymbolTitle(at.name), byLean ? ar.renameByLean : ar.renameByText, previewOf(edits, live));
   if (!ok) return;
@@ -1101,11 +1101,11 @@ async function loadProject(info: ProjectInfo) {
   rememberProject(info.root);
 
   conn = new LeanConnection(host, pathToUri(info.root));
-  // .brhn files may start without `import Burhan`: Katib adds it for Lean (src/lsp/header.ts).
-  conn.mayHideImport = (uri) => { const rel = relFromUri(project.root, uri); return !!rel && isBurhan(rel); };
-  conn.isBurhan = (uri) => {
+  // .brhn files may start without `import AlBurhan`: Katib adds it for Lean (src/lsp/header.ts).
+  conn.mayHideImport = (uri) => { const rel = relFromUri(project.root, uri); return !!rel && isAlBurhan(rel); };
+  conn.isAlBurhan = (uri) => {
     const rel = relFromUri(project.root, uri);
-    return !!rel && speaksBurhan(rel, contents.get(rel));
+    return !!rel && speaksAlBurhan(rel, contents.get(rel));
   };
   KatibWorkspace.hooks = {
     display: async (uri) => {
@@ -1150,10 +1150,10 @@ async function loadProject(info: ProjectInfo) {
     const f = panes[session.focus]?.active ?? panes[0].active;
     if (f) showDoc(docs.get(f)!, true);
   } else if (!(info.file && exists(info.file))) {
-    // Start with Basic.lean if there is one, else a Burhan file, else the file nearest the top.
+    // Start with Basic.lean if there is one, else an AlBurhan file, else the file nearest the top.
     const sources = info.files.filter((f) => isSource(f) && f !== "lakefile.lean")
       .sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
-    const first = sources.find((f) => /(^|\/)Basic\.lean$/.test(f)) ?? sources.find(isBurhan) ?? sources[0] ?? info.files[0];
+    const first = sources.find((f) => /(^|\/)Basic\.lean$/.test(f)) ?? sources.find(isAlBurhan) ?? sources[0] ?? info.files[0];
     if (first) await openFile(first);
   }
   // A file picked in the "open a project" window (or named on the command line) comes to the front.

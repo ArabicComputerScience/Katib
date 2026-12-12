@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the Burhan editor in WebKitGTK (Tauri's Linux engine), headlessly.
+"""Drive the AlBurhan editor in WebKitGTK (Tauri's Linux engine), headlessly.
 
 Used by tests/check_editor.py (see tests/run-webkit-checks.sh).
 This module
@@ -15,7 +15,7 @@ from gi.repository import Gtk, WebKit2, GLib
 
 class Browser:
     def __init__(self, width=1400, height=860):
-        self.win = Gtk.Window(title="burhan-test")
+        self.win = Gtk.Window(title="alburhan-test")
         self.win.set_default_size(width, height)
         # A fresh, private context: no localStorage from an earlier run
         # (Katib remembers the last project and its open tabs there).

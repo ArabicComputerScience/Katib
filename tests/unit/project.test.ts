@@ -9,13 +9,13 @@ import { parseImports, moduleOfPath, buildGraph, dependentsOf, dependenciesOf, l
 import { learnVocabulary, wordsInFile } from "../../src/project/vocabulary";
 import { pathToUri, uriToPath, uriKey, relFromUri, joinPath } from "../../src/host/types";
 
-const ex = (f: string) => readFileSync(new URL("../../examples/burhan-arabic/" + f, import.meta.url), "utf8");
-const arabicProject = () => new Map(["برهان.lean", "برهان/صيغة.lean", "برهان/حساب.lean", "برهان/تمارين.lean"]
+const ex = (f: string) => readFileSync(new URL("../../examples/alburhan-arabic/" + f, import.meta.url), "utf8");
+const arabicProject = () => new Map(["البرهان.lean", "البرهان/صيغة.lean", "البرهان/حساب.lean", "البرهان/تمارين.lean"]
   .map((f) => [f, ex(f)] as [string, string]));
 
 test("imports are read from the header only", () => {
-  const text = "/- notes -/\n-- import Not.This\nprelude\nimport Hello.Basic\nimport «برهان».«صيغة»\nimport all Foo.Bar\n\ntheorem t : True := trivial\nimport Late.One\n";
-  assert.deepEqual(parseImports(text).map((r) => r.module), ["Hello.Basic", "برهان.صيغة", "Foo.Bar"]);
+  const text = "/- notes -/\n-- import Not.This\nprelude\nimport Hello.Basic\nimport «البرهان».«صيغة»\nimport all Foo.Bar\n\ntheorem t : True := trivial\nimport Late.One\n";
+  assert.deepEqual(parseImports(text).map((r) => r.module), ["Hello.Basic", "البرهان.صيغة", "Foo.Bar"]);
   const r = parseImports(text)[0];
   assert.equal(text.slice(r.from, r.to), "Hello.Basic");
   assert.equal(r.line, 3); // 0-based
@@ -25,7 +25,7 @@ test("imports are read from the header only", () => {
 
 test("file paths and module names match", () => {
   assert.equal(moduleOfPath("Hello/Basic.lean"), "Hello.Basic");
-  assert.equal(moduleOfPath("برهان/صيغة.lean"), "برهان.صيغة");
+  assert.equal(moduleOfPath("البرهان/صيغة.lean"), "البرهان.صيغة");
   assert.equal(moduleOfPath("lakefile.toml"), null);
   const files = ["Hello.lean", "Hello/Basic.lean", "src/Lib/A.lean"];
   assert.equal(resolveModule("Hello.Basic", files), "Hello/Basic.lean");
@@ -35,12 +35,12 @@ test("file paths and module names match", () => {
 
 test("the Arabic example project: imports, dependents, layers", () => {
   const g = buildGraph(arabicProject(), sourceDirs(ex("lakefile.toml")));
-  assert.deepEqual(g.imports.get("برهان/حساب.lean"), [{ module: "برهان.صيغة", file: "برهان/صيغة.lean" }]);
-  assert.deepEqual(g.importedBy.get("برهان/صيغة.lean")!.sort(), ["برهان.lean", "برهان/حساب.lean"].sort());
+  assert.deepEqual(g.imports.get("البرهان/حساب.lean"), [{ module: "البرهان.صيغة", file: "البرهان/صيغة.lean" }]);
+  assert.deepEqual(g.importedBy.get("البرهان/صيغة.lean")!.sort(), ["البرهان.lean", "البرهان/حساب.lean"].sort());
   // Saving صيغة must recheck everything that uses it, directly or not.
-  assert.deepEqual(dependentsOf(g, "برهان/صيغة.lean").sort(), ["برهان.lean", "برهان/تمارين.lean", "برهان/حساب.lean"].sort());
-  assert.deepEqual(dependenciesOf(g, "برهان/تمارين.lean").sort(), ["برهان/حساب.lean", "برهان/صيغة.lean"].sort());
-  assert.deepEqual(layers(g), [["برهان/صيغة.lean"], ["برهان/حساب.lean"], ["برهان/تمارين.lean"], ["برهان.lean"]]);
+  assert.deepEqual(dependentsOf(g, "البرهان/صيغة.lean").sort(), ["البرهان.lean", "البرهان/تمارين.lean", "البرهان/حساب.lean"].sort());
+  assert.deepEqual(dependenciesOf(g, "البرهان/تمارين.lean").sort(), ["البرهان/حساب.lean", "البرهان/صيغة.lean"].sort());
+  assert.deepEqual(layers(g), [["البرهان/صيغة.lean"], ["البرهان/حساب.lean"], ["البرهان/تمارين.lean"], ["البرهان.lean"]]);
 });
 
 test("an import cycle does not hang", () => {
@@ -53,7 +53,7 @@ test("the language's words are learned from macro and syntax lines", () => {
   const v = learnVocabulary(arabicProject());
   for (const k of ["عرف", "دالة", "احسب", "مبرهنة", "البرهان", "اذا", "فان", "والا", "خطأ"]) assert.ok(v.keywords.includes(k), k);
   for (const t of ["بالانعكاس", "بالتبسيط", "بالحساب", "قدم"]) assert.ok(v.tactics.includes(t), t);
-  assert.equal(v.origin["عرف"], "برهان/صيغة.lean:10");
+  assert.equal(v.origin["عرف"], "البرهان/صيغة.lean:10");
   // Words in comments, in macro_rules quotations and in use sites are not declarations.
   assert.ok(!v.keywords.includes("كاتب"));
   assert.ok(!v.keywords.includes("أكبر"));
@@ -84,14 +84,14 @@ test("hamza variants stay different words", () => {
 
 test("paths with spaces and Windows drives become Lean URIs and back", () => {
   const win = "C:\\Users\\hp UCGS.ma\\Desktop\\Lean arabic";
-  const uri = pathToUri(joinPath(win, "برهان/صيغة.lean"));
+  const uri = pathToUri(joinPath(win, "البرهان/صيغة.lean"));
   assert.ok(uri.startsWith("file:///C:/Users/hp%20UCGS.ma/Desktop/Lean%20arabic/"), uri);
-  assert.equal(uriToPath(uri), "C:/Users/hp UCGS.ma/Desktop/Lean arabic/برهان/صيغة.lean");
-  assert.equal(relFromUri(win, uri), "برهان/صيغة.lean");
+  assert.equal(uriToPath(uri), "C:/Users/hp UCGS.ma/Desktop/Lean arabic/البرهان/صيغة.lean");
+  assert.equal(relFromUri(win, uri), "البرهان/صيغة.lean");
   // Lean may send back c%3A and a lower-case drive.
   const fromLean = uri.replace("file:///C:", "file:///c%3A");
   assert.equal(uriKey(fromLean), uriKey(uri));
-  assert.equal(relFromUri(win, fromLean), "برهان/صيغة.lean");
+  assert.equal(relFromUri(win, fromLean), "البرهان/صيغة.lean");
   assert.equal(relFromUri(win, pathToUri("C:\\Users\\other\\x.lean")), null);
   const unix = "/projects/lean arabic";
   assert.equal(relFromUri(unix, pathToUri(unix + "/A/B.lean")), "A/B.lean");

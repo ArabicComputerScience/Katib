@@ -3,7 +3,7 @@
 
 export const ar = {
   appName: "كاتب",
-  appTagline: "محرّر برهان",
+  appTagline: "محرّر البرهان",
   files: "الملفات",
   openFolder: "فتح مجلد…",
   goals: "الأهداف",
@@ -42,10 +42,10 @@ export const ar = {
   switchUnsaved: "في المشروع المفتوح ملفات غير محفوظة. أتنتقل إلى مشروع آخر دون حفظها؟",
   projectFailed: "تعذّر فتح المشروع",
   newFile: "ملف جديد",
-  newFilePrompt: "اسم الملف الجديد داخل المشروع: ‎.brhn‎ لبرهان (مثلاً أمثلة.brhn)، أو ‎.lean‎ لـ Lean (مثلاً Hello/Extra.lean):",
+  newFilePrompt: "اسم الملف الجديد داخل المشروع: ‎.brhn‎ للبرهان (مثلاً أمثلة.brhn)، أو ‎.lean‎ لـ Lean (مثلاً Hello/Extra.lean):",
   badFileName: "اسم غير صالح: استعمل مساراً داخل المشروع ينتهي بـ ‎.brhn‎ أو ‎.lean‎ أو ‎.md‎",
   // Opening a project (the folder window of the browser versions)
-  openProjectHint: "افتح مجلد مشروع أو ملف برهان (Ctrl+O)",
+  openProjectHint: "افتح مجلد مشروع أو ملف البرهان (Ctrl+O)",
   pickerTitle: "فتح مشروع",
   pickerUp: "المجلد الأعلى",
   pickerGo: "اذهب",
@@ -54,7 +54,7 @@ export const ar = {
   pickerOpenSelected: "افتح المجلد المحدد",
   pickerOpenFile: "افتح الملف ومشروعه",
   pickerLakeBadge: "مشروع Lean",
-  pickerBurhanBadge: "برهان",
+  pickerAlBurhanBadge: "البرهان",
   pickerLakeNote: "مشروع Lake: يُفتح كاملاً، بكل ملفاته، ويفحصه Lean.",
   pickerInsideNote: "يُفتح مشروع Lake الذي يضم هذا المجلد. إن لم يكن داخل مشروع فتُفتح ملفاته للتحرير، ويحتاج Lean إلى lakefile ليفحصها.",
   pickerFileNote: (f: string) => `يُفتح المشروع الذي يضم ${f}، ثم الملف نفسه.`,
@@ -115,13 +115,13 @@ export const ar = {
   graphNote: "كل سهم يذهب من الملف إلى ما يستورده. اضغط على وحدة لتفتحها.",
   close: "إغلاق",
   // The language's own words, learned from the project
-  vocabulary: "مفردات برهان",
+  vocabulary: "مفردات البرهان",
   vocabFromProject: (k: number, t: number) => `${k} كلمة و${t} تكتيك، من تعريفات المشروع`,
   vocabFallback: "القائمة الاحتياطية: لم يعرّف المشروع كلمات عربية بعد",
   vocabTactic: "تكتيك",
   // Managing files
   newFolder: "مجلد جديد",
-  newFolderPrompt: "اسم المجلد الجديد (يمكن أن يكون داخل مجلد: برهان/جبر)",
+  newFolderPrompt: "اسم المجلد الجديد (يمكن أن يكون داخل مجلد: البرهان/جبر)",
   renameOrMove: "إعادة تسمية أو نقل…",
   deleteItem: "حذف…",
   apply: "طبّق",
@@ -145,7 +145,7 @@ export const ar = {
   // Renaming a name in every file
   renameSymbol: "إعادة تسمية الاسم",
   renameSymbolTitle: (n: string) => `إعادة تسمية ${n} في كل المشروع`,
-  renameSymbolHint: "الاسم الجديد، يُكتب كما هو. في ملفات برهان تبقى الأسماء العربية بلا علامات؛ وفي ملفات Lean وحدها يضيف كاتب ما يحتاجه Lean.",
+  renameSymbolHint: "الاسم الجديد، يُكتب كما هو. في ملفات البرهان تبقى الأسماء العربية بلا علامات؛ وفي ملفات Lean وحدها يضيف كاتب ما يحتاجه Lean.",
   renameByLean: "هذه المواضع من Lean نفسه.",
   renameByText: "Lean لم يُجب، فهذه المواضع من بحث نصي عن الاسم كاملاً (خارج التعليقات والنصوص). راجعها قبل التطبيق.",
   noNameHere: "ضع المؤشر على اسم لتعيد تسميته",
