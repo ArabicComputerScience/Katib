@@ -17,7 +17,7 @@
 
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, Direction, keymap } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
-import { Prec, RangeSetBuilder, StateEffect, StateField, type EditorState } from "@codemirror/state";
+import { Prec, StateEffect, StateField, type EditorState } from "@codemirror/state";
 
 const ARABIC_SIDE = new Set(["ArabicKeyword", "ArabicTactic"]);
 const OWN_ISOLATE = new Set(["LineComment", "BlockComment", "DocComment", "String"]);
@@ -32,6 +32,14 @@ const autoIsolate = Decoration.mark({
   class: "cm-auto-run",
   attributes: { dir: "auto" },
   bidiIsolate: null,
+});
+// An Arabic name inside an operation: its own right-to-left island, so the
+// operation around it keeps its left-to-right order (without it, `+` between
+// two Arabic names, or a number next to one, would take their direction).
+const rtlWord = Decoration.mark({
+  class: "cm-rtl-word",
+  attributes: { dir: "rtl" },
+  bidiIsolate: Direction.RTL,
 });
 
 interface Leaf { from: number; to: number; name: string }
@@ -65,6 +73,7 @@ function leaves(state: EditorState, from: number, to: number): Leaf[] {
 //     Outside a left-to-right stretch they follow the line. A sign of more
 //     than one character (`:=`, `=>`, `<-`) gets its own small isolate, so
 //     it keeps its shape (`:=`, not `=:`).
+//   * Operations (`س * س + 1`) are left to right too: see `operations`.
 //   * Comments end the expression: they get their own isolate (direction
 //     from their text), so `-- 7` stays at the end of the line instead of
 //     slipping between `+` and `2`.
@@ -121,8 +130,60 @@ function ltrCore(run: Tok[]): [number, number] | null {
   return [lo, hi];
 }
 
+// Operations read as in English, left to right, even with Arabic operands:
+// a stretch of operands (names, numbers, brackets) joined by an arithmetic,
+// comparison or logic sign (`س * س + 1`, `أ = ب`, `ن ≤ 5`) is one
+// left-to-right isolate. Keywords, `:`, `:=`/`=:`, the arrows (`→`, `←`, `⟵`,
+// `=>`, `↤`), commas and `|` end an operation, so the statement around it
+// still reads right to left. `<=` is the function arrow right after `دالة`,
+// `λ`, `fun` or `|` (as in `دالة س <= س + 1`) and a comparison elsewhere.
+const SEP = new Set([":", ":=", "=:", "=>", "↤", "↦", "→", "←", "⟵", "⟶", "|", ";", "."]);
+const FUN_START = new Set(["دالة", "λ", "fun", "|"]);
+const UNARY = new Set(["-", "¬", "!"]);
+const BREAKS = new Set(["ArabicKeyword", "ArabicTactic", "Keyword", "Tactic", "HashCommand", "Punct"]);
+
+/** Token-index ranges [lo, hi] of the operations in one line's code tokens
+ *  (null marks a comment, which ends the code). */
+function operations(toks: (Tok | null)[]): [number, number][] {
+  const out: [number, number][] = [];
+  let seg: number[] = [];
+  const isOp = (t: Tok) => SIGNS.has(t.name) && t.name !== "Punct" && !SEP.has(t.text);
+  const piece = (ix: number[]) => {
+    let a = 0, b = ix.length - 1;
+    while (a <= b && isOp(toks[ix[a]]!) && !UNARY.has(toks[ix[a]]!.text)) a++;
+    while (b >= a && isOp(toks[ix[b]]!)) b--;
+    if (b > a && ix.slice(a, b + 1).some((k) => isOp(toks[k]!))) out.push([ix[a], ix[b]]);
+  };
+  const end = () => {
+    // Split at brackets that do not close inside the segment.
+    const stack: number[] = [], bad = new Set<number>();
+    seg.forEach((k, n) => {
+      const t = toks[k]!.text;
+      if (OPEN.includes(t)) stack.push(n);
+      else if (CLOSE.includes(t)) { if (stack.length) stack.pop(); else bad.add(n); }
+    });
+    stack.forEach((n) => bad.add(n));
+    let cur: number[] = [];
+    seg.forEach((k, n) => { if (bad.has(n)) { piece(cur); cur = []; } else cur.push(k); });
+    piece(cur);
+    seg = [];
+  };
+  let expectArrow = false;
+  toks.forEach((t, k) => {
+    if (!t) { end(); return; }
+    const arrow = t.text === "<=" && expectArrow;
+    if (FUN_START.has(t.text)) expectArrow = true;
+    else if (arrow || t.text === "=>" || t.text === "↤") expectArrow = false;
+    if (arrow || BREAKS.has(t.name) || (SIGNS.has(t.name) && SEP.has(t.text))) end();
+    else seg.push(k);
+  });
+  end();
+  return out;
+}
+
 export function computeIsolates(state: EditorState, from: number, to: number): DecorationSet {
-  const builder = new RangeSetBuilder<Decoration>();
+  const decos: { from: number; to: number; value: Decoration }[] = [];
+  const add = (a: number, b: number, value: Decoration) => decos.push({ from: a, to: b, value });
   const doc = state.doc;
   let pos = doc.lineAt(from).from;
   const end = doc.lineAt(to).to;
@@ -130,15 +191,12 @@ export function computeIsolates(state: EditorState, from: number, to: number): D
   let i = 0;
   while (pos <= end) {
     const line = doc.lineAt(pos);
+    const toks: (Tok | null)[] = []; // the line's code tokens; null for a comment
+    const ltr: [number, number][] = []; // left-to-right stretches, as positions
     let run: Tok[] = [];
     const flush = () => {
-      if (!run.length) return;
-      const core = ltrCore(run);
-      const [lo, hi] = core ?? [run.length, run.length - 1];
-      const sign = (t: Tok) => { if (t.to - t.from > 1 && SIGNS.has(t.name)) builder.add(t.from, t.to, ltrRun); };
-      for (let k = 0; k < Math.min(lo, run.length); k++) sign(run[k]);
-      if (core) builder.add(run[lo].from, run[hi].to, ltrRun);
-      for (let k = Math.max(hi + 1, 0); k < run.length; k++) sign(run[k]);
+      const core = run.length ? ltrCore(run) : null;
+      if (core) ltr.push([run[core[0]].from, run[core[1]].to]);
       run = [];
     };
     while (i < all.length && all[i].from < line.to) {
@@ -149,26 +207,51 @@ export function computeIsolates(state: EditorState, from: number, to: number): D
         continue;
       }
       const text = doc.sliceString(a, b);
+      const tok: Tok = { from: a, to: b, name: leaf.name, text };
       const comment = OWN_ISOLATE.has(leaf.name) && leaf.name !== "String";
-      if ((comment || leaf.name === "String") && ARABIC.test(text)) {
-        // An Arabic comment or string: its own isolate, direction from its text.
+      if (comment) {
+        // A comment: its own isolate after the code it follows, direction
+        // from its text if Arabic, else left to right.
         flush();
-        builder.add(a, b, autoIsolate);
-      } else if (comment) {
-        // A Latin comment: left to right, after the code it follows.
+        toks.push(null);
+        add(a, b, ARABIC.test(text) ? autoIsolate : ltrRun);
+      } else if (leaf.name === "String" && ARABIC.test(text)) {
         flush();
-        builder.add(a, b, ltrRun);
+        toks.push(tok);
+        add(a, b, autoIsolate);
       } else if (ARABIC_SIDE.has(leaf.name) || ARABIC.test(text)) {
         flush();
+        toks.push(tok);
       } else {
-        run.push({ from: a, to: b, name: leaf.name, text });
+        toks.push(tok);
+        run.push(tok);
       }
       if (leaf.to > line.to) { i--; break; } // multi-line token: revisit on next line
     }
     flush();
+    for (const [lo, hi] of operations(toks)) ltr.push([toks[lo]!.from, toks[hi]!.to]);
+    // Overlapping stretches become one isolate.
+    ltr.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
+    const merged: [number, number][] = [];
+    for (const r of ltr) {
+      const last = merged[merged.length - 1];
+      if (last && r[0] < last[1]) last[1] = Math.max(last[1], r[1]);
+      else merged.push([r[0], r[1]]);
+    }
+    for (const [a, b] of merged) add(a, b, ltrRun);
+    for (const t of toks) {
+      if (t && t.name !== "String" && ARABIC.test(t.text) && merged.some(([a, b]) => t.from >= a && t.to <= b))
+        add(t.from, t.to, rtlWord);
+    }
+    // A sign of more than one character outside them keeps its shape.
+    for (const t of toks) {
+      if (t && t.to - t.from > 1 && SIGNS.has(t.name) && !merged.some(([a, b]) => t.from >= a && t.to <= b))
+        add(t.from, t.to, ltrRun);
+    }
     pos = line.to + 1;
   }
-  return builder.finish();
+  decos.sort((x, y) => x.from - y.from || y.to - x.to);
+  return Decoration.set(decos.map((d) => d.value.range(d.from, d.to)));
 }
 
 const isolatePlugin = ViewPlugin.fromClass(class {

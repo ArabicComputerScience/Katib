@@ -25,10 +25,11 @@ function tokens(doc: string) {
   return out;
 }
 
-function runs(doc: string) {
+function runs(doc: string, words = false) {
   const state = stateOf(doc);
   const out: string[] = [];
   computeIsolates(state, 0, doc.length).between(0, doc.length, (from, to, deco) => {
+    if ((deco.spec.class === "cm-rtl-word") !== words) return;
     out.push((deco.spec.attributes.dir === "ltr" ? "L:" : "A:") + doc.slice(from, to));
   });
   return out;
@@ -54,24 +55,39 @@ test("bidi: a Latin-only line is one left-to-right run, then its comment", () =>
 });
 
 test("bidi: AlBurhan written in Arabic flows right to left, brackets included", () => {
-  // Nothing is isolated but `:=` (kept as one sign): `(س : عدد)` is laid out
-  // like Arabic text, and the browser mirrors its brackets.
-  assert.deepEqual(runs("عرف مربع (س : عدد) : عدد := س * س"), ["L::="]);
-  assert.deepEqual(runs("عرف جمع (س ص : عدد) : عدد := س + ص"), ["L::="]);
-  assert.deepEqual(runs("مبرهنة التناظر (أ ب : عدد) : أ = ب ⟵ ب = أ البرهان"), []);
-  // Numbers between Arabic words keep the order of the line: 10 on the right of 20.
+  // Only `:=` (kept as one sign) and the operations are isolated: `(س : عدد)`
+  // is laid out like Arabic text, and the browser mirrors its brackets.
+  assert.deepEqual(runs("عرف مربع (س : عدد) : عدد := س * س"), ["L::=", "L:س * س"]);
+  assert.deepEqual(runs("عرف جمع (س ص : عدد) : عدد := س + ص"), ["L::=", "L:س + ص"]);
+  // `⟵` stays between the two sides, each side read left to right.
+  assert.deepEqual(runs("مبرهنة التناظر (أ ب : عدد) : أ = ب ⟵ ب = أ البرهان"), ["L:أ = ب", "L:ب = أ"]);
+  // Arguments without a sign keep the order of the line: 10 on the right of 20.
   assert.deepEqual(runs("احسب جمع 10 20"), []);
+});
+
+test("bidi: operations read left to right, as in English", () => {
+  assert.deepEqual(runs("احسب مربع 5 + جمع 2 3"), ["L:مربع 5 + جمع 2 3"]);
+  assert.deepEqual(runs("احسب (العدد + 1) * 2"), ["L:(العدد + 1) * 2"]);
+  assert.deepEqual(runs("احسب -س + 1"), ["L:-س + 1"]);
+  // A bracket that closes beyond `:` is not taken into the operation.
+  assert.deepEqual(runs("عرف ف (س : عدد) (ب : س + 1 = 2) := ب"), ["L:س + 1 = 2", "L::="]);
+  // `<=` outside a function is a comparison.
+  assert.deepEqual(runs("احسب إذا س <= 5 ثم 1 وإلا 2"), ["L:س <= 5"]);
+  // Each Arabic name inside an operation is its own island, so that `+` and
+  // numbers next to it keep the left-to-right order.
+  assert.deepEqual(runs("احسب العدد + 2 * س", true), ["A:العدد", "A:س"]);
+  assert.deepEqual(runs("احسب جمع 10 20", true), []);
 });
 
 test("bidi: AlBurhan's <= arrow keeps its shape, and so does ←", () => {
   // Without its own isolate the browser would mirror `<=` and show `=>`.
-  assert.deepEqual(runs("عرف مضاعف := دالة (س : عدد) <= 2 * س"), ["L::=", "L:<="]);
-  assert.deepEqual(runs("  | ن + 1 <= (ن + 1) * مضروب ن"), ["L:<="]);
+  assert.deepEqual(runs("عرف مضاعف := دالة (س : عدد) <= 2 * س"), ["L::=", "L:<=", "L:2 * س"]);
+  assert.deepEqual(runs("  | ن + 1 <= (ن + 1) * مضروب ن"), ["L:ن + 1", "L:<=", "L:(ن + 1) * مضروب ن"]);
   assert.deepEqual(runs("مبرهنة ر (أ ب : عبارة) : أ ← ب البرهان"), []);
 });
 
 test("bidi: a comment stays at the end of the line", () => {
-  assert.deepEqual(runs("احسب العدد + 2   -- 7"), ["L:-- 7"]);
+  assert.deepEqual(runs("احسب العدد + 2   -- 7"), ["L:العدد + 2", "L:-- 7"]);
   assert.deepEqual(runs("احسب مربع 5 -- يعطي 25"), ["A:-- يعطي 25"]);
 });
 

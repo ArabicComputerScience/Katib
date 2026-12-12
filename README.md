@@ -68,6 +68,13 @@ This is a working prototype, not a release yet.
   mirrored, only Latin stretches (`(n : Nat) : n + 0 = n`) stay left to
   right, `:=` and `=>` keep their shape, numbers keep their order
   (`جمع 10 20`), and a comment stays at the end of its line.
+* **Operations read left to right, as in English.** In `عرف جمع (س ص : عدد)
+  : عدد := س + ص` the statement reads right to left, but `س + ص`,
+  `العدد > 3` or `(ن + 1) * مضروب ن` read left to right, each Arabic name
+  kept whole inside (`src/editor/bidi.ts`, `operations`). `:`, `:=`, the
+  arrows (`→`, `←`, `⟵`, `=>`, `↤`) and keywords end an operation, so
+  `أ = ب ⟵ ب = أ` keeps `⟵` in the middle. `<=` after `دالة`, `λ` or `|`
+  is the function arrow; elsewhere it is a comparison.
 * **Accessibility** (◐ in the header, also on a phone): colours automatic
   (as the system), day or night; contrast automatic, normal or high; the
   size of the code text (A− / A+, 12 to 28 px, for the editor, goals and
