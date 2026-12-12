@@ -83,7 +83,7 @@ function wordAt(uri, pos) {
   return null;
 }
 
-/** Text of every .lean file of the project, open files as edited. */
+/** Text of every source file (.lean, .brhn) of the project, open files as edited. */
 function projectFiles() {
   const out = new Map();
   const walk = (dir, depth) => {
@@ -94,7 +94,7 @@ function projectFiles() {
       if (e.name.startsWith(".") || e.name === "node_modules" || e.name === "build") continue;
       const p = join(dir, e.name);
       if (e.isDirectory()) walk(p, depth + 1);
-      else if (e.name.endsWith(".lean")) {
+      else if (e.name.endsWith(".lean") || e.name.endsWith(".brhn")) {
         try { out.set(pathToFileURL(p).href, readFileSync(p, "utf8")); } catch { /* skip */ }
       }
     }

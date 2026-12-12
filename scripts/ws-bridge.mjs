@@ -15,6 +15,8 @@
 //   BURHAN_PROJECTS    folder whose sub-folders are Lean projects the page can
 //                      switch to (Docker: /projects). Default: the folder
 //                      that holds the starting project.
+//   BURHAN_OPEN_ANYWHERE=1  the page may open and browse any folder of this
+//                      machine, not only BURHAN_PROJECTS (development only)
 //   BURHAN_STATIC      folder with the built web page (vite build output).
 //                      When set, the page is served over HTTP on the same
 //                      port and the WebSocket lives at /lsp.
@@ -42,7 +44,12 @@ const SKIP = new Set([".lake", ".git", "build", "lake-packages", "node_modules",
 // Lake packages that are large and declare no Burhan syntax (see files.rs).
 const BIG_PACKAGES = new Set(["mathlib", "batteries", "aesop", "qq", "proofwidgets", "plausible",
   "leansearchclient", "importgraph", "cli", "lean4-cli", "std", "doc-gen4", "verso"]);
-const shown = (name) => name.endsWith(".lean") || name.endsWith(".md") || name === "lakefile.toml" || name === "lean-toolchain";
+// Folders the page may open or browse: the projects folder and the starting
+// project. BURHAN_OPEN_ANYWHERE=1 lifts the limit (a bridge on 127.0.0.1 for
+// development); never set it on a bridge that others can reach.
+const openAnywhere = process.env.BURHAN_OPEN_ANYWHERE === "1";
+const isSource = (name) => name.endsWith(".lean") || name.endsWith(".brhn");
+const shown = (name) => isSource(name) || name.endsWith(".md") || name === "lakefile.toml" || name === "lean-toolchain";
 
 async function listFiles(dir, rel = "", out = [], keep = shown, depth = 0) {
   if (depth > 10 || out.length > 3000) return out;
@@ -94,11 +101,73 @@ async function listProjects() {
   return out;
 }
 
-/** A project path the page may open: one of listProjects. */
-async function allowedProject(p) {
-  const wanted = path.resolve(p);
-  if ((await listProjects()).some((o) => o.path === wanted)) return wanted;
-  throw new Error("not a project Katib may open: " + p);
+const within = (child, parent) => child === parent || child.startsWith(parent.endsWith(path.sep) ? parent : parent + path.sep);
+
+/** The real path of `p` if the page may open or browse it, else an error. */
+async function allowedPlace(p) {
+  if (typeof p !== "string" || !path.isAbsolute(p)) throw new Error("not a folder Katib may open: " + p);
+  const real = await realpath(path.resolve(p)).catch(() => { throw new Error("not found: " + p); });
+  if (openAnywhere) return real;
+  for (const area of [projectsDir, startRoot]) {
+    const top = await realpath(area).catch(() => area);
+    if (within(real, top)) return real;
+  }
+  throw new Error("not a folder Katib may open: " + p + " (only folders under " + projectsDir + ")");
+}
+
+/** The Lake project that holds `dir`: `dir` itself or the nearest folder above it
+ *  with a lakefile, without leaving the folders the page may open. */
+async function projectRootFor(dir) {
+  const tops = openAnywhere ? [] : await Promise.all([projectsDir, startRoot].map((a) => realpath(a).catch(() => a)));
+  for (let cur = dir; ; cur = path.dirname(cur)) {
+    if (!openAnywhere && !tops.some((t) => within(cur, t))) break;
+    if (await isLake(cur)) return cur;
+    if (path.dirname(cur) === cur) break;
+  }
+  return dir;
+}
+
+/** Open a folder (the Lake project that holds it) or a source file (its project, and the file). */
+async function openPlace(p) {
+  const real = await allowedPlace(p);
+  const st = await stat(real);
+  if (st.isFile()) {
+    if (!isSource(real)) throw new Error("only .lean and .brhn files open a project");
+    const root = await projectRootFor(path.dirname(real));
+    return { root, file: path.relative(root, real).split(path.sep).join("/") };
+  }
+  if (!st.isDirectory()) throw new Error("not a folder: " + p);
+  return { root: await projectRootFor(real), file: undefined };
+}
+
+/** A folder as the "open a project" window lists it. */
+async function browse(p) {
+  let dir = p;
+  if (!dir) dir = openAnywhere ? path.dirname(startRoot) : projectsDir;
+  dir = await allowedPlace(dir);
+  if (!(await stat(dir)).isDirectory()) dir = path.dirname(dir);
+  const entries = [];
+  let list = [];
+  try { list = await readdir(dir, { withFileTypes: true }); } catch (e) { throw new Error("cannot read " + dir + ": " + (e.message ?? e)); }
+  for (const e of list.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (e.name.startsWith(".")) continue;
+    const full = path.join(dir, e.name);
+    let isDir = e.isDirectory();
+    if (e.isSymbolicLink()) { try { isDir = (await stat(full)).isDirectory(); } catch { continue; } }
+    if (isDir) {
+      if (SKIP.has(e.name)) continue;
+      let burhan = false;
+      try { burhan = (await readdir(full)).some((n) => n.endsWith(".brhn")); } catch { /* unreadable */ }
+      entries.push({ name: e.name, path: full, kind: "dir", lake: await isLake(full), burhan });
+    } else if (isSource(e.name)) entries.push({ name: e.name, path: full, kind: "file" });
+  }
+  entries.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "dir" ? -1 : 1));
+  const up = path.dirname(dir);
+  let parent = up === dir ? null : up;
+  if (parent && !openAnywhere) parent = await allowedPlace(parent).catch(() => null);
+  const places = [{ name: path.basename(projectsDir) || projectsDir, path: projectsDir }];
+  if (openAnywhere) places.unshift({ name: "~", path: process.env.HOME ?? process.env.USERPROFILE ?? "/" });
+  return { path: dir, parent, entries, lake: await isLake(dir), places };
 }
 
 /** Path of `rel` inside `root`, refusing anything that leaves it (also through links). */
@@ -184,7 +253,11 @@ wss.on("connection", (ws) => {
         let value;
         if (msg.op === "projectInfo") value = await projectInfo(root);
         else if (msg.op === "listProjects") value = await listProjects();
-        else if (msg.op === "openProject") { root = await allowedProject(msg.path); value = await projectInfo(root); }
+        else if (msg.op === "openProject") {
+          const o = await openPlace(msg.path);
+          root = o.root;
+          value = { ...(await projectInfo(root)), file: o.file };
+        } else if (msg.op === "browse") value = await browse(msg.path);
         else if (msg.op === "read") value = await readFile(await inside(root, msg.path), "utf8");
         else if (msg.op === "write") {
           const p = await inside(root, msg.path);

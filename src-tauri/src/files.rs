@@ -23,6 +23,10 @@ pub struct ProjectInfo {
     packages: Vec<String>,
     /// True when the folder has a lakefile or a lean-toolchain.
     lake: bool,
+    /// When a source file was opened rather than a folder: its path relative
+    /// to `root`, with `/` separators.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file: Option<String>,
 }
 
 /// Folders that never hold the user's own sources.
@@ -34,8 +38,14 @@ const BIG_PACKAGES: &[&str] = &[
     "importGraph", "Cli", "lean4-cli", "std", "doc-gen4", "verso",
 ];
 
+/// A file Lean checks: `.lean`, or `.brhn` (Burhan: a Lean file that starts
+/// with `import Burhan`).
+fn is_source(name: &str) -> bool {
+    name.ends_with(".lean") || name.ends_with(".brhn")
+}
+
 fn shown(name: &str) -> bool {
-    name.ends_with(".lean")
+    is_source(name)
         || name.ends_with(".md")
         || name == "lakefile.toml"
         || name == "lean-toolchain"
@@ -139,6 +149,7 @@ fn info_for(root: &Path) -> ProjectInfo {
         files,
         packages,
         lake: is_lake_project(root),
+        file: None,
     }
 }
 
@@ -166,13 +177,30 @@ pub fn project_info(project: State<'_, ProjectState>) -> Result<ProjectInfo, Str
 
 #[tauri::command]
 pub fn open_project(project: State<'_, ProjectState>, path: String) -> Result<ProjectInfo, String> {
-    let dir = PathBuf::from(&path);
-    if !dir.is_dir() {
+    let given = PathBuf::from(&path);
+    // A .lean or .brhn file opens the project that holds it, and the file.
+    let picked_file = given.is_file();
+    if picked_file && !is_source(&path) {
+        return Err("only .lean and .brhn files open a project".into());
+    }
+    if !picked_file && !given.is_dir() {
         return Err(format!("not a folder: {path}"));
     }
-    let root = project_root_for(&fs::canonicalize(&dir).unwrap_or(dir));
-    *project.root.lock().unwrap() = Some(strip_verbatim(root));
-    project_info(project)
+    let real = strip_verbatim(fs::canonicalize(&given).unwrap_or(given));
+    let dir = if picked_file { real.parent().map(Path::to_path_buf).unwrap_or_else(|| real.clone()) } else { real.clone() };
+    let root = strip_verbatim(project_root_for(&dir));
+    *project.root.lock().unwrap() = Some(root.clone());
+    let mut info = info_for(&root);
+    if picked_file {
+        if let Ok(rel) = real.strip_prefix(&root) {
+            let parts: Vec<_> = rel
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                .collect();
+            info.file = Some(parts.join("/"));
+        }
+    }
+    Ok(info)
 }
 
 /// `canonicalize` on Windows gives `\\?\C:\...`; Lean and the URIs want `C:\...`.

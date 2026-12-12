@@ -7,7 +7,7 @@
 services:
   burhan:
     build: .
-    image: burhan-editor:0.2.0
+    image: burhan-editor:0.3.0
     ports:
       # 0.0.0.0 lets a phone on the same Wi-Fi connect. Set BURHAN_BIND=127.0.0.1
       # to allow this computer only.

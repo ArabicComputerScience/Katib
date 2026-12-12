@@ -3,7 +3,7 @@
 This file is for the next developer, most likely Claude Code on Zouhair's
 Windows PC. It says what Katib is, how it is built, where each piece lives,
 how to run and test it, the rules the author set, and what is left.
-Read it before changing anything. Version: **0.2.0** (12 December 2026).
+Read it before changing anything. Version: **0.3.0** (12 December 2026).
 
 ---
 
@@ -79,14 +79,33 @@ Read it before changing anything. Version: **0.2.0** (12 December 2026).
   on (then removes it from the address bar).
 * **WebSocket protocol** (same for the Python server and the Node bridge):
   page → server `{t:"start"}`, `{t:"lsp", m}`, `{t:"req", id, op, ...}` with
-  `op` one of `projectInfo, listProjects, openProject, read, write,
+  `op` one of `projectInfo, listProjects, openProject, browse, read, write,
   readExternal, mkdir, delete, rename`; server → page `{t:"started", command}`,
   `{t:"lsp", m}`, `{t:"exit", code}`, `{t:"log", line}`, `{t:"res", id, ok, value|error}`.
   Every path is checked to stay inside the open project (also through
   symlinks), and the project folder itself can never be deleted or renamed.
   **If you add an op, add it to all three places**: `python/katib/project.py`,
   `scripts/ws-bridge.mjs`, `src-tauri/src/files.rs` (+ `lib.rs`), and the
-  `Host` interface.
+  `Host` interface. (Exception: `browse`, which lists a folder for the
+  "open a project" window, exists only in the two browser servers; the
+  desktop app has the system's folder dialog. `Host.browse` is optional.)
+* **Opening a project** (0.3.0): `openProject` takes a folder (the Lake
+  project that holds it opens: the nearest folder upwards with a lakefile)
+  or a `.lean` / `.brhn` file (its project opens, and `ProjectInfo.file`
+  names the file so the page shows it). The pip server lets the page open
+  and browse any folder of the computer (it answers 127.0.0.1 only, with the
+  token; a whole drive is refused). The Node bridge (Docker) keeps the page
+  inside `BURHAN_PROJECTS` and the starting project, unless
+  `BURHAN_OPEN_ANYWHERE=1` (development only).
+* **Burhan files** (0.3.0): `.brhn` files are sources (`src/project/sources.ts`):
+  listed by all three servers, sent to Lean with language id `lean4`, read for
+  the import graph and the words, renamed with their importers. Only `.lean`
+  files are modules (Lake builds those), so `.brhn` files import but are
+  never imported. A file keeps its extension when renamed.
+* **Switching projects** disposes of the old `LeanConnection` *before* closing
+  the editors (`conn.dispose()` in `loadProject`): lsp-client sends `didClose`
+  a microtask later, which otherwise overtook the new server's start and
+  reached it before `initialize`; real Lean stops on that.
 * **Lean**: `lake serve` in the project folder, one process per page. Katib
   uses standard LSP plus Lean's `$/lean/plainGoal`, `$/lean/plainTermGoal`
   and `$/lean/fileProgress`.
@@ -121,6 +140,9 @@ Read it before changing anything. Version: **0.2.0** (12 December 2026).
 | `src/ui/filetree.ts` | File tree, folders, right-click menu, F2/Delete keys. |
 | `src/ui/relations.ts` | "Imports / imported by" panel and the module map. |
 | `src/ui/preview.ts` | Preview window for changes across files; small text and yes/no windows. |
+| `src/ui/layout.ts` | Movable windows: the files panel and the Lean panel get a title bar (drag to undock and move, ⧉/⇲ float/dock, × hide), resize handles between columns and between split panes, header toggles, layout saved in `localStorage katib.layout`; `movableDialogs()` lets every dialog move by its title. Docked layout is a 5-column grid driven by CSS variables (`--col-files`, `--col-goals`…); phones keep the stacked layout. |
+| `src/ui/folderpicker.ts` | The "open a project" window (browser versions): walks folders through `Host.browse`, marks Lake projects and Burhan folders, opens a folder or a source file. |
+| `src/project/sources.ts` | `.lean` and `.brhn` are sources; `BURHAN_HEADER` for new `.brhn` files. |
 | `src/ui/goals.ts`, `progress.ts` | Arabic goals panel; checking progress in the gutter. |
 | `src/i18n.ts` | All Arabic interface strings (`ar`). |
 | `src/style.css` | All styles; `[hidden]{display:none!important}` matters (CodeMirror sets display:flex). |
@@ -222,7 +244,21 @@ Desktop package: `npx tauri build --bundles deb`. Rust tests: `cd src-tauri && c
 
 ## 7. What was tested and what was not
 
-Tested (Linux sandbox, 12 December 2026): 34 Node unit tests, 7 Python tests,
+Tested for 0.3.0 (Zouhair's Windows 11 PC, in Docker, 12 December 2026): 40
+Node unit tests, `tsc` and `vite build`; 9 Python tests (python:3.12-slim);
+39 browser checks in Chromium (Playwright, in a container made from the
+`burhan-editor` image) against **real Lean 4.36.0** on a copy of the Burhan
+repository: the "open a project" window, `Examples.brhn` checked by Lean with
+no errors and `7` shown for `احسب العدد + 2`, Burhan's words learned (51
+keywords, 9 tactics), the movable windows (undock, move, keep on screen,
+remembered after reload, dock, resize, hide, split handle), a new `.brhn`
+file, Ctrl+O, the phone layout. That script is not in the repository (it
+needs Playwright); the WebKitGTK checks below were not rerun for 0.3.0.
+Not tested for 0.3.0: the Rust side (no Rust toolchain on the PC; the
+changes are small: `.brhn` in the file list, `open_project` taking a file),
+the pip server running on Windows itself.
+
+Tested for 0.2.0 (Linux sandbox, 12 December 2026): 34 Node unit tests, 7 Python tests,
 Rust tests, 48 project checks in WebKitGTK through the Node bridge and again
 through the pip wheel installed in a clean virtual environment, the older 40
 checks (Arabic file, plain Lean, bidi), token/host/origin refusals with curl.
@@ -255,7 +291,9 @@ image (without its Lean step).
   bidi algorithm. Existing since 0.1, not changed in 0.2.
 * Renaming by text (when Lean offers no rename) can also change a field
   access `x.f` when renaming `f`; the preview shows it before anything changes.
-* Keyword discovery reads only quoted atoms; a keyword built another way (an
+* Keyword discovery reads quoted atoms, and `arSym "…"` / `symbol "…"` in a
+  parser registered with `@[term_parser]` (or another category). A keyword
+  built another way (an
   `elab` with a custom parser, say) is not found.
 * Folders made in Katib with no file inside are remembered only until the
   page reloads (the server lists files, not empty folders).
@@ -294,6 +332,9 @@ eb2ee21 2026-12-11 Keep LF line endings for container scripts on Windows
 ```
 
 The commit after `ce0412d` adds the pip package, version 0.2.0, the README
-and this file. Nothing has been pushed anywhere; the repository is local
-(the copy in the zip includes `.git`). Commit messages end with a
-`Co-Authored-By` line for Claude.
+and this file. Later commits add the bilingual licence section and
+TRADEMARKS.md, then version 0.3.0 (Burhan files, opening projects, movable
+windows). The repository is on GitHub:
+https://github.com/ArabicComputerScience/Katib (the Burhan language is
+https://github.com/ArabicComputerScience/Burahan). Commit messages end with
+a `Co-Authored-By` line for Claude.

@@ -1,6 +1,7 @@
 """The `katib` command.
 
-    katib [folder or .lean file]   open a Lean project (default: this folder)
+    katib [folder or file]         open a Lean or Burhan project (default: this folder);
+                                   a .lean or .brhn file opens its project and the file
     katib example [folder]         copy the small Arabic example project
     katib --help
 """
@@ -27,7 +28,7 @@ EXAMPLES = Path(__file__).parent / "examples"
 
 
 def project_root(path: Path) -> Path:
-    """A .lean file opens the project that holds it."""
+    """A .lean or .brhn file opens the project that holds it."""
     if path.is_file():
         folder = path.parent
         for p in [folder, *folder.parents]:
@@ -65,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["example"]:
         return example(argv[1:])
     ap = argparse.ArgumentParser(prog="katib", description="Katib (كاتب), the editor for Burhan and Lean 4, in your browser.")
-    ap.add_argument("path", nargs="?", default=".", help="a Lean project folder or a .lean file (default: this folder)")
+    ap.add_argument("path", nargs="?", default=".", help="a Lean or Burhan project folder, or a .lean / .brhn file in it (default: this folder)")
     ap.add_argument("--port", type=int, default=8890, help="first port to try (default 8890)")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser, only print the address")
     ap.add_argument("--yes", action="store_true", help="install Lean without asking if it is missing")
@@ -99,6 +100,11 @@ def main(argv: list[str] | None = None) -> int:
     url = f"http://127.0.0.1:{port}/?token={token}"
     if start != Path(start.anchor):
         url += "&project=" + quote(str(start))
+    if path.is_file():
+        try:
+            url += "&file=" + quote(path.resolve().relative_to(start).as_posix())
+        except ValueError:
+            pass
 
     def ready(_srv):
         print(f"Katib {__version__}: {start}")

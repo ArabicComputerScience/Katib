@@ -2,10 +2,13 @@
 //
 // Lean modules are named after their path: `Hello/Basic.lean` is the module
 // `Hello.Basic`, and `import Hello.Basic` at the top of another file makes
-// that file depend on it. This file reads the import lines at the top of
+// that file depend on it. Burhan files (`.brhn`) import modules the same way
+// but cannot be imported themselves. This file reads the import lines at the top of
 // each file and builds the graph both ways (what a file imports, and which
 // files import it), so the editor can open an imported file, show the links
 // between modules, and recheck the files that depend on a file you saved.
+
+import { isSource } from "./sources";
 
 export interface ImportRef {
   /** Module name as written, without «» quotes: `Hello.Basic`. */
@@ -158,14 +161,17 @@ export function moduleOfFile(rel: string, srcDirs: string[] = [""]): string | nu
 }
 
 export function buildGraph(contents: Map<string, string>, srcDirs: string[] = [""]): ProjectGraph {
-  const files = new Set([...contents.keys()].filter((f) => f.endsWith(".lean")));
+  // `.brhn` files import modules too, but are not modules themselves:
+  // they are in the graph as importers only (moduleOf is null for them).
+  const files = new Set([...contents.keys()].filter(isSource));
+  const modules = new Set([...files].filter((f) => f.endsWith(".lean")));
   const imports = new Map<string, ImportEdge[]>();
   const importedBy = new Map<string, string[]>();
   const moduleOf = new Map<string, string | null>();
   for (const f of files) { importedBy.set(f, []); moduleOf.set(f, moduleOfFile(f, srcDirs)); }
   for (const f of files) {
     const edges = parseImports(contents.get(f) ?? "").map((r) => ({
-      module: r.module, file: resolveModule(r.module, files, srcDirs),
+      module: r.module, file: resolveModule(r.module, modules, srcDirs),
     }));
     imports.set(f, edges);
     for (const e of edges) if (e.file && e.file !== f && !importedBy.get(e.file)!.includes(f)) importedBy.get(e.file)!.push(f);

@@ -8,14 +8,42 @@
 export interface ProjectInfo {
   /** Absolute path of the project folder. */
   root: string;
-  /** Files relative to `root`, with "/" separators: `.lean` sources, plus the
-   *  lakefile, lean-toolchain and Markdown notes, which open as plain text. */
+  /** Files relative to `root`, with "/" separators: `.lean` and `.brhn` sources,
+   *  plus the lakefile, lean-toolchain and Markdown notes, which open as plain text. */
   files: string[];
   /** `.lean` files of the Lake packages (`.lake/packages/...`, big libraries
    *  left out), read only to learn the Arabic words they declare. */
   packages?: string[];
   /** True when the folder is a Lake project (it has a lakefile or a lean-toolchain). */
   lake?: boolean;
+  /** When a source file was opened (not a folder): its path relative to `root`. */
+  file?: string;
+}
+
+/** One entry of a folder, as the "open a project" window lists it. */
+export interface FolderEntry {
+  name: string;
+  /** Absolute path. */
+  path: string;
+  kind: "dir" | "file";
+  /** A folder that is a Lake project (it has a lakefile or a lean-toolchain). */
+  lake?: boolean;
+  /** A folder with Burhan files (`.brhn`) directly inside. */
+  burhan?: boolean;
+}
+
+/** A folder seen from the "open a project" window. */
+export interface FolderListing {
+  /** Absolute path of the folder. */
+  path: string;
+  /** The folder above, or null at the top (a drive, `/`, or the folder Katib may not leave). */
+  parent: string | null;
+  /** Sub-folders, then the source files (`.lean`, `.brhn`) in it. */
+  entries: FolderEntry[];
+  /** True when this folder is itself a Lake project. */
+  lake: boolean;
+  /** Places to start from: drives on Windows, the home folder, the projects folder. */
+  places: { name: string; path: string }[];
 }
 
 /** A project the user can switch to from the project menu. */
@@ -38,8 +66,13 @@ export interface Host {
   /** Projects that can be opened without a folder dialog (the Docker version
    *  lists the Lean projects under /projects). */
   listProjects(): Promise<ProjectChoice[]>;
-  /** Open a project by path (a `ProjectChoice.path`, or a recent folder). */
+  /** Open a project by path: a folder (the Lake project that holds it opens),
+   *  or a `.lean` / `.brhn` file (its project opens, and `file` names it). */
   openProject(path: string): Promise<ProjectInfo>;
+  /** List a folder for the "open a project" window (browser versions; the
+   *  desktop app uses the system's folder dialog). Without a path: a folder
+   *  near the open project. Undefined when the host has its own dialog. */
+  browse?(path?: string): Promise<FolderListing>;
   readFile(relPath: string): Promise<string>;
   writeFile(relPath: string, text: string): Promise<void>;
   /** Make an empty folder in the project. */

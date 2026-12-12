@@ -36,6 +36,10 @@ export const ARABIC_ALIASES: Record<string, string> = {
   "أكبر": "≥",
   "لايساوي": "≠",
   "إذن": "⊢",
+  // Burhan's own arrows (its .vscode/settings.json): `عدد ⟵ عدد` is a function
+  // type read right to left, and `دالة س ↤ س + 1` a function.
+  "from": "⟵",
+  "mf": "↤",
 };
 
 export const provider = new AbbreviationProvider({

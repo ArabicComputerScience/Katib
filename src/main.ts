@@ -2,7 +2,11 @@
 //
 // Layout (right to left): project sidebar (file tree, relations between
 // files, the language's words) | one or two editor panes with tabs | goals
-// panel, with a status bar underneath.
+// panel, with a status bar underneath. The sidebar and the goals panel are
+// movable windows (ui/layout.ts): resize, undock, drag, hide, dock back.
+//
+// Source files are `.lean` (Lean) and `.brhn` (Burhan): both are checked by
+// Lean; only `.lean` files are modules other files can import.
 //
 // Every open tab has its own CodeMirror view, kept alive while the tab is
 // open, so each file stays open in Lean and keeps its checked state while
@@ -38,6 +42,9 @@ import { learnVocabulary, type Vocabulary } from "./project/vocabulary";
 import { applyEdits, previewLines, movedFiles, moduleRenames, importEdits, nameAt, asLeanName, wordEdits,
   lspEdits, countEdits, cleanPath, type FileEdits, type Edit } from "./project/refactor";
 import { showPreview, askText, askYes } from "./ui/preview";
+import { Layout, movableDialogs } from "./ui/layout";
+import { pickProject } from "./ui/folderpicker";
+import { isSource, isBurhan, sourceExtension, BURHAN_HEADER } from "./project/sources";
 import { ar } from "./i18n";
 import katibIcon from "./assets/logo/katib-icon.svg";
 
@@ -62,8 +69,10 @@ brand.append(brandIcon, h("span", "brand-ar", ar.appName), h("span", "brand-lat"
 const projectSelect = h("select", "project-select");
 projectSelect.title = ar.project;
 const projectLabel = h("bdi", "project-path");
-const openFolderBtn = h("button", "btn", ar.openFolder);
-header.append(brand, projectSelect, projectLabel, openFolderBtn);
+const openFolderBtn = h("button", "btn open-folder-btn", ar.openFolder);
+openFolderBtn.title = ar.openProjectHint;
+const windowTools = h("div", "window-tools");
+header.append(brand, projectSelect, projectLabel, openFolderBtn, windowTools);
 
 const sidebar = h("nav", "sidebar");
 const filesHead = h("div", "sidebar-head");
@@ -127,6 +136,18 @@ const body = h("div", "app-body");
 body.append(sidebar, editorArea, goals.dom);
 root.append(header, body, logPanel, statusBar);
 
+// The project panel and the Lean panel can be resized, undocked and moved
+// freely, hidden, and docked back; dialogs move by their title.
+const layout = new Layout(body, editorArea, [
+  { id: "files", el: sidebar, title: ar.panelFiles, width: 240, min: 160 },
+  { id: "goals", el: goals.dom, title: ar.panelGoals, width: 380, min: 220 },
+], () => requestAnimationFrame(() => { for (const p of panes) if (p.active) docs.get(p.active)?.view.requestMeasure(); }));
+const resetLayoutBtn = h("button", "btn panel-toggle", ar.layoutReset);
+resetLayoutBtn.title = ar.layoutResetHint;
+resetLayoutBtn.onclick = () => layout.reset();
+windowTools.append(layout.toggleButton("files", ar.showFiles), layout.toggleButton("goals", ar.showGoals), resetLayoutBtn);
+movableDialogs();
+
 function log(line: string) {
   logPanel.textContent += line + "\n";
   if (logPanel.textContent!.length > 200_000) logPanel.textContent = logPanel.textContent!.slice(-100_000);
@@ -148,7 +169,7 @@ interface Doc {
   rel: string | null;   // null for a file outside the project
   uri: string;
   title: string;
-  lean: boolean;        // talks to Lean (a .lean file inside the project)
+  lean: boolean;        // talks to Lean (a .lean or .brhn file inside the project)
   readOnly: boolean;
   view: EditorView;
   pane: 0 | 1;
@@ -158,7 +179,7 @@ interface Doc {
 let project: ProjectInfo = { root: "", files: [] };
 let conn: LeanConnection;
 const docs = new Map<string, Doc>();
-/** Text of every .lean file of the project, as last read or saved (for the import graph and the words). */
+/** Text of every source file (.lean, .brhn) of the project, as last read or saved (for the import graph and the words). */
 const contents = new Map<string, string>();
 const packageContents = new Map<string, string>();
 let srcDirs: string[] = [""];
@@ -263,8 +284,7 @@ function commonExtensions(): Extension[] {
 function editorKeys(): Extension {
   return keymap.of([
     { key: "Mod-s", run: () => { void save(); return true; } },
-    { key: "Mod-Shift-s", run: () => { void saveAll(); return true; } },
-    { key: "F2", run: () => { void renameSymbol(); return true; } },
+    { key: "Mod-Shift-s", run: () => { void saveAll(); return true; } },    { key: "F2", run: () => { void renameSymbol(); return true; } },
     { key: "Mod-Alt-w", run: () => { const d = currentDoc(); if (d) closeTab(d.key); return true; } },
     { key: "Mod-Alt-ArrowRight", run: () => { cycleTab(-1); return true; } },
     { key: "Mod-Alt-ArrowLeft", run: () => { cycleTab(1); return true; } },
@@ -335,7 +355,7 @@ function textExtensions(key: string, text: string): Extension[] {
 }
 
 function createDoc(key: string, rel: string | null, absPath: string, text: string, pane: 0 | 1): Doc {
-  const lean = !!rel && rel.endsWith(".lean");
+  const lean = !!rel && isSource(rel);
   const external = !rel;
   const extensions = lean ? leanExtensions(rel!) : external ? externalExtensions(key) : textExtensions(key, text);
   const doc: Doc = {
@@ -362,7 +382,7 @@ async function openFile(rel: string, opts: { pane?: 0 | 1; focus?: boolean } = {
       const pane = opts.pane ?? activePane;
       doc = createDoc(rel, rel, joinPath(project.root, rel), text, pane);
       panes[pane].order.push(rel);
-      if (rel.endsWith(".lean")) contents.set(rel, text);
+      if (isSource(rel)) contents.set(rel, text);
     }
   }
   showDoc(doc, opts.focus !== false);
@@ -762,15 +782,18 @@ async function renderProjectMenu() {
     for (const c of choices) add(g, c.name, c.path);
     projectSelect.append(g);
   }
-  if (recent.length && host.kind === "tauri") {
+  if (recent.length && canChoose()) {
     const g = h("optgroup");
     g.label = ar.recentProjects;
     for (const p of recent) add(g, baseName(p), p);
     projectSelect.append(g);
   }
-  if (host.kind === "tauri") add(projectSelect, ar.openFolderItem, "__open__");
+  if (canChoose()) add(projectSelect, ar.openFolderItem, "__open__");
   projectSelect.hidden = projectSelect.options.length < 2;
 }
+
+/** The desktop app has the system's folder dialog; the browser versions browse through the server. */
+const canChoose = () => host.kind === "tauri" || typeof host.browse === "function";
 
 projectSelect.onchange = async () => {
   const value = projectSelect.value;
@@ -779,8 +802,22 @@ projectSelect.onchange = async () => {
   await switchProject(() => host.openProject(value));
 };
 
+/** Open another project: a folder (its Lake project opens) or a .lean / .brhn file (its project and the file). */
 async function chooseFolder() {
-  await switchProject(() => host.chooseProject());
+  if (host.kind === "tauri") { await switchProject(() => host.chooseProject()); return; }
+  if (!host.browse) { note(ar.pickerUnsupported); return; }
+  const parent = project.root.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]*$/, "");
+  const picked = await pickProject({
+    browse: (p) => host.browse!(p).catch((e) => {
+      // A server from before this window existed does not know "browse".
+      if (/unknown op/.test(String(e))) note(ar.pickerUnsupported);
+      throw e;
+    }),
+    start: parent || undefined,
+    recent: recentProjects().filter((p) => p !== project.root),
+  });
+  if (picked) await switchProject(() => host.openProject(picked));
+  else { void renderProjectMenu(); currentView()?.focus(); }
 }
 
 async function switchProject(open: () => Promise<ProjectInfo | null>) {
@@ -789,14 +826,22 @@ async function switchProject(open: () => Promise<ProjectInfo | null>) {
     const info = await open();
     if (info) await loadProject(info);
   } catch (e) {
-    log(`${ar.projectFailed}: ${e}`);
-    note(ar.projectFailed);
+    const why = String((e as Error)?.message ?? e);
+    log(`${ar.projectFailed}: ${why}`);
+    note(`${ar.projectFailed}: ${why}`);
   }
   void renderProjectMenu();
 }
 
 openFolderBtn.onclick = () => void chooseFolder();
-if (host.kind !== "tauri") openFolderBtn.hidden = true;
+openFolderBtn.hidden = !canChoose();
+// Ctrl+O also works when no editor has the focus (the browser's own "open file" is not useful here).
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "o" && canChoose()) {
+    e.preventDefault();
+    if (!document.querySelector(".picker-dialog")) void chooseFolder();
+  }
+});
 
 // ---- Managing files: new, rename or move, delete ------------------------
 
@@ -804,7 +849,7 @@ const currentDir = () => currentDoc()?.rel?.split("/").slice(0, -1).join("/") ??
 newFileBtn.onclick = () => void newFile(currentDir());
 newFolderBtn.onclick = () => void newFolder(currentDir());
 
-/** Every .lean text of the project, open files as they are in the editor. */
+/** Every source text (.lean, .brhn) of the project, open files as they are in the editor. */
 function liveContents(): Map<string, string> {
   const m = new Map(contents);
   for (const d of docs.values()) if (d.lean && d.rel) m.set(d.rel, d.view.state.doc.toString());
@@ -814,19 +859,24 @@ function liveContents(): Map<string, string> {
 const exists = (p: string) => project.files.includes(p) || project.files.some((f) => f.startsWith(p + "/")) || emptyFolders.has(p);
 
 async function newFile(dir: string) {
-  const arabic = project.files.some((f) => /[؀-ۿ]/.test(f));
-  const suggestion = (dir ? dir + "/" : "") + (arabic ? "جديد.lean" : "New.lean");
+  // A Burhan project (it has .brhn files) gets a Burhan file; otherwise Lean.
+  const burhan = project.files.some(isBurhan);
+  const arabic = burhan || project.files.some((f) => /[؀-ۿ]/.test(f));
+  const suggestion = (dir ? dir + "/" : "") + (arabic ? "جديد" : "New") + (burhan ? ".brhn" : ".lean");
   const input = await askText(ar.newFile, ar.newFilePrompt, suggestion);
   if (input === null) return;
   const name = cleanPath(input);
-  if (!name || !/\.(lean|md)$/.test(name) || name === "lakefile.lean") { note(ar.badFileName); return; }
+  if (!name || !/\.(lean|brhn|md)$/.test(name) || name === "lakefile.lean") { note(ar.badFileName); return; }
   if (!project.files.includes(name)) {
     if (exists(name)) { note(ar.alreadyExists); return; }
-    try { await host.writeFile(name, ""); } catch (e) { log(String(e)); note(ar.fileOpFailed); return; }
+    // A new Burhan file starts with the line that brings in the language.
+    const text = isBurhan(name) ? BURHAN_HEADER : "";
+    try { await host.writeFile(name, text); } catch (e) { log(String(e)); note(ar.fileOpFailed); return; }
     project.files = [...project.files, name].sort();
-    if (name.endsWith(".lean")) contents.set(name, "");
+    if (isSource(name)) contents.set(name, text);
   }
-  await openFile(name);
+  const view = await openFile(name);
+  if (view && isBurhan(name)) view.dispatch({ selection: { anchor: view.state.doc.length } });
 }
 
 async function newFolder(dir: string) {
@@ -858,7 +908,7 @@ async function applyFileEdits(edits: FileEdits, importsChanged: boolean) {
       const text = contents.get(file) ?? await host.readFile(file);
       const next = applyEdits(text, es);
       await host.writeFile(file, next);
-      if (file.endsWith(".lean")) contents.set(file, next);
+      if (isSource(file)) contents.set(file, next);
     } catch (e) { log(`${file}: ${e}`); note(ar.fileOpFailed); }
   }
   rebuildGraph();
@@ -875,7 +925,8 @@ async function renameItem(path: string, folder: boolean) {
   const input = await askText(ar.renameFileTitle, ar.renameFileHint, path);
   if (input === null) return;
   const to = cleanPath(input);
-  if (!to || (!folder && path.endsWith(".lean") !== to.endsWith(".lean"))) { note(ar.badFileName); return; }
+  // A file keeps its kind: .lean stays a module, .brhn stays Burhan.
+  if (!to || (!folder && sourceExtension(path) !== sourceExtension(to))) { note(ar.badFileName); return; }
   if (to === path) return;
   const caseOnly = to.toLowerCase() === path.toLowerCase();
   if (exists(to) && !caseOnly) { note(ar.alreadyExists); return; }
@@ -999,10 +1050,10 @@ async function refreshFiles() {
   } catch (e) { log(String(e)); }
 }
 
-/** Read every Lean file of the project (and its small packages) for the
+/** Read every source file of the project (and its small packages) for the
  *  import graph and the language's words. Open files keep their editor text. */
 async function readProjectSources() {
-  const leanFiles = project.files.filter((f) => f.endsWith(".lean"));
+  const leanFiles = project.files.filter(isSource);
   const lakefile = project.files.includes("lakefile.toml") ? "lakefile.toml"
     : project.files.includes("lakefile.lean") ? "lakefile.lean" : null;
   srcDirs = sourceDirs(lakefile ? await host.readFile(lakefile).catch(() => null) : null);
@@ -1025,6 +1076,7 @@ async function inBatches<T>(items: T[], f: (x: T) => Promise<void>, size = 8) {
 
 async function loadProject(info: ProjectInfo) {
   // Close everything from the previous project (and its Lean server).
+  conn?.dispose();
   for (const d of docs.values()) d.view.destroy();
   docs.clear();
   for (const p of panes) { p.order = []; p.active = null; }
@@ -1082,13 +1134,15 @@ async function loadProject(info: ProjectInfo) {
     }
     const f = panes[session.focus]?.active ?? panes[0].active;
     if (f) showDoc(docs.get(f)!, true);
-  } else {
-    // Start with Basic.lean if there is one, else the file nearest the top.
-    const sources = info.files.filter((f) => f.endsWith(".lean") && f !== "lakefile.lean")
+  } else if (!(info.file && exists(info.file))) {
+    // Start with Basic.lean if there is one, else a Burhan file, else the file nearest the top.
+    const sources = info.files.filter((f) => isSource(f) && f !== "lakefile.lean")
       .sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
-    const first = sources.find((f) => /(^|\/)Basic\.lean$/.test(f)) ?? sources[0] ?? info.files[0];
+    const first = sources.find((f) => /(^|\/)Basic\.lean$/.test(f)) ?? sources.find(isBurhan) ?? sources[0] ?? info.files[0];
     if (first) await openFile(first);
   }
+  // A file picked in the "open a project" window (or named on the command line) comes to the front.
+  if (info.file && exists(info.file)) await openFile(info.file);
   afterSwitch();
 }
 
@@ -1097,14 +1151,18 @@ async function loadProject(info: ProjectInfo) {
 async function boot() {
   try {
     let info = await host.projectInfo();
-    // The web version remembers the project you had open (or ?project=…).
+    // The web version remembers the project you had open (or ?project=…, and
+    // ?file=… for a file to show, as `katib file.brhn` asks).
     if (host.kind === "websocket") {
-      const wanted = new URLSearchParams(location.search).get("project") ?? localStorage.getItem(LAST_KEY);
+      const params = new URLSearchParams(location.search);
+      const wanted = params.get("project") ?? localStorage.getItem(LAST_KEY);
       if (wanted && wanted !== info.root) {
         const choices = await host.listProjects().catch(() => [] as ProjectChoice[]);
-        const hit = choices.find((c) => c.path === wanted || c.name === wanted);
-        if (hit) info = await host.openProject(hit.path).catch(() => info);
+        const hit = choices.find((c) => c.name === wanted);
+        info = await host.openProject(hit?.path ?? wanted).catch(() => info);
       }
+      const file = params.get("file");
+      if (file && info.files.includes(file)) info = { ...info, file };
     }
     await loadProject(info);
   } catch (e) {
@@ -1117,4 +1175,5 @@ async function boot() {
 void boot();
 // For tests and debugging.
 (window as any).katib = { openFile, closeTab, moveToOtherPane, docs, panes, get graph() { return graph; },
-  get vocabulary() { return vocabulary; }, saveAll, get conn() { return conn; }, lsp: { LSPPlugin, findReferences }, renameItem, removeItem, newFile, newFolder, renameSymbol };
+  get vocabulary() { return vocabulary; }, saveAll, get conn() { return conn; }, lsp: { LSPPlugin, findReferences }, renameItem, removeItem, newFile, newFolder, renameSymbol,
+  layout, chooseFolder, get project() { return project; } };

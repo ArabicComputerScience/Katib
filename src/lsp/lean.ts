@@ -93,7 +93,18 @@ export class LeanConnection {
     }
   }
 
+  /** Stop using this server, because another project opens: nothing more is
+   *  sent to it and it is not restarted. Call it before closing the editors,
+   *  or their `didClose` (sent a moment later) would reach the next project's
+   *  server before its `initialize`, and real Lean stops on that. */
+  dispose() {
+    this.disposed = true;
+    this.client.disconnect();
+  }
+  private disposed = false;
+
   private async onExit(code: number | null) {
+    if (this.disposed) return;
     this.client.disconnect();
     this.log(`Lean server stopped (exit code ${code ?? "?"})`);
     if (++this.restarts > 5) { this.setState("failed"); return; }

@@ -1,12 +1,12 @@
 // Host over a WebSocket, talking to scripts/ws-bridge.mjs.
 // Protocol (JSON text frames):
 //   client -> bridge: {t:"start"} | {t:"lsp", m} | {t:"req", id, op, path?, text?}
-//                     op: projectInfo | listProjects | openProject | read | write | readExternal
-//                         | mkdir | delete | rename
+//                     op: projectInfo | listProjects | openProject | browse | read | write
+//                         | readExternal | mkdir | delete | rename
 //   bridge -> client: {t:"started", command} | {t:"lsp", m} | {t:"exit", code}
 //                     | {t:"log", line} | {t:"res", id, ok, value?, error?}
 
-import type { Host, ProjectInfo, ProjectChoice } from "./types";
+import type { Host, ProjectInfo, ProjectChoice, FolderListing } from "./types";
 
 export class WebSocketHost implements Host {
   readonly kind = "websocket" as const;
@@ -67,6 +67,7 @@ export class WebSocketHost implements Host {
   async chooseProject() { return null; }
   listProjects() { return this.request<ProjectChoice[]>("listProjects"); }
   openProject(path: string) { return this.request<ProjectInfo>("openProject", { path }); }
+  browse(path?: string) { return this.request<FolderListing>("browse", path ? { path } : {}); }
   readFile(path: string) { return this.request<string>("read", { path }); }
   readExternal(path: string) { return this.request<string>("readExternal", { path }); }
   writeFile(path: string, text: string) { return this.request<void>("write", { path, text }); }

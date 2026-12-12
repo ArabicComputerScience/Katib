@@ -6,7 +6,9 @@
 //   syntax "بالانعكاس" : tactic
 //   notation:50 a " يساوي " b => a = b
 //
-// Every quoted atom in such a declaration is a word of the language. Katib
+// Every quoted atom in such a declaration is a word of the language, and so
+// is every `arSym "…"` (or `symbol "…"`) in a parser registered with
+// `@[term_parser]`, `@[tactic_parser]`… (Burhan writes `و` and `أو` that way). Katib
 // reads them from the open project (and its Lake packages), so when a term
 // changes in the language, the editor follows on the next load or save,
 // with no list to edit by hand. Words declared for the `tactic` category are
@@ -17,6 +19,11 @@ const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const ARABIC_WORD = /^[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_][؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿_0-9٠-٩'!?]*$/;
 
 const DECL = /^[ \t]*(?:@\[[^\]]*\][ \t]*)?(?:(?:scoped|local|private|protected)[ \t]+)*(syntax|macro|notation|infixl|infixr|infix|prefix|postfix|elab|declare_syntax_cat|binder_predicate|syntax_cat)\b/;
+/** A parser written by hand and registered for a category, as Burhan does for `و` and `أو`:
+ *  `@[term_parser] def arAnd := trailing_parser:35:35 arSym "و" >> termParser 36`. */
+const PARSER_DECL = /^[ \t]*@\[[ \t]*(?:scoped[ \t]+)?(\w+)_parser\b[^\]]*\][ \t]*(?:(?:private|protected|partial|noncomputable)[ \t]+)*def\b/;
+/** Where a hand-written parser names its words: `arSym "و"`, `symbol "x"`, `nonReservedSymbol "x"`. */
+const PARSER_ATOM = /(?:\barSym|\bsymbol|\bnonReservedSymbol|&)[ \t]*"((?:[^"\\\n]|\\.)*)"/g;
 
 export interface Vocabulary {
   keywords: string[];
@@ -87,13 +94,23 @@ export function wordsInFile(text: string, fileName = ""): { keywords: Map<string
   const lines = stripComments(text).split("\n");
   for (let i = 0; i < lines.length; i++) {
     const m = DECL.exec(lines[i]);
-    if (!m) continue;
+    const p = m ? null : PARSER_DECL.exec(lines[i]);
+    if (!m && !p) continue;
     // A declaration goes on until the next line that starts at column 0
     // (Lean's own layout for commands); `macro_rules` bodies are skipped.
     let decl = lines[i];
     let j = i + 1;
     while (j < lines.length && (lines[j] === "" || /^[ \t]/.test(lines[j]))) { decl += "\n" + lines[j]; j++; }
-    const kind = m[1];
+    if (p) {
+      for (const a of decl.matchAll(PARSER_ATOM)) for (const w of wordsOf(a[1])) {
+        const where = `${fileName}:${i + 1}`;
+        if (p[1] === "tactic") { if (!tactics.has(w)) tactics.set(w, where); }
+        else if (!keywords.has(w)) keywords.set(w, where);
+      }
+      i = j - 1;
+      continue;
+    }
+    const kind = m![1];
     // Options such as `(name := x)` or `(priority := high)` are not part of the syntax.
     decl = decl.replace(/\((?:name|priority|kind)\s*:=[^()"]*\)/g, (o) => " ".repeat(o.length));
     const cat = categoryOf(decl, kind);

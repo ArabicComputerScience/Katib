@@ -1,5 +1,6 @@
 """Files of a Lean project, for the page: list, read, write, create,
-rename, delete. Every path the page sends is checked to stay inside the
+rename, delete; and the folders of this computer, for the "open a project"
+window. Every path the page sends is checked to stay inside the
 open project (also through links), the same rules as the desktop app
 (src-tauri/src/files.rs) and the Node bridge (scripts/ws-bridge.mjs)."""
 from __future__ import annotations
@@ -16,8 +17,15 @@ BIG_PACKAGES = {"mathlib", "batteries", "aesop", "qq", "proofwidgets", "plausibl
 CASE_INSENSITIVE = sys.platform in ("win32", "darwin")
 
 
+SOURCES = (".lean", ".brhn")  # .brhn: Burhan, a Lean file that starts with `import Burhan`
+
+
+def is_source(name: str) -> bool:
+    return name.endswith(SOURCES)
+
+
 def shown(name: str) -> bool:
-    return name.endswith((".lean", ".md")) or name in ("lakefile.toml", "lean-toolchain")
+    return name.endswith(SOURCES + (".md",)) or name in ("lakefile.toml", "lean-toolchain")
 
 
 def list_files(folder: Path, rel: str = "", out: list[str] | None = None, keep=shown, depth: int = 0) -> list[str]:
@@ -90,6 +98,90 @@ def list_projects(start: Path, projects_dir: Path) -> list[dict]:
     return out
 
 
+def project_root_for(folder: Path) -> Path:
+    """The Lake project that holds `folder`: itself, or the nearest folder above
+    it with a lakefile. A folder in no project opens as it is."""
+    for p in [folder, *folder.parents]:
+        if is_lake(p):
+            return p
+    return folder
+
+
+def open_place(path) -> tuple[Path, str | None]:
+    """A folder or a .lean/.brhn file the user picked -> (project root, file
+    relative to it or None)."""
+    if not isinstance(path, str) or not path or "\0" in path or not os.path.isabs(path):
+        raise ValueError("give the full path of a folder or of a .lean / .brhn file")
+    p = Path(os.path.realpath(path))
+    if p.is_file():
+        if not is_source(p.name):
+            raise ValueError("only .lean and .brhn files open a project")
+        root = project_root_for(p.parent)
+        return root, p.relative_to(root).as_posix()
+    if not p.is_dir():
+        raise ValueError("not found: " + path)
+    root = project_root_for(p)
+    if root == Path(root.anchor):
+        raise ValueError("a whole drive is not a project: choose a folder inside it")
+    return root, None
+
+
+def places(start: Path) -> list[dict]:
+    """Where the "open a project" window can start: home, the folder of the
+    first project, and the drives on Windows."""
+    out = [{"name": "~", "path": str(Path.home())}]
+    if start.parent != start:
+        out.append({"name": start.parent.name or str(start.parent), "path": str(start.parent)})
+    if sys.platform == "win32":
+        import string
+        for letter in string.ascii_uppercase:
+            d = f"{letter}:\\"
+            if os.path.isdir(d):
+                out.append({"name": f"{letter}:", "path": d})
+    return out
+
+
+def browse(path, start: Path, current: Path) -> dict:
+    """List one folder for the "open a project" window: its sub-folders (each
+    marked when it is a Lake project or holds .brhn files) and its source files."""
+    if path in (None, ""):
+        folder = current.parent if current.parent != current else current
+    elif not isinstance(path, str) or "\0" in path or not os.path.isabs(path):
+        raise ValueError("give the full path of a folder")
+    else:
+        folder = Path(os.path.realpath(path))
+    if folder.is_file():
+        folder = folder.parent
+    if not folder.is_dir():
+        raise ValueError("not a folder: " + str(path))
+    dirs, files = [], []
+    try:
+        entries = sorted(os.scandir(folder), key=lambda e: e.name.lower())
+    except OSError as e:
+        raise ValueError(f"cannot read {folder}: {e.strerror or e}")
+    for e in entries:
+        if e.name.startswith(".") or e.name.startswith("$"):
+            continue
+        try:
+            is_dir = e.is_dir()
+        except OSError:
+            continue
+        if is_dir:
+            if e.name in SKIP:
+                continue
+            p = Path(e.path)
+            try:
+                burhan = any(n.endswith(".brhn") for n in os.listdir(p))
+            except OSError:
+                burhan = False
+            dirs.append({"name": e.name, "path": str(p), "kind": "dir", "lake": is_lake(p), "burhan": burhan})
+        elif is_source(e.name):
+            files.append({"name": e.name, "path": e.path, "kind": "file"})
+    parent = folder.parent if folder.parent != folder else None
+    return {"path": str(folder), "parent": str(parent) if parent else None, "entries": dirs + files,
+            "lake": is_lake(folder), "places": places(start)}
+
+
 def _norm(p: str) -> str:
     return os.path.normcase(os.path.normpath(p))
 
@@ -125,8 +217,9 @@ def inside_not_root(root: Path, rel) -> Path:
 
 
 class Project:
-    """What one page may do: one open project at a time, chosen among
-    the projects next to the starting one."""
+    """What one page may do: one open project at a time. The page may open
+    any folder of this computer, as `katib <folder>` would: the server only
+    answers this computer (127.0.0.1) and only with the secret token."""
 
     def __init__(self, start: Path, projects_dir: Path):
         self.start = start
@@ -140,12 +233,14 @@ class Project:
         if op == "listProjects":
             return list_projects(self.start, self.projects_dir)
         if op == "openProject":
-            wanted = str(msg.get("path", ""))
-            for o in list_projects(self.start, self.projects_dir):
-                if _norm(o["path"]) == _norm(os.path.abspath(wanted)):
-                    self.root = Path(o["path"])
-                    return project_info(self.root)
-            raise ValueError("not a project Katib may open: " + wanted)
+            root, file = open_place(msg.get("path"))
+            self.root = root
+            info = project_info(self.root)
+            if file:
+                info["file"] = file
+            return info
+        if op == "browse":
+            return browse(msg.get("path"), self.start, self.root)
         if op == "read":
             with open(inside(self.root, msg.get("path")), encoding="utf-8", newline="") as f:
                 return f.read()  # keep Windows line ends as they are

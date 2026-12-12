@@ -1,4 +1,4 @@
-# كاتب · Katib, the Burhan editor (0.2.0)
+# كاتب · Katib, the Burhan editor (0.3.0)
 
 Katib (كاتب) is an editor for Burhan and Lean 4 that is right-to-left
 from the ground up: CodeMirror 6 talking to Lean's own language server
@@ -14,6 +14,37 @@ to right, like in any Lean editor, with goals, errors and hover from Lean
 
 This is a working prototype, not a release yet.
 
+## New in 0.3.0
+
+* **Burhan files (`.brhn`)** are first-class: they show in the file tree,
+  open right to left, and are checked by Lean like `.lean` files (a `.brhn`
+  file is a Lean file that starts with `import Burhan`). They take part in
+  the links between files: `import Burhan` is a link, the side panel shows
+  what they import, saving the Burhan library rechecks them, and moving a
+  library file rewrites their imports. They are not modules: Lake builds
+  modules from `.lean` files only, so no file can `import` a `.brhn` file.
+  A new file in a project with `.brhn` files is a `.brhn` file and starts
+  with `import Burhan`. Burhan's arrows are typed `\from` (⟵) and `\mf` (↤).
+  Burhan's words are learned from its library, including the ones it
+  declares with `arSym "…"` (`و`, `أو`).
+* **Open a project from anywhere**, also in the browser versions (pip and
+  Docker): "فتح مجلد…" or **Ctrl+O** opens a window that walks the folders,
+  marks Lake projects (مشروع Lean) and folders with Burhan files (برهان), and
+  opens a folder (the whole Lake project that holds it) or a `.lean` /
+  `.brhn` file (its project, with that file in front). Recent projects are
+  one click away. `katib Examples.brhn` opens the file and its project.
+  With pip any folder of your computer can be opened; in Docker, the
+  folders under `/projects` (see `docker-compose.burhan.yml`).
+* **Windows that move.** The project panel (files) and the Lean panel
+  (goals and messages) have a title bar. Drag a handle to resize a panel;
+  drag its title to undock it into a floating window that you move
+  anywhere and resize from its corner; ⧉ undocks, ⇲ (or a double click on
+  the title) docks it back; × hides it, and the header buttons
+  (الملفات، الأهداف) show and hide the panels. The two files of the split
+  view have a handle between them too. Dialogs move by their title. The
+  layout is remembered; "الترتيب الأصلي" puts everything back. On a phone
+  the stacked layout stays as it was.
+
 ![Goals at the cursor](docs/screenshots/goals.png)
 
 ## Install it like Jupyter: `pip install katib`
@@ -23,7 +54,7 @@ Up to version 1.0, pip is the main way to install Katib. You need Python
 no Node, no Rust, no Docker.
 
 ```bash
-pip install katib-0.2.0-py3-none-any.whl     # until it is on PyPI; then: pip install katib
+pip install katib-0.3.0-py3-none-any.whl     # until it is on PyPI; then: pip install katib
 cd "C:\Users\hp UCGS.ma\Desktop\Lean arabic"   # any Lean project folder
 katib
 ```
@@ -134,13 +165,18 @@ Then open **http://localhost:8080** in your browser to get Katib.
   instead and says so in its output.
 * **Behind a network that inspects HTTPS** (some school or company
   networks), the downloads fail with certificate errors. Pass the network's
-  root certificate: `docker build --secret id=extra_ca,src=root-ca.pem -t burhan-editor:0.2.0 .`
+  root certificate: `docker build --secret id=extra_ca,src=root-ca.pem -t burhan-editor:0.3.0 .`
   then `docker compose up`.
 
-The browser version is the same editor as the desktop app; only the
-"open folder" button is missing, because the server decides which project
-is open (set `BURHAN_PROJECT=/projects/other` in `docker-compose.yml` to
-open another Lake project inside `burhan-projects`).
+The browser version is the same editor as the desktop app. Its
+"فتح مجلد…" button (Ctrl+O) browses the folders under `/projects`: every
+project inside `burhan-projects`, and every folder you mount there.
+`BURHAN_PROJECT=/projects/other` in `docker-compose.yml` picks the project
+that opens first.
+
+* **The Burhan language project** (the folder `Burhan` next to this one):
+  `docker compose -f docker-compose.yml -f docker-compose.burhan.yml up --build`
+  mounts it as `/projects/burhan` and opens it, `.brhn` files included.
 
 ![The editor on a phone-sized screen](docs/screenshots/phone.png)
 
@@ -158,13 +194,39 @@ open another Lake project inside `burhan-projects`).
 | Checking progress | Lean's `$/lean/fileProgress`, drawn as an orange bar in the gutter, plus a status line. |
 | Goal at the cursor | `$/lean/plainGoal` and `$/lean/plainTermGoal` on every cursor move. The panel is right to left with Arabic labels (الأهداف، النوع المتوقع، الرسائل); each hypothesis shows its names on the right and its type as a left-to-right isolate. |
 | Hover | Types and docs from the server. |
-| Files | File tree of the whole project, tabs, split view, Ctrl+S to save, Ctrl+Shift+S to save all, "فتح مجلد…" to open another Lean project. See "Projects with several files". |
+| Files | File tree of the whole project (`.lean` and `.brhn` files), tabs, split view, Ctrl+S to save, Ctrl+Shift+S to save all, "فتح مجلد…" (Ctrl+O) to open another project, a folder or a `.brhn` file, in every version. See "Projects with several files". |
+| Movable windows | Resize the panels with their handles, undock them into floating windows, move, hide and dock them back; the layout is remembered (`src/ui/layout.ts`). |
 | Server restarts | If Lean exits, the editor restarts it and reopens the file. |
 | Hamza check | A warning when two names in the file differ only in hamza, like `«أمر»` and `«امر»`. The names stay exactly as written; nothing is merged (`src/editor/hamza.ts`, see below). |
 | Plain Lean files | A file with no Arabic in it opens left to right, with line numbers on the left, like any Lean editor; goals, errors, hover and `\` input work the same. A file with Arabic opens right to left. Typing an Arabic comment into a plain file does not flip it; Ctrl+Alt+Shift+D or the direction button in the status bar (من اليمين / من اليسار) switches the whole file. The goal rows follow the file's direction; the panel's labels stay Arabic. |
 | Per-line direction | Ctrl+Alt+D flips the current line to the opposite of the file's direction (an English comment in an Arabic file, say). |
 
 ## What was tested, and what was not
+
+Version 0.3.0 (Burhan files, opening projects, windows that move), tested
+on Windows 11 in Docker (Linux containers):
+
+* **Unit tests** (`npm test`, 40): the 34 before, plus `.brhn` files in the
+  import graph and in import rewriting, words declared with `arSym`, and
+  `\from` / `\mf`. `tsc` and `vite build` pass.
+* **Python package** (9 tests): the 7 before, plus opening any folder (the
+  Lake project that holds it) or a `.brhn` file, and listing folders.
+* **39 checks in Chromium (Playwright), against real Lean 4.36.0** through
+  the Node bridge, on a copy of the Burhan repository: the folder window
+  (Lake and Burhan marks, no autosave copies, folders outside `/projects`
+  refused, the window dragged by its title), opening `Examples.brhn` and
+  its project, Lean checking it with no errors and showing `7` for
+  `احسب العدد + 2`, Burhan's 51 words and 9 tactics learned from its
+  library, `عرف` coloured as a keyword, undocking, moving and docking the
+  Lean panel, the layout kept after a reload, resizing the files panel and
+  the split, hiding panels, a new `.brhn` file, Ctrl+O, and the phone
+  layout. These checks found and fixed a bug in switching projects with
+  real Lean (the new server got the old files' `didClose` before its
+  `initialize` and stopped).
+
+Not tested in 0.3.0: the desktop app (the Rust changes for `.brhn` files and
+opening a file were not compiled here), the pip server on Windows itself
+(its tests ran on Linux), and Safari/WebKit.
 
 Version 0.2.0 (projects, files, pip), tested in a Linux sandbox:
 
@@ -274,7 +336,7 @@ npm run tauri build
 ```
 
 The installer lands in `src-tauri/target/release/bundle/`: `nsis/` on
-Windows (`Katib_0.2.0_x64-setup.exe`), `dmg/` on macOS, `deb/` and
+Windows (`Katib_0.3.0_x64-setup.exe`), `dmg/` on macOS, `deb/` and
 `appimage/` on Linux. This prototype's installer does **not** bundle Lean
 yet (that is phase 4), so Lean must be installed with elan. On first launch
 the installed app copies the starter project to `Documents/Burhan/hello`.
@@ -303,6 +365,8 @@ $env:BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"; npm run tauri dev
 |---|---|
 | `\` + name | math symbol (`\to` → `→`); Tab completes, Escape cancels |
 | Ctrl+S / Ctrl+Shift+S | save / save all |
+| Ctrl+O | open a project: a folder, or a `.lean` / `.brhn` file |
+| `\from` / `\mf` | Burhan's arrows `⟵` / `↤` |
 | F2 | rename the name under the cursor in every file (preview first) |
 | Ctrl+click on an import | open that file |
 | Ctrl+Alt+W | close the tab |
@@ -321,12 +385,15 @@ $env:BURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"; npm run tauri dev
 src/
   main.ts              app shell: file tree, tabs and split, editor, goals panel,
                        status bar, file commands (new, rename/move, delete, rename name)
+  project/sources.ts   which files are sources: .lean (modules) and .brhn (Burhan)
   project/imports.ts   import lines, file <-> module, the module graph
   project/vocabulary.ts  Burhan's words learned from macro/syntax/notation lines
   project/refactor.ts  edits across files: imports after a move, renaming a name
   ui/filetree.ts       file tree and its menu
   ui/relations.ts      imports / imported by, module map
   ui/preview.ts        preview of a change across files, small question windows
+  ui/layout.ts         movable windows: handles, floating panels, draggable dialogs
+  ui/folderpicker.ts   the "open a project" window of the browser versions
   editor/
     burhan.grammar     Lezer grammar (npm run grammar regenerates burhan.grammar.js)
     tokens.ts          nested comments, keyword lookup
