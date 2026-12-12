@@ -79,6 +79,9 @@ RUN --mount=type=secret,id=extra_ca,required=false \
         echo "leanprover/lean4:v$(lean --short-version 2>/dev/null || lean --version | sed -E 's/.*version ([0-9.]+[^ ,]*).*/\1/')" > lean-toolchain; \
         cat lean-toolchain; \
       fi; \
+      # The default Lean, for folders with no lean-toolchain file (a new folder
+      # with only .brhn files): without it lake stops with "no default toolchain".
+      elan default "$(cat lean-toolchain)"; \
       lake build; \
       cp lean-toolchain ../alburhan-arabic/lean-toolchain; \
       cd /opt/alburhan/alburhan; rm -rf .lake; \
