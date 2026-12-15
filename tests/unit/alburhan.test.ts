@@ -78,6 +78,15 @@ test("AlBurhan's words are learned from its library, `arSym` parsers included", 
   assert.ok(!v.keywords.includes("قيم"));
 });
 
+test("the table of Lean's words gives keywords and tactics", () => {
+  const v = learnVocabulary(new Map([["AlBurhan/Words.lean",
+    'def keywordWords : String := "\n-- أصناف\nصنف = class\nنوع_من% = type_of%\n"\n\ndef tacticWords : String := "\nأدخل = intro\nنقح\' = refine\'\n"\n\ndef leanWords : String := "\nمضمن = inline\n"\n']]));
+  assert.deepEqual(v.keywords, ["صنف"]);
+  assert.deepEqual(v.tactics, ["أدخل", "نقح'"]);
+  assert.equal(v.origin["صنف"], "AlBurhan/Words.lean:3");
+  assert.equal(v.origin["أدخل"], "AlBurhan/Words.lean:8");
+});
+
 test("hand-written parsers for tactics and commands", () => {
   const w = wordsInFile([
     '@[tactic_parser] def arSimp := leading_parser arSym "بسّط"',

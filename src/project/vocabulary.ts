@@ -13,6 +13,16 @@
 // changes in the language, the editor follows on the next load or save,
 // with no list to edit by hand. Words declared for the `tactic` category are
 // coloured as tactics, every other word as a keyword.
+//
+// AlBurhan also has a table with an Arabic word for every word of Lean
+// (AlBurhan/Words.lean), as text with one word on each line:
+//
+//   def keywordWords : String := "
+//   صنف = class
+//   مثيل = instance
+//   "
+//
+// `keywordWords` holds keywords and `tacticWords` tactics.
 
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 /** One Arabic word as the editor's grammar reads it (an ArabicIdent). */
@@ -24,6 +34,9 @@ const DECL = /^[ \t]*(?:@\[[^\]]*\][ \t]*)?(?:(?:scoped|local|private|protected)
 const PARSER_DECL = /^[ \t]*@\[[ \t]*(?:scoped[ \t]+)?(\w+)_parser\b[^\]]*\][ \t]*(?:(?:private|protected|partial|noncomputable)[ \t]+)*def\b/;
 /** Where a hand-written parser names its words: `arSym "و"`, `symbol "x"`, `nonReservedSymbol "x"`. */
 const PARSER_ATOM = /(?:\barSym|\bsymbol|\bnonReservedSymbol|&)[ \t]*"((?:[^"\\\n]|\\.)*)"/g;
+
+/** A table of words, as in AlBurhan/Words.lean (see above). */
+const TABLE = /^def (keyword|tactic)Words : String := "\r?\n([^"]*)"/gm;
 
 export interface Vocabulary {
   keywords: string[];
@@ -91,6 +104,15 @@ function categoryOf(decl: string, kind: string): string {
 export function wordsInFile(text: string, fileName = ""): { keywords: Map<string, string>; tactics: Map<string, string> } {
   const keywords = new Map<string, string>(), tactics = new Map<string, string>();
   if (!text.includes('"') || !ARABIC.test(text)) return { keywords, tactics };
+  for (const t of text.matchAll(TABLE)) {
+    const first = text.slice(0, t.index).split("\n").length;
+    t[2].split("\n").forEach((line, k) => {
+      const w = /^(\S+) = \S/.exec(line)?.[1];
+      if (!w || !ARABIC_WORD.test(w)) return;
+      const words = t[1] === "tactic" ? tactics : keywords;
+      if (!words.has(w)) words.set(w, `${fileName}:${first + 1 + k}`);
+    });
+  }
   const lines = stripComments(text).split("\n");
   for (let i = 0; i < lines.length; i++) {
     const m = DECL.exec(lines[i]);
