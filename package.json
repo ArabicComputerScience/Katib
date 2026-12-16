@@ -1,6 +1,6 @@
 {
   "name": "alburhan-editor",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "AlBurhan: a right-to-left editor for AlBurhan and Lean 4",
   "scripts": {
     "grammar": "lezer-generator src/editor/alburhan.grammar -o src/editor/alburhan.grammar.js",
