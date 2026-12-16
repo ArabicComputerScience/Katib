@@ -501,6 +501,7 @@ $env:ALBURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"; npm run tauri dev
 | Ctrl+S / Ctrl+Shift+S | save / save all |
 | Ctrl+O | open a project: a folder, or a `.lean` / `.brhn` file |
 | `\from` / `\mf` | AlBurhan's arrows `⟵` / `↤` |
+| «رموز مفضّلة» (under the goals) | click a symbol to write it at the cursor; each shows its `\` shortcut. Add your own by the symbol or its shortcut (`\to`), remove with ×. Starts with `↤` and `<=` |
 | F2 | rename the name under the cursor in every file (preview first) |
 | Ctrl+click on an import | open that file |
 | Ctrl+Alt+W | close the tab |

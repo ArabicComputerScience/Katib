@@ -318,6 +318,19 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 .goal-row.target { border-block-start: 1px dashed var(--border); margin-block-start: 4px; padding-block-start: 4px; }
 .turnstile { color: var(--teal); font-weight: 700; }
 .goal-row.case { font-family: var(--ui-font); color: var(--muted); font-size: 13px; }
+
+/* Favourite symbols */
+.symbol-list { list-style: none; margin: 0; padding-block: 0; padding-inline: 12px; }
+.symbol-row { display: flex; align-items: center; gap: 8px; margin-block-end: 4px; }
+.symbol-btn { flex: none; min-width: 44px; font-family: var(--code-font); font-size: 16px; line-height: 1.4; }
+.symbol-how { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; color: var(--muted); }
+.symbol-how kbd { font-family: var(--code-font); font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding-inline: 5px; }
+.symbol-remove { font: inherit; flex: none; border: none; background: none; color: var(--muted); cursor: pointer; padding-inline: 6px; }
+.symbol-remove:hover { color: var(--error); }
+.symbol-add { display: flex; gap: 6px; margin-block: 8px 4px; margin-inline: 12px; }
+.symbol-input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding-block: 2px; padding-inline: 8px; }
+.symbol-problem { margin-block: 0; margin-inline: 12px; font-size: 12px; color: var(--error); }
+.symbol-hint { margin-block: 0 8px; margin-inline: 12px; font-size: 12px; }
 .message { border-inline-start: 3px solid var(--info); padding-inline-start: 8px; margin-block-end: 8px; }
 .message.error { border-color: var(--error); }
 .message.warning { border-color: var(--warning); }

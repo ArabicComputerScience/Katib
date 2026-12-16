@@ -34,6 +34,7 @@ import { abbreviations, abbrevCompletions, typingAbbreviation } from "./editor/a
 import { hamzaCheck } from "./editor/hamza";
 import { alburhanKeywords, alburhanTactics, setProjectVocabulary, vocabularySource } from "./editor/keywords";
 import { GoalsPanel } from "./ui/goals";
+import { symbolsSection } from "./ui/symbols";
 import { progressGutter, setProcessing } from "./ui/progress";
 import { FileTree } from "./ui/filetree";
 import { RelationsPanel, showGraph } from "./ui/relations";
@@ -119,6 +120,19 @@ editorArea.append(panes[0].dom, panes[1].dom);
 let activePane: 0 | 1 = 0;
 
 const goals = new GoalsPanel();
+// Favourite symbols, right under the goals.
+goals.dom.querySelector(".panel-section")!.after(symbolsSection((text, cursor) => {
+  const view = currentView();
+  if (!view) return;
+  if (!view.state.readOnly) {
+    const { from, to } = view.state.selection.main;
+    view.dispatch({
+      changes: { from, to, insert: text }, selection: { anchor: from + cursor },
+      userEvent: "input.symbol", scrollIntoView: true,
+    });
+  }
+  view.focus();
+}));
 
 const statusBar = h("footer", "status-bar");
 const serverStatus = h("span", "status-server", ar.serverStarting);
