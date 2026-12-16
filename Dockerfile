@@ -32,7 +32,7 @@ RUN VITE_ALBURHAN_BRIDGE=same-origin npm run build
 # AlBurhan folder next to this one. Built below, it serves every project that has
 # no AlBurhan of its own, so .brhn files work anywhere (KATIB_ALBURHAN_LIB).
 FROM alpine:3.20 AS alburhan-git
-ARG ALBURHAN_GIT=https://github.com/ArabicComputerScience/Burahan.git
+ARG ALBURHAN_GIT=https://github.com/ArabicComputerScience/Alburhan.git
 ARG ALBURHAN_REF=main
 RUN --mount=type=secret,id=extra_ca,required=false \
     apk add --no-cache git ca-certificates >/dev/null; \

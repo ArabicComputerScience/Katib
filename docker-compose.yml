@@ -12,7 +12,7 @@ services:
       # or set KATIB_ALBURHAN_SRC=../AlBurhan to use the AlBurhan folder next to this one
       # (windows\katib.cmd and linux/katib.sh do that when it is there).
       additional_contexts:
-        alburhan-src: "${KATIB_ALBURHAN_SRC:-https://github.com/ArabicComputerScience/Burahan.git}"
+        alburhan-src: "${KATIB_ALBURHAN_SRC:-https://github.com/ArabicComputerScience/Alburhan.git}"
     image: alburhan-editor:0.3.0
     ports:
       # 0.0.0.0 lets a phone on the same Wi-Fi connect. Set ALBURHAN_BIND=127.0.0.1

@@ -399,5 +399,5 @@ and this file. Later commits add the bilingual licence section and
 TRADEMARKS.md, then version 0.3.0 (AlBurhan files, opening projects, movable
 windows). The repository is on GitHub:
 https://github.com/ArabicComputerScience/Katib (the AlBurhan language is
-https://github.com/ArabicComputerScience/Burahan). Commit messages end with
+https://github.com/ArabicComputerScience/Alburhan). Commit messages end with
 a `Co-Authored-By` line for Claude.

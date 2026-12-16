@@ -1,5 +1,5 @@
 // AlBurhan files (.brhn) and the AlBurhan library as Zouhair writes it
-// (github.com/ArabicComputerScience/Burahan): .brhn files are sources Lean
+// (github.com/ArabicComputerScience/Alburhan): .brhn files are sources Lean
 // checks but not modules; `arSym "و"` parsers declare words too; AlBurhan's
 // input arrows \from and \mf.
 import { test } from "node:test";
