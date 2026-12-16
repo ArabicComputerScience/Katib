@@ -29,7 +29,7 @@
   --hover: #e9eef0;
   --hover-2: #dde5e8;
   --row-line: #eef2f3;
-  --active-line: #f0f6f7;
+  --active-line: rgba(2, 101, 115, .07);  /* see-through: the selection is drawn under it */
   --active-gutter: #e3eef0;
   --selection: #cfe3e7;
   --goal-bg: #fcfdfd;
@@ -77,7 +77,7 @@
   --hover: #22303a;
   --hover-2: #2a3944;
   --row-line: #1f2a31;
-  --active-line: #1a2630;
+  --active-line: rgba(92, 198, 211, .1);
   --active-gutter: #1f2e38;
   --selection: #24505a;
   --goal-bg: #172026;
@@ -116,7 +116,7 @@
   --hover: #dfe9ec;
   --hover-2: #cfdde1;
   --row-line: #6b6b6b;
-  --active-line: #eaf3f5;
+  --active-line: rgba(0, 68, 77, .12);
   --active-gutter: #d4e6ea;
   --selection: #a9d3db;
   --goal-bg: #ffffff;
@@ -151,7 +151,7 @@
   --hover: #1e2d33;
   --hover-2: #2a3d45;
   --row-line: #7a7a7a;
-  --active-line: #10232a;
+  --active-line: rgba(127, 233, 247, .16);
   --active-gutter: #18323a;
   --selection: #2f6670;
   --goal-bg: #000000;
@@ -281,9 +281,11 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 .cm-editor { font-size: var(--code-size); background: var(--surface); color: var(--syn-name); }
 .cm-editor .cm-scroller { font-family: var(--code-font); line-height: 1.7; }
 .cm-editor.cm-focused { outline: none; }
-.cm-activeLine { background: var(--active-line); }
-.cm-activeLineGutter { background: var(--active-gutter); }
-.cm-gutters { background: var(--panel); border-inline-end: 1px solid var(--border); color: var(--muted); }
+/* ".cm-editor" in front: CodeMirror has its own light colours for these, which
+   win over a single class and stayed light in night mode. */
+.cm-editor .cm-activeLine { background: var(--active-line); }
+.cm-editor .cm-activeLineGutter { background: var(--active-gutter); }
+.cm-editor .cm-gutters { background: var(--panel); border-inline-end: 1px solid var(--border); color: var(--muted); }
 .cm-progress-gutter { width: 5px; }
 .cm-progress-gutter .cm-gutterElement { padding: 0; }
 .cm-processing { background: #f0a020; }
@@ -447,6 +449,9 @@ body.resizing .panel-bar, body.resizing .panel-bar * { cursor: grabbing !importa
 .cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent-bg); color: var(--on-accent); }
 .cm-editor .cm-panels { background: var(--panel); color: var(--text); }
 .cm-editor .cm-panels input, .cm-editor .cm-panels button { color: inherit; }
+.cm-editor .cm-panels .cm-button { background: var(--surface); border: 1px solid var(--border); }
+.cm-editor .cm-panels .cm-button:active { background: var(--hover-2); }
+.cm-editor .cm-panels .cm-textfield { background: var(--surface); border: 1px solid var(--border); }
 .cm-editor .cm-matchingBracket { background: var(--teal-soft); outline: 1px solid var(--teal); }
 .cm-editor .cm-searchMatch { background: var(--teal-soft); outline: 1px solid var(--teal); }
 input, select, textarea { color: var(--text); background: var(--surface); border-color: var(--border); }
