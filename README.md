@@ -1,4 +1,4 @@
-# كاتب · Katib, the AlBurhan editor (0.3.6)
+# كاتب · Katib, the AlBurhan editor (0.3.7)
 
 Katib (كاتب) is an editor for AlBurhan and Lean 4 that is right-to-left
 from the ground up: CodeMirror 6 talking to Lean's own language server

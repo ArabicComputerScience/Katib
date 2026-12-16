@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "alkatib"
-version = "0.3.6"
+version = "0.3.7"
 description = "Katib (كاتب): an Arabic, right-to-left editor for AlBurhan and Lean 4 that runs in your browser, like Jupyter."
 readme = "README.md"
 license = "Apache-2.0"
