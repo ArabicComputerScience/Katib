@@ -74,9 +74,7 @@ const projectLabel = h("bdi", "project-path");
 const openFolderBtn = h("button", "btn open-folder-btn", ar.openFolder);
 openFolderBtn.title = ar.openProjectHint;
 const windowTools = h("div", "window-tools");
-// Night mode, contrast and text size (also on a phone, unlike the window tools).
-const a11y = accessibilityMenu(() => { for (const d of docs.values()) d.view.requestMeasure(); });
-header.append(brand, projectSelect, projectLabel, openFolderBtn, windowTools, a11y);
+header.append(brand, projectSelect, projectLabel, openFolderBtn, windowTools);
 
 const sidebar = h("nav", "sidebar");
 const filesHead = h("div", "sidebar-head");
@@ -139,6 +137,9 @@ logToggle.onclick = () => { logPanel.hidden = !logPanel.hidden; };
 const body = h("div", "app-body");
 body.append(sidebar, editorArea, goals.dom);
 root.append(header, body, logPanel, statusBar);
+// Night mode, contrast and zoom (also on a phone, unlike the window tools).
+header.append(accessibilityMenu({ files: sidebar, editor: editorArea, goals: goals.dom },
+  () => { for (const d of docs.values()) d.view.requestMeasure(); }));
 
 // The project panel and the Lean panel can be resized, undocked and moved
 // freely, hidden, and docked back; dialogs move by their title.

@@ -197,7 +197,8 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 
 .sidebar { background: var(--panel); border-inline-end: 1px solid var(--border); overflow: auto; padding-block: 8px; }
 .sidebar h2, .goals-panel h2 { font-size: 12px; font-weight: 700; color: var(--muted); margin-block: 4px 8px; margin-inline: 12px; }
-.sidebar-head { display: flex; align-items: center; gap: 6px; padding-inline-end: 8px; }
+.sidebar .btn { white-space: nowrap; }
+.sidebar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-inline-end: 8px; }
 .sidebar-head h2 { flex: 1; }
 .btn.small { font-size: 12px; padding-block: 1px; padding-inline: 7px; }
 .lake-note { margin-inline: 12px; font-size: 12px; }
@@ -471,6 +472,13 @@ input, select, textarea { color: var(--text); background: var(--surface); border
 /* ---- Accessibility menu (src/ui/a11y.ts) ---------------------------------- */
 .a11y-wrap { position: relative; flex: none; display: flex; align-items: center; gap: 8px; }
 .zoom { display: flex; align-items: center; }
+/* Each area has its own zoom. A panel's title bar stays as it is, and a
+   coloured line marks the area that − and + change. */
+.sidebar > :not(.panel-bar) { zoom: var(--zoom-files, 1); }
+.goals-panel { --code-size: 16px; }
+.goals-panel > :not(.panel-bar) { zoom: var(--zoom-goals, 1); }
+.zoom-target > .panel-bar, .zoom-target .tab-bar { box-shadow: inset 0 -2px 0 var(--teal); }
+.zoom-target > .panel-bar .panel-title { color: var(--teal); }
 .zoom .btn { line-height: 1.2; padding-inline: 8px; border-radius: 0; }
 .zoom .zoom-out { font-weight: 700; border-radius: 6px 0 0 6px; }
 .zoom .zoom-in { font-weight: 700; border-radius: 0 6px 6px 0; }

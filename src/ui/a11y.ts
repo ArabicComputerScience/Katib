@@ -1,29 +1,37 @@
 // Accessibility: night mode, high contrast and the size of the code text.
 //
-// Two buttons in the header, − and +, make the code smaller and bigger; the
-// percentage between them goes back to 100%. A third opens a small menu. The choices are kept in
+// Two buttons in the header, − and +, zoom one area of the window: the files,
+// the editor or the goals, the one last clicked (or typed in). The percentage
+// between them goes back to 100%. A third button opens a small menu. The choices are kept in
 // localStorage ("katib.a11y") and applied as attributes on <html>:
 //   data-theme="light" | "dark"      (from "auto": the system's setting)
 //   data-contrast="normal" | "high"  (from "auto": the system's setting)
-//   --code-size: 12px … 40px         (the editor, goals and messages)
+//   --code-size: 12px … 40px         (the editor)
+//   --zoom-files, --zoom-goals       (the two panels: 0.75 … 2.5)
 // style.css defines every colour of the page and of the code from these.
 
 import { ar } from "../i18n";
 
 export type ThemeChoice = "auto" | "light" | "dark";
 export type ContrastChoice = "auto" | "normal" | "high";
-export interface A11ySettings { theme: ThemeChoice; contrast: ContrastChoice; codeSize: number }
+/** The three areas of the window, each with its own zoom. */
+export type Region = "files" | "editor" | "goals";
+/** Sizes are in px of code text; DEFAULTS.codeSize is 100%. */
+export interface A11ySettings { theme: ThemeChoice; contrast: ContrastChoice; codeSize: number; filesSize: number; goalsSize: number }
+const SIZE = { files: "filesSize", editor: "codeSize", goals: "goalsSize" } as const;
 
 const KEY = "katib.a11y";
-export const DEFAULTS: A11ySettings = { theme: "auto", contrast: "auto", codeSize: 16 };
+export const DEFAULTS: A11ySettings = { theme: "auto", contrast: "auto", codeSize: 16, filesSize: 16, goalsSize: 16 };
 const MIN = 12, MAX = 40, STEP = 2;
 
 export function loadSettings(): A11ySettings {
   try {
-    const s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    // Before 0.3.8 one size was for the editor and the goals.
+    const s = { ...DEFAULTS, goalsSize: saved.codeSize, ...saved };
     if (!["auto", "light", "dark"].includes(s.theme)) s.theme = DEFAULTS.theme;
     if (!["auto", "normal", "high"].includes(s.contrast)) s.contrast = DEFAULTS.contrast;
-    s.codeSize = Math.min(MAX, Math.max(MIN, Number(s.codeSize) || DEFAULTS.codeSize));
+    for (const k of Object.values(SIZE)) s[k] = Math.min(MAX, Math.max(MIN, Number(s[k]) || DEFAULTS[k]));
     return s;
   } catch { return { ...DEFAULTS }; }
 }
@@ -36,7 +44,7 @@ const systemHigh = media("(prefers-contrast: more)");
 export function effective(s: A11ySettings) {
   const theme = s.theme === "auto" ? (systemDark?.matches ? "dark" : "light") : s.theme;
   const contrast = s.contrast === "auto" ? (systemHigh?.matches ? "high" : "normal") : s.contrast;
-  return { theme, contrast, codeSize: s.codeSize };
+  return { theme, contrast, codeSize: s.codeSize, filesSize: s.filesSize, goalsSize: s.goalsSize };
 }
 
 export function applySettings(s: A11ySettings, root: HTMLElement = document.documentElement) {
@@ -44,6 +52,8 @@ export function applySettings(s: A11ySettings, root: HTMLElement = document.docu
   root.dataset.theme = e.theme;
   root.dataset.contrast = e.contrast;
   root.style.setProperty("--code-size", e.codeSize + "px");
+  root.style.setProperty("--zoom-files", String(e.filesSize / DEFAULTS.filesSize));
+  root.style.setProperty("--zoom-goals", String(e.goalsSize / DEFAULTS.goalsSize));
 }
 
 /** The code size after one step of zoom: 1 bigger, -1 smaller, 0 the original size. */
@@ -60,7 +70,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 
 /** The header button and its menu. `onChange` runs after each change (the
  *  editors measure their text again when its size changes). */
-export function accessibilityMenu(onChange: () => void = () => {}): HTMLElement {
+export function accessibilityMenu(regions: Record<Region, HTMLElement>, onChange: () => void = () => {}): HTMLElement {
   let settings = loadSettings();
   applySettings(settings);
   const save = () => {
@@ -88,20 +98,29 @@ export function accessibilityMenu(onChange: () => void = () => {}): HTMLElement 
   // Zoom, always in the header: − 100% +
   const zoom = el("div", "zoom");
   zoom.setAttribute("role", "group");
-  zoom.setAttribute("aria-label", ar.a11ySize);
   zoom.dir = "ltr";
-  const setSize = (step: -1 | 0 | 1) => { settings = { ...settings, codeSize: zoomed(settings.codeSize, step) }; save(); };
-  const zoomButton = (cls: string, text: string, title: string, step: -1 | 0 | 1) => {
+  let picked: Region = "editor";
+  /** The area that zoom changes; the editor when the picked panel is hidden. */
+  const region = (): Region => (regions[picked].hidden ? "editor" : picked);
+  const size = () => settings[SIZE[region()]];
+  const setSize = (step: -1 | 0 | 1) => { settings = { ...settings, [SIZE[region()]]: zoomed(size(), step) }; save(); };
+  const pick = (e: Event) => {
+    const hit = (Object.keys(regions) as Region[]).find((r) => e.target instanceof Node && regions[r].contains(e.target));
+    if (hit && hit !== picked) { picked = hit; render(); }
+  };
+  document.addEventListener("pointerdown", pick, true);
+  document.addEventListener("keydown", pick, true);
+  const shown = new MutationObserver(() => render());
+  for (const r of Object.values(regions)) shown.observe(r, { attributes: true, attributeFilter: ["hidden"] });
+  const zoomButton = (cls: string, text: string, step: -1 | 0 | 1) => {
     const b = el("button", "btn " + cls, text);
     b.type = "button";
-    b.title = title;
-    b.setAttribute("aria-label", title);
     b.onclick = () => setSize(step);
     return b;
   };
-  const zoomOut = zoomButton("zoom-out", "−", ar.a11ySmaller, -1);
-  const zoomReset = zoomButton("zoom-reset", "", ar.zoomReset, 0);
-  const zoomIn = zoomButton("zoom-in", "+", ar.a11yBigger, 1);
+  const zoomOut = zoomButton("zoom-out", "−", -1);
+  const zoomReset = zoomButton("zoom-reset", "", 0);
+  const zoomIn = zoomButton("zoom-in", "+", 1);
   zoom.append(zoomOut, zoomReset, zoomIn);
   wrap.append(zoom, button, menu);
 
@@ -127,11 +146,18 @@ export function accessibilityMenu(onChange: () => void = () => {}): HTMLElement 
   };
 
   const render = () => {
-    zoomReset.textContent = Math.round(settings.codeSize / DEFAULTS.codeSize * 100) + "%";
-    zoomReset.setAttribute("aria-label", `${ar.zoomReset} (${zoomReset.textContent})`);
+    const at = region(), px = size(), percent = Math.round(px / DEFAULTS.codeSize * 100) + "%";
+    for (const r of Object.keys(regions) as Region[]) regions[r].classList.toggle("zoom-target", r === at);
+    const name = ar.zoomRegion[at];
+    zoom.setAttribute("aria-label", `${ar.zoom}: ${name}`);
+    zoomReset.textContent = percent;
+    for (const [b, what] of [[zoomOut, ar.zoomOut], [zoomReset, ar.zoomReset], [zoomIn, ar.zoomIn]] as const) {
+      b.title = `${what}: ${name}`;
+      b.setAttribute("aria-label", b === zoomReset ? `${b.title} (${percent})` : b.title);
+    }
     // aria-disabled, not disabled: the button keeps the keyboard focus at the last step.
-    zoomOut.setAttribute("aria-disabled", String(settings.codeSize <= MIN));
-    zoomIn.setAttribute("aria-disabled", String(settings.codeSize >= MAX));
+    zoomOut.setAttribute("aria-disabled", String(px <= MIN));
+    zoomIn.setAttribute("aria-disabled", String(px >= MAX));
     menu.replaceChildren();
     menu.append(el("strong", "", ar.a11yTitle));
     menu.append(group<ThemeChoice>(ar.a11yTheme, [
@@ -142,20 +168,20 @@ export function accessibilityMenu(onChange: () => void = () => {}): HTMLElement 
     ], () => settings.contrast, (v) => { settings = { ...settings, contrast: v }; }));
 
     const fs = el("fieldset");
-    fs.append(el("legend", "", ar.a11ySize));
+    fs.append(el("legend", "", `${ar.zoom}: ${name}`));
     const row = el("div", "a11y-size");
     const minus = el("button", "a11y-choice a11y-smaller", "A−");
     minus.type = "button";
-    minus.title = ar.a11ySmaller;
-    minus.setAttribute("aria-label", ar.a11ySmaller);
-    minus.disabled = settings.codeSize <= MIN;
-    const out = el("output", "", settings.codeSize + "px");
+    minus.title = zoomOut.title;
+    minus.setAttribute("aria-label", zoomOut.title);
+    minus.disabled = px <= MIN;
+    const out = el("output", "", percent);
     out.setAttribute("aria-live", "polite");
     const plus = el("button", "a11y-choice a11y-bigger", "A+");
     plus.type = "button";
-    plus.title = ar.a11yBigger;
-    plus.setAttribute("aria-label", ar.a11yBigger);
-    plus.disabled = settings.codeSize >= MAX;
+    plus.title = zoomIn.title;
+    plus.setAttribute("aria-label", zoomIn.title);
+    plus.disabled = px >= MAX;
     minus.onclick = () => { setSize(-1); menu.querySelector<HTMLElement>(".a11y-smaller")?.focus(); };
     plus.onclick = () => { setSize(1); menu.querySelector<HTMLElement>(".a11y-bigger")?.focus(); };
     row.append(minus, out, plus);
