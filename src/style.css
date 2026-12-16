@@ -349,6 +349,7 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
   .editor-area.split .pane[data-pane="1"] { display: none; }
   .project-select { max-width: 130px; }
   .status-restart { display: none; }
+  .zoom .zoom-reset { display: none; }
   .goals-panel { border-inline-start: none; border-block-start: 2px solid var(--border); }
   .cm-editor { font-size: calc(var(--code-size) - 1px); }
   .status-bar { gap: 10px; padding-inline: 10px; flex-wrap: wrap; }
@@ -468,7 +469,13 @@ input, select, textarea { color: var(--text); background: var(--surface); border
 :root[data-contrast="high"] .cm-lintRange-error { text-decoration-thickness: 3px; }
 
 /* ---- Accessibility menu (src/ui/a11y.ts) ---------------------------------- */
-.a11y-wrap { position: relative; flex: none; }
+.a11y-wrap { position: relative; flex: none; display: flex; align-items: center; gap: 8px; }
+.zoom { display: flex; align-items: center; }
+.zoom .btn { line-height: 1.2; padding-inline: 8px; border-radius: 0; }
+.zoom .zoom-out { font-weight: 700; border-radius: 6px 0 0 6px; }
+.zoom .zoom-in { font-weight: 700; border-radius: 0 6px 6px 0; }
+.zoom .zoom-reset { min-width: 3.6em; text-align: center; border-inline-width: 0; }
+.zoom .btn[aria-disabled="true"] { opacity: .45; cursor: default; }
 .a11y-btn { font-size: 16px; line-height: 1; padding-inline: 8px; }
 .a11y-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 70; width: 290px;
   background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px;

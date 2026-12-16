@@ -1,10 +1,11 @@
 // Accessibility: night mode, high contrast and the size of the code text.
 //
-// A button in the header opens a small menu. The choices are kept in
+// Two buttons in the header, − and +, make the code smaller and bigger; the
+// percentage between them goes back to 100%. A third opens a small menu. The choices are kept in
 // localStorage ("katib.a11y") and applied as attributes on <html>:
 //   data-theme="light" | "dark"      (from "auto": the system's setting)
 //   data-contrast="normal" | "high"  (from "auto": the system's setting)
-//   --code-size: 12px … 28px         (the editor, goals and messages)
+//   --code-size: 12px … 40px         (the editor, goals and messages)
 // style.css defines every colour of the page and of the code from these.
 
 import { ar } from "../i18n";
@@ -15,7 +16,7 @@ export interface A11ySettings { theme: ThemeChoice; contrast: ContrastChoice; co
 
 const KEY = "katib.a11y";
 export const DEFAULTS: A11ySettings = { theme: "auto", contrast: "auto", codeSize: 16 };
-const MIN = 12, MAX = 28, STEP = 2;
+const MIN = 12, MAX = 40, STEP = 2;
 
 export function loadSettings(): A11ySettings {
   try {
@@ -43,6 +44,11 @@ export function applySettings(s: A11ySettings, root: HTMLElement = document.docu
   root.dataset.theme = e.theme;
   root.dataset.contrast = e.contrast;
   root.style.setProperty("--code-size", e.codeSize + "px");
+}
+
+/** The code size after one step of zoom: 1 bigger, -1 smaller, 0 the original size. */
+export function zoomed(codeSize: number, step: -1 | 0 | 1): number {
+  return step === 0 ? DEFAULTS.codeSize : Math.min(MAX, Math.max(MIN, codeSize + step * STEP));
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
@@ -78,7 +84,26 @@ export function accessibilityMenu(onChange: () => void = () => {}): HTMLElement 
   menu.setAttribute("role", "dialog");
   menu.setAttribute("aria-label", ar.a11yTitle);
   menu.hidden = true;
-  wrap.append(button, menu);
+
+  // Zoom, always in the header: − 100% +
+  const zoom = el("div", "zoom");
+  zoom.setAttribute("role", "group");
+  zoom.setAttribute("aria-label", ar.a11ySize);
+  zoom.dir = "ltr";
+  const setSize = (step: -1 | 0 | 1) => { settings = { ...settings, codeSize: zoomed(settings.codeSize, step) }; save(); };
+  const zoomButton = (cls: string, text: string, title: string, step: -1 | 0 | 1) => {
+    const b = el("button", "btn " + cls, text);
+    b.type = "button";
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.onclick = () => setSize(step);
+    return b;
+  };
+  const zoomOut = zoomButton("zoom-out", "−", ar.a11ySmaller, -1);
+  const zoomReset = zoomButton("zoom-reset", "", ar.zoomReset, 0);
+  const zoomIn = zoomButton("zoom-in", "+", ar.a11yBigger, 1);
+  zoom.append(zoomOut, zoomReset, zoomIn);
+  wrap.append(zoom, button, menu);
 
   /** A group of buttons of which one is chosen (radio buttons). */
   const group = <T extends string>(legend: string, options: [T, string, string?][], get: () => T, set: (v: T) => void) => {
@@ -102,6 +127,11 @@ export function accessibilityMenu(onChange: () => void = () => {}): HTMLElement 
   };
 
   const render = () => {
+    zoomReset.textContent = Math.round(settings.codeSize / DEFAULTS.codeSize * 100) + "%";
+    zoomReset.setAttribute("aria-label", `${ar.zoomReset} (${zoomReset.textContent})`);
+    // aria-disabled, not disabled: the button keeps the keyboard focus at the last step.
+    zoomOut.setAttribute("aria-disabled", String(settings.codeSize <= MIN));
+    zoomIn.setAttribute("aria-disabled", String(settings.codeSize >= MAX));
     menu.replaceChildren();
     menu.append(el("strong", "", ar.a11yTitle));
     menu.append(group<ThemeChoice>(ar.a11yTheme, [
@@ -126,8 +156,8 @@ export function accessibilityMenu(onChange: () => void = () => {}): HTMLElement 
     plus.title = ar.a11yBigger;
     plus.setAttribute("aria-label", ar.a11yBigger);
     plus.disabled = settings.codeSize >= MAX;
-    minus.onclick = () => { settings = { ...settings, codeSize: Math.max(MIN, settings.codeSize - STEP) }; save(); menu.querySelector<HTMLElement>(".a11y-smaller")?.focus(); };
-    plus.onclick = () => { settings = { ...settings, codeSize: Math.min(MAX, settings.codeSize + STEP) }; save(); menu.querySelector<HTMLElement>(".a11y-bigger")?.focus(); };
+    minus.onclick = () => { setSize(-1); menu.querySelector<HTMLElement>(".a11y-smaller")?.focus(); };
+    plus.onclick = () => { setSize(1); menu.querySelector<HTMLElement>(".a11y-bigger")?.focus(); };
     row.append(minus, out, plus);
     fs.append(row);
     menu.append(fs);

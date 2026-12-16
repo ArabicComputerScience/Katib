@@ -1,7 +1,7 @@
 // The accessibility settings: what <html> gets for each choice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applySettings, effective, DEFAULTS } from "../../src/ui/a11y";
+import { applySettings, effective, DEFAULTS, zoomed } from "../../src/ui/a11y";
 
 function fakeRoot() {
   const props: Record<string, string> = {};
@@ -24,4 +24,12 @@ test("'auto' follows the system (light and normal when it says nothing)", () => 
   assert.ok(["light", "dark"].includes(e.theme));
   assert.ok(["normal", "high"].includes(e.contrast));
   assert.equal(e.codeSize, 16);
+});
+
+test("zoom: one step at a time, inside its limits, and back to the original size", () => {
+  assert.equal(zoomed(16, 1), 18);
+  assert.equal(zoomed(16, -1), 14);
+  assert.equal(zoomed(40, 1), 40);
+  assert.equal(zoomed(12, -1), 12);
+  assert.equal(zoomed(30, 0), 16);
 });

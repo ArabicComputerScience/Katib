@@ -102,6 +102,7 @@ export const ar = {
   a11ySize: "حجم نص الشفرة",
   a11ySmaller: "تصغير النص",
   a11yBigger: "تكبير النص",
+  zoomReset: "الحجم الأصلي",
   a11yReset: "الإعدادات الأصلية",
   // Tabs and panes
   closeTab: "إغلاق",
