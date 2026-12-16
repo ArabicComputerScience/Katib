@@ -67,10 +67,11 @@ This is a working prototype, not a release yet.
   as left-to-right. Now Arabic code flows right to left with its brackets
   mirrored, `:=`, `=:` and the arrow `<=` keep their shape, and a comment
   stays at the end of its line.
-* **Operations read right to left too.** In `عرف جمع (س ص : عدد) : عدد =: س + ص`
-  the sum starts with `س` on the right, and so do `العدد > 3` and
-  `(ن + 1) * مضروب ن`. Only the digits of a number (`123`, `-3`) and the
-  letters of a Latin word keep their order (`src/editor/bidi.ts`). `<`, `>`,
+* **Arithmetic reads left to right.** In `عرف جمع (س ص : عدد) : عدد =: س + ص`
+  the line reads right to left, but `س + ص`, `10 - 4` or `(ن + 1) * مضروب ن`
+  (the signs `+ - * / % ^`) read as in mathematics; a call inside, such as
+  `مضروب ن`, stays right to left (`src/editor/bidi.ts`). Comparisons follow the
+  line: `<`, `>`,
   `≤` and `≥` are mirrored, as in Arabic mathematics. `<=` after `دالة`, `λ`
   or `|` is the function arrow and is shown as typed; elsewhere it is a
   comparison and is mirrored, so `≤` is clearer there.
@@ -285,7 +286,7 @@ that opens first.
 
 | Feature | How |
 |---|---|
-| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line with Arabic code reads right to left, operations included; numbers and Latin words are left-to-right isolates, and a line of English Lean is one, so `ℕ → ℕ` or `n + 0 = n` never flips in it (`src/editor/bidi.ts`). |
+| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line with Arabic code reads right to left; arithmetic, numbers and Latin words are left-to-right isolates, and a line of English Lean is one, so `ℕ → ℕ` or `n + 0 = n` never flips in it (`src/editor/bidi.ts`). |
 | Visual cursor motion | The Left arrow always moves left on screen, also across Arabic/Latin boundaries (CodeMirror's visual motion plus `bidiIsolatedRanges`). Backspace and Delete stay logical. |
 | AlBurhan/Lean highlighting | Lezer grammar (`src/editor/alburhan.grammar`): Lean and Arabic keywords, tactics, `«…»` names, Western and Arabic-Indic digits, strings, nested `/- -/` comments, math symbols, bracket matching and folding. |
 | Backslash math input | `\lambda` `\forall` `\to` `\N` `\l` → `λ ∀ → ℕ ←`, using Lean's own table from `@leanprover/unicode-input`. Pending input is underlined, a completion list appears after `\`, Tab completes, Escape cancels. Arabic aliases: `\لكل` → `∀`, `\يوجد` → `∃`, `\طبيعي` → `ℕ`, `\يستلزم` → `→` … (`src/editor/abbrev.ts`). |

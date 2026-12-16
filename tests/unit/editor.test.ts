@@ -54,41 +54,56 @@ test("bidi: a Latin-only line is one left-to-right run, then its comment", () =>
     [`L:theorem t (n : Nat) : n + 0 = n := by simp`, `L:-- note "x"`]);
 });
 
-test("bidi: Arabic code reads right to left, operations included", () => {
-  // Only `:=` and the numbers are isolated; the browser lays out the rest.
-  assert.deepEqual(runs("عرف مربع (س : عدد) : عدد := س * س"), ["L::="]);
-  assert.deepEqual(runs("عرف جمع (س ص : عدد) : عدد =: س + ص"), ["L:=:"]);
+test("bidi: Arabic code reads right to left, its arithmetic left to right", () => {
+  assert.deepEqual(runs("قيم 10 - 4"), ["L:10 - 4"]);
+  assert.deepEqual(runs("قيم 17 / 5 + 2 ^ 10"), ["L:17 / 5 + 2 ^ 10"]);
+  assert.deepEqual(runs("عرف مربع (س : عدد) : عدد := س * س"), ["L::=", "L:س * س"]);
+  assert.deepEqual(runs("عرف جمع (س ص : عدد) : عدد =: س + ص", true), ["A:س", "A:ص"]);
+  // Comparisons, `==` and arrows stay with the line and end the arithmetic.
   assert.deepEqual(runs("مبرهنة التناظر (أ ب : عدد) : أ = ب ⟵ ب = أ البرهان"), []);
-  assert.deepEqual(runs("تحقق مجموع 3 == 14"), ["L:3", "L:==", "L:14"]);
-  assert.deepEqual(runs("  | ن + 1 <= (ن + 1) * مضروب ن"), ["L:1", "L:<=", "L:1"]);
+  assert.deepEqual(runs("تحقق 10 - 4 == 6"), ["L:10 - 4", "L:==", "L:6"]);
+  assert.deepEqual(runs("قيم إذا س + 1 > 3 فإن 1 وإلا 2"), ["L:س + 1", "L:3", "L:1", "L:2"]);
+  assert.deepEqual(runs("قيم [1 + 2, 3]"), ["L:1 + 2", "L:3"]);
   assert.deepEqual(runs("  | 0 <= 0"), ["L:0", "L:<=", "L:0"]);
+});
+
+test("bidi: a call or a typed term inside arithmetic reads right to left", () => {
+  const all = (doc: string) => [...runs(doc), ...runs(doc, true)].sort();
+  assert.deepEqual(all("  | ن + 1 <= (ن + 1) * مضروب ن"),
+    ["L:ن + 1", "L:<=", "L:(ن + 1) * مضروب ن", "L:ن + 1", "A:ن", "A:(ن + 1)", "A:ن", "A:مضروب ن"].sort());
+  assert.deepEqual(all("قيم (-3 : عدد_صحيح) + 1"), ["L:(-3 : عدد_صحيح) + 1", "A:(-3 : عدد_صحيح)", "L:-3"].sort());
+  assert.deepEqual(all("قيم جمع 10 20 - 5"), ["L:جمع 10 20 - 5", "A:جمع 10 20", "L:10", "L:20"].sort());
+});
+
+test("bidi: signs that are not arithmetic", () => {
+  assert.deepEqual(runs("  تبسيط +سياقيا"), []);
+  assert.deepEqual(runs("  | `(مجموع [$س, $ب,*]) <= $ب").filter((r) => r.includes("*")), []);
 });
 
 test("bidi: a number keeps its digits in order, with its minus", () => {
   assert.deepEqual(runs("قيم جمع 123 3.5"), ["L:123", "L:3.5"]);
-  assert.deepEqual(runs("قيم -3 + 10"), ["L:-3", "L:10"]);
+  assert.deepEqual(runs("قيم -3 + 10"), ["L:-3 + 10"]);
   assert.deepEqual(runs("قيم مطلق (-3)"), ["L:-3"]);
-  assert.deepEqual(runs("قيم 10-4"), ["L:10", "L:4"]);
-  assert.deepEqual(runs("قيم س -4"), ["L:4"]);
+  assert.deepEqual(runs("قيم 10-4"), ["L:10-4"]);
 });
 
 test("bidi: the arrow <= keeps its shape, a comparison is mirrored", () => {
-  assert.deepEqual(runs("عرف مضاعف := دالة (س : عدد) <= 2 * س"), ["L::=", "L:<=", "L:2"]);
+  assert.deepEqual(runs("عرف مضاعف := دالة (س : عدد) <= 2 * س"), ["L::=", "L:<=", "L:2 * س"]);
   assert.deepEqual(runs("قيم إذا س <= 5 فإن 1 وإلا 2"), ["L:5", "L:1", "L:2"]);
   assert.deepEqual(runs("مبرهنة ر (أ ب : عبارة) : أ ← ب البرهان"), []);
 });
 
 test("bidi: a comment stays at the end of the line", () => {
-  assert.deepEqual(runs("قيم العدد + 2   -- 7"), ["L:2"]);
-  assert.deepEqual(runs("قيم العدد + 2   -- 7", true), ["A:-- 7"]);
-  assert.deepEqual(runs("قيم العدد - 9   -- -2"), ["L:9", "L:-2"]);
-  assert.deepEqual(runs("قيم مربع 5 -- يعطي 25"), ["L:5", "A:-- يعطي 25"]);
+  assert.deepEqual(runs("قيم العدد + 2   -- 7"), ["L:العدد + 2", "L:7"]);
+  assert.deepEqual(runs("قيم العدد + 2   -- 7", true).sort(), ["A:-- 7", "A:العدد"]);
+  assert.deepEqual(runs("قيم العدد - 9   -- -2"), ["L:العدد - 9", "L:-2"]);
+  assert.deepEqual(runs("قيم مربع 5 -- يعطي 25"), ["L:5", "A:-- يعطي 25", "L:25"]);
   assert.deepEqual(runs("قيم ليس خطأ -- true"), ["L:true"]);
   assert.deepEqual(runs("قيم ليس خطأ -- true", true), ["A:-- true"]);
 });
 
 test("bidi: a Latin word in Arabic code keeps its letters, not the line's order", () => {
-  assert.deepEqual(runs("مبرهنة t (n : Nat) : n + 0 = n البرهان"), ["L:t", "L:n", "L:Nat", "L:n", "L:0", "L:n"]);
+  assert.deepEqual(runs("مبرهنة t (n : Nat) : n + 0 = n البرهان"), ["L:t", "L:n", "L:Nat", "L:n + 0", "L:n"]);
   assert.deepEqual(runs("  | zero <= simp"), ["L:zero", "L:<=", "L:simp"]);
 });
 

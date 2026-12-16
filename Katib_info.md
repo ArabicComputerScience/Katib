@@ -142,8 +142,9 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
   `/opt/alburhan/alburhan`. The pip server does not do this yet.
 * **Right-to-left AlBurhan lines** (0.3.0): `computeIsolates` in
   `src/editor/bidi.ts`. Arabic tokens and the signs between them are left
-  to the browser's bidi in the RTL line (brackets and `<` mirror), operations
-  included; each number and each Latin word is an LTR isolate, and so are
+  to the browser's bidi in the RTL line (brackets and `<` mirror);
+  arithmetic is an LTR isolate, with RTL isolates for the calls in it; each
+  number and each Latin word is an LTR isolate, and so are
   multi-character signs (`:=`, `=:`, the arrow `<=`); a line of English Lean
   is one LTR isolate; comments have their own.
 * **Accessibility** (0.3.0): `src/ui/a11y.ts` sets `data-theme`,

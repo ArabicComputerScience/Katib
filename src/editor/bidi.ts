@@ -6,10 +6,10 @@
 // one Arabic comment does not flip the whole file; Ctrl-Alt-Shift-D (or the
 // button in the status bar) switches it by hand.
 //
-// Inside a line of Arabic code everything reads right to left, operations
-// included: `س + ص` starts with `س` on the right. The browser's own bidi
+// A line of Arabic code reads right to left, except arithmetic, which reads
+// left to right as in mathematics: `10 - 4`, `س / ص`. The browser's own bidi
 // algorithm does that, once the parts that are written from left to right
-// (the digits of a number, a Latin word) are isolated, so that they do not
+// (arithmetic, a number, a Latin word) are isolated, so that they do not
 // pull the signs around them along (see the rules above `computeIsolates`).
 // A line of English Lean is one left-to-right isolate. The same ranges are
 // given to `EditorView.bidiIsolatedRanges`, so cursor motion with the arrow
@@ -60,7 +60,11 @@ function leaves(state: EditorState, from: number, to: number): Leaf[] {
 //   * Arabic words, brackets and signs follow the line, right to left; the
 //     browser mirrors brackets and `<`, `>`, `≤`, `≥`, as Arabic
 //     mathematics needs.
-//   * A number keeps its digits in order: `123`, and `-3` with its minus.
+//   * Arithmetic (`+ - * / % ^`) reads left to right: `10 - 4`, `-3`,
+//     `(ن + 1) * مضروب ن`. What it is made of keeps its own direction: a call
+//     (`مضروب ن`) or a typed term (`(س : عدد)`) reads right to left inside.
+//     Comparisons, `==`, logic, arrows, commas and keywords end it.
+//   * A number keeps its digits in order: `123`.
 //   * A Latin word (`n`, `ℕ`, `Nat.succ`, `by`) or string keeps its letters in
 //     order; the words of the line still follow each other right to left.
 //   * A sign of more than one character (`:=`, `=:`, `==`) keeps its shape, and
@@ -78,7 +82,12 @@ const LATIN_KEYWORDS = new Set(["Keyword", "Tactic", "HashCommand"]);
 const KEYWORDS = new Set(["ArabicKeyword", "ArabicTactic", ...LATIN_KEYWORDS]);
 const FUN_START = new Set(["دالة", "λ", "fun", "|"]);
 const LETTER = /\p{L}/u;
-const NEGATIVE = /(^|[^\p{L}\p{N}_)\]])(-[0-9]+(?:\.[0-9]+)?)/gu;
+/** A calculation with numbers in a comment: `-3`, `10 - 4`. */
+const CALCULATION = /(^|[^\p{L}\p{N}_)\]])(-?[0-9]+(?:\.[0-9]+)?(?: *[-+*\/%^] *-?[0-9]+(?:\.[0-9]+)?)*)/gu;
+const CLOSE = ")]}⟩⦄";
+const ARITHMETIC = new Set(["+", "-", "*", "/", "%", "^", "÷"]);
+/** Signs that belong to an operand: `.أحمر`, `$س`, `@ف`, `· + 1`. */
+const INSIDE = new Set([".", "$", "@", "!", "?", "#", "·"]);
 
 type Tok = { from: number; to: number; name: string; text: string };
 
@@ -100,21 +109,69 @@ function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
     for (const t of toks) if (ARABIC.test(t.text)) add(t.from, t.to, t.name === "String" ? autoIsolate : rtlWord);
     return;
   }
+  // The function arrows `<=`, and the closing bracket of each opening one.
+  const arrows = new Set<number>(), closes = new Map<number, number>(), open: number[] = [];
   let expectArrow = false;
   toks.forEach((t, k) => {
     const arrow = t.text === "=>" || t.text === "<=" && expectArrow;
+    if (arrow) arrows.add(k);
     if (FUN_START.has(t.text)) expectArrow = true;
     else if (arrow || t.text === "↤") expectArrow = false;
-    if (t.name === "Number") {
-      // `-3` is one number: a minus right before it, with nothing to subtract from.
-      const minus = toks[k - 1], before = toks[k - 2];
-      const negative = minus?.text === "-" && minus.to === t.from &&
-        (!before || KEYWORDS.has(before.name) || SIGNS.has(before.name) || OPEN.includes(before.text));
-      add(negative ? minus.from : t.from, t.to, ltrRun);
-    } else if (t.name === "String" && ARABIC.test(t.text)) add(t.from, t.to, autoIsolate);
-    else if (strongLtr(t)) add(t.from, t.to, ltrRun);
-    else if (SIGNS.has(t.name) && t.to - t.from > 1 && (arrow || !/[<>]/.test(t.text))) add(t.from, t.to, ltrRun);
+    if (OPEN.includes(t.text)) open.push(k);
+    else if (CLOSE.includes(t.text) && open.length) closes.set(open.pop()!, k);
   });
+
+  const arithmetic = (k: number) => {
+    const t = toks[k], before = toks[k - 1], after = toks[k + 1];
+    if (!ARITHMETIC.has(t.text)) return false;
+    const gapBefore = !before || before.to < t.from, gapAfter = !after || after.from > t.to;
+    // Repetition in a macro (`$س,*`, `حد* `) and an option (`+سياقيا`) are not arithmetic.
+    return !(!gapBefore && (gapAfter || SIGNS.has(after.name) || CLOSE.includes(after.text))) &&
+      !(t.text === "+" && gapBefore && !gapAfter);
+  };
+  /** One token in a right-to-left context. */
+  const word = (k: number) => {
+    const t = toks[k];
+    if (t.name === "String" && ARABIC.test(t.text)) add(t.from, t.to, autoIsolate);
+    else if (t.name === "Number" || strongLtr(t)) add(t.from, t.to, ltrRun);
+    // A sign keeps its shape, except a comparison, which is mirrored like `<`.
+    else if (SIGNS.has(t.name) && t.to - t.from > 1 && (arrows.has(k) || !/[<>]/.test(t.text))) add(t.from, t.to, ltrRun);
+  };
+  /** Tokens lo to hi in a right-to-left context, split into operands
+   *  ([from, to]: one token, or a bracket with its contents). */
+  const walk = (lo: number, hi: number) => {
+    let run: [number, number][] = [];
+    const end = () => { expression(run); run = []; };
+    for (let k = lo; k <= hi; k++) {
+      const t = toks[k], close = closes.get(k);
+      if (close !== undefined && close <= hi) { run.push([k, close]); k = close; }
+      else if (KEYWORDS.has(t.name) || OPEN.includes(t.text) || CLOSE.includes(t.text) ||
+        SIGNS.has(t.name) && !INSIDE.has(t.text) && !arithmetic(k)) { end(); word(k); }
+      else run.push([k, k]);
+    }
+    end();
+  };
+  const plain = (items: [number, number][]) => {
+    for (const [a, b] of items) if (a === b) word(a); else walk(a + 1, b - 1);
+  };
+  const expression = (items: [number, number][]) => {
+    const op = (i: number) => items[i][0] === items[i][1] && arithmetic(items[i][0]);
+    let a = 0, b = items.length - 1;
+    while (a <= b && op(a) && toks[items[a][0]].text !== "-") a++;
+    while (b >= a && op(b)) b--;
+    if (!items.slice(a, b + 1).some((_, i) => op(a + i))) { plain(items); return; }
+    add(toks[items[a][0]].from, toks[items[b][1]].to, ltrRun);
+    for (let i = a; i <= b; i++) {
+      if (op(i)) continue;
+      const first = i;
+      while (i < b && !op(i + 1)) i++;
+      const operand = items.slice(first, i + 1), [x, y] = [operand[0][0], items[i][1]];
+      if (x === y) { // one word or number
+        if (ARABIC.test(toks[x].text)) add(toks[x].from, toks[x].to, toks[x].name === "String" ? autoIsolate : rtlWord);
+      } else { add(toks[x].from, toks[y].to, rtlWord); plain(operand); }
+    }
+  };
+  walk(0, toks.length - 1);
 }
 
 export function computeIsolates(state: EditorState, from: number, to: number): DecorationSet {
@@ -142,7 +199,7 @@ export function computeIsolates(state: EditorState, from: number, to: number): D
             add(a, b, rtlWord);
             add(a + after[0].length, b, ltrRun);
           } else add(a, b, arabic ? autoIsolate : letters || !rtlFile ? ltrRun : rtlWord);
-          if (arabic || !letters && rtlFile) for (const m of text.matchAll(NEGATIVE))
+          if (arabic || !letters && rtlFile) for (const m of text.matchAll(CALCULATION))
             add(a + m.index! + m[1].length, a + m.index! + m[0].length, ltrRun);
         } else toks.push({ from: a, to: b, name: leaf.name, text });
       }
