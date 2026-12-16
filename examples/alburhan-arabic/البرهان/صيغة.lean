@@ -38,6 +38,16 @@ macro "خطأ" : term => `(false)
 
 /-! ## تكتيكات -/
 
+/- أول كلمة في التكتيك يقرؤها Lean اسمًا عاديًا، والحروف العربية ليست من حروف
+الأسماء في Lean العادي. لذلك نسجل كلمات التكتيكات هنا أولًا. عندما تضيف تكتيكًا
+جديدًا أضف كلمته هنا أيضًا. -/
+declare_syntax_cat arabic_tactic_word
+syntax "بالانعكاس" : arabic_tactic_word
+syntax "بالتبسيط" : arabic_tactic_word
+syntax "بالحساب" : arabic_tactic_word
+syntax "افتح" : arabic_tactic_word
+syntax "قدم" : arabic_tactic_word
+
 /-- `بالانعكاس` تعني `rfl`. -/
 macro "بالانعكاس" : tactic => `(tactic| rfl)
 

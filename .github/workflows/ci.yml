@@ -1,5 +1,5 @@
-# Type check, unit tests and the web build (npm), and the pip package's
-# tests (Python).
+# Type check, unit tests and the web build (npm), the pip package's tests
+# (Python), and the example projects (Lean).
 name: CI
 
 on:
@@ -35,3 +35,16 @@ jobs:
           python -m unittest discover -s tests/python
         env:
           PYTHONPATH: python
+
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The example projects build without errors
+        run: |
+          (cd examples/alburhan-arabic && lake build)
+          (cd examples/hello && lake build)

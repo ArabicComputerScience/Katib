@@ -135,11 +135,12 @@ export function wordsInFile(text: string, fileName = ""): { keywords: Map<string
     const kind = m![1];
     // Options such as `(name := x)` or `(priority := high)` are not part of the syntax.
     decl = decl.replace(/\((?:name|priority|kind)\s*:=[^()"]*\)/g, (o) => " ".repeat(o.length));
-    const cat = categoryOf(decl, kind);
+    // `tactic`, or a category of tactic words (arabic_tactic_word in the example project).
+    const tactic = /tactic/.test(categoryOf(decl, kind));
     for (const atom of atomsOf(decl, kind)) {
       for (const w of wordsOf(atom)) {
         const where = `${fileName}:${i + 1}`;
-        if (cat === "tactic") { if (!tactics.has(w)) tactics.set(w, where); }
+        if (tactic) { if (!tactics.has(w)) tactics.set(w, where); }
         else if (!keywords.has(w)) keywords.set(w, where);
       }
     }

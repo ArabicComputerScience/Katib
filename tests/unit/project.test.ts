@@ -52,7 +52,10 @@ test("an import cycle does not hang", () => {
 test("the language's words are learned from macro and syntax lines", () => {
   const v = learnVocabulary(arabicProject());
   for (const k of ["عرف", "دالة", "قيم", "مبرهنة", "البرهان", "اذا", "فان", "والا", "خطأ"]) assert.ok(v.keywords.includes(k), k);
-  for (const t of ["بالانعكاس", "بالتبسيط", "بالحساب", "قدم"]) assert.ok(v.tactics.includes(t), t);
+  for (const t of ["بالانعكاس", "بالتبسيط", "بالحساب", "افتح", "قدم"]) {
+    assert.ok(v.tactics.includes(t), t);
+    assert.ok(!v.keywords.includes(t), t);
+  }
   assert.equal(v.origin["عرف"], "البرهان/صيغة.lean:10");
   // Words in comments, in macro_rules quotations and in use sites are not declarations.
   assert.ok(!v.keywords.includes("كاتب"));
