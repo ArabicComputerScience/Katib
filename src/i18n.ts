@@ -38,6 +38,8 @@ export const ar = {
   checking: (line: number) => `جارٍ التحقق… السطر ${line}`,
   checked: "تم التحقق",
   position: (line: number, col: number) => `السطر ${line}، العمود ${col}`,
+  save: "حفظ",
+  saveHint: "حفظ الملف الحالي (Ctrl+S)، ولحفظ كل الملفات: Ctrl+Shift+S",
   saved: "محفوظ",
   unsaved: "غير محفوظ",
   saveFailed: "تعذّر الحفظ",

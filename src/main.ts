@@ -73,8 +73,13 @@ projectSelect.title = ar.project;
 const projectLabel = h("bdi", "project-path");
 const openFolderBtn = h("button", "btn open-folder-btn", ar.openFolder);
 openFolderBtn.title = ar.openProjectHint;
+// Saves the current file, like Ctrl+S; it can be pressed only when there is something to save.
+const saveBtn = h("button", "btn save-btn", ar.save);
+saveBtn.title = ar.saveHint;
+saveBtn.disabled = true;
+saveBtn.onclick = () => { void save(); currentView()?.focus(); };
 const windowTools = h("div", "window-tools");
-header.append(brand, projectSelect, projectLabel, openFolderBtn, windowTools);
+header.append(brand, projectSelect, projectLabel, openFolderBtn, saveBtn, windowTools);
 
 const sidebar = h("nav", "sidebar");
 const filesHead = h("div", "sidebar-head");
@@ -543,6 +548,7 @@ function renderTabs() {
   }
   const doc = currentDoc();
   saveStatus.textContent = !doc ? "" : doc.readOnly ? ar.readOnly : doc.dirty ? ar.unsaved : ar.saved;
+  saveBtn.disabled = !doc?.dirty || doc.readOnly;
 }
 
 function renderTree() {
@@ -576,11 +582,12 @@ async function saveDoc(doc: Doc): Promise<boolean> {
   try {
     await host.writeFile(doc.rel, text);
   } catch (e) {
-    saveStatus.textContent = ar.saveFailed;
+    note(`${ar.saveFailed}: ${doc.title}`);
     log(String(e));
     return false;
   }
-  doc.dirty = false;
+  // Text typed while the file was being written is not saved yet.
+  doc.dirty = doc.view.state.doc.toString() !== text;
   if (doc.lean) {
     contents.set(doc.rel, text);
     conn.didSave(doc.uri);

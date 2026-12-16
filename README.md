@@ -294,7 +294,7 @@ that opens first.
 | Checking progress | Lean's `$/lean/fileProgress`, drawn as an orange bar in the gutter, plus a status line. |
 | Goal at the cursor | `$/lean/plainGoal` and `$/lean/plainTermGoal` on every cursor move. The panel is right to left with Arabic labels (الأهداف، النوع المتوقع، الرسائل); each hypothesis shows its names on the right and its type as a left-to-right isolate. |
 | Hover | Types and docs from the server. |
-| Files | File tree of the whole project (`.lean` and `.brhn` files), tabs, split view, Ctrl+S to save, Ctrl+Shift+S to save all, "فتح مجلد…" (Ctrl+O) to open another project, a folder or a `.brhn` file, in every version. See "Projects with several files". |
+| Files | File tree of the whole project (`.lean` and `.brhn` files), tabs, split view, the «حفظ» button or Ctrl+S to save, Ctrl+Shift+S to save all, "فتح مجلد…" (Ctrl+O) to open another project, a folder or a `.brhn` file, in every version. See "Projects with several files". |
 | Movable windows | Resize the panels with their handles, undock them into floating windows, move, hide and dock them back; the layout is remembered (`src/ui/layout.ts`). |
 | Server restarts | If Lean exits, the editor restarts it and reopens the file. |
 | Hamza check | A warning when two names in the file differ only in hamza, like `«أمر»` and `«امر»`. The names stay exactly as written; nothing is merged (`src/editor/hamza.ts`, see below). |
