@@ -6,21 +6,20 @@
 // one Arabic comment does not flip the whole file; Ctrl-Alt-Shift-D (or the
 // button in the status bar) switches it by hand.
 //
-// Inside a line, the Unicode bidi algorithm alone would scramble Lean
-// expressions such as `n + 0 = n` or `(n : ℕ)` (brackets and signs get
-// reordered around Arabic words). So Latin stretches are shown as
-// left-to-right isolates, while AlBurhan code written in Arabic, with its
-// brackets and signs, flows right to left like Arabic text (see the rules
-// above `computeIsolates`). The same ranges are given to
-// `EditorView.bidiIsolatedRanges`, so cursor motion with the arrow keys
-// follows what is on screen.
+// Inside a line of Arabic code everything reads right to left, operations
+// included: `س + ص` starts with `س` on the right. The browser's own bidi
+// algorithm does that, once the parts that are written from left to right
+// (the digits of a number, a Latin word) are isolated, so that they do not
+// pull the signs around them along (see the rules above `computeIsolates`).
+// A line of English Lean is one left-to-right isolate. The same ranges are
+// given to `EditorView.bidiIsolatedRanges`, so cursor motion with the arrow
+// keys follows what is on screen.
 
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, Direction, keymap } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import { Prec, StateEffect, StateField, type EditorState } from "@codemirror/state";
 
-const ARABIC_SIDE = new Set(["ArabicKeyword", "ArabicTactic"]);
-const OWN_ISOLATE = new Set(["LineComment", "BlockComment", "DocComment", "String"]);
+const COMMENTS = new Set(["LineComment", "BlockComment", "DocComment"]);
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 
 const ltrRun = Decoration.mark({
@@ -33,9 +32,8 @@ const autoIsolate = Decoration.mark({
   attributes: { dir: "auto" },
   bidiIsolate: null,
 });
-// An Arabic name inside an operation: its own right-to-left island, so the
-// operation around it keeps its left-to-right order (without it, `+` between
-// two Arabic names, or a number next to one, would take their direction).
+// An Arabic name inside a line of English Lean: its own right-to-left island,
+// so the line keeps its order. Also a comment with no letters (`-- 6`).
 const rtlWord = Decoration.mark({
   class: "cm-rtl-word",
   attributes: { dir: "rtl" },
@@ -57,197 +55,100 @@ function leaves(state: EditorState, from: number, to: number): Leaf[] {
   return out;
 }
 
-// Which tokens keep their own direction inside a right-to-left line:
+// In a line of Arabic code (or of signs and numbers only, or a case `| …`):
 //
-//   * Arabic-side: Arabic keywords and tactics, and every token whose text is
-//     Arabic (names such as `مربع` or `س`, «quoted» Arabic names, Arabic
-//     digits). They and the signs between them follow the line, right to
-//     left, so `(س : عدد)` reads like Arabic and its brackets are mirrored by
-//     the browser, as Arabic text needs.
-//   * Strong left-to-right: tokens with a Latin, Greek or other non-Arabic
-//     letter (`n`, `ℕ`, `Nat.succ`, `by`, `#eval`). Between two Arabic-side
-//     tokens, the stretch from the first to the last such token is one
-//     left-to-right isolate, widened to take in the brackets it opens or
-//     closes, so `(n : ℕ) : n + 0 = n` is never scrambled.
-//   * Neutral: operators, math signs, punctuation, brackets, Latin digits.
-//     Outside a left-to-right stretch they follow the line. A sign of more
-//     than one character (`:=`, `=>`, `<-`) gets its own small isolate, so
-//     it keeps its shape (`:=`, not `=:`).
-//   * Operations (`س * س + 1`) are left to right too: see `operations`.
-//   * Comments end the expression: they get their own isolate (direction
-//     from their text), so `-- 7` stays at the end of the line instead of
-//     slipping between `+` and `2`.
-const OPEN = "([{⟨⦃", CLOSE = ")]}⟩⦄";
+//   * Arabic words, brackets and signs follow the line, right to left; the
+//     browser mirrors brackets and `<`, `>`, `≤`, `≥`, as Arabic
+//     mathematics needs.
+//   * A number keeps its digits in order: `123`, and `-3` with its minus.
+//   * A Latin word (`n`, `ℕ`, `Nat.succ`, `by`) or string keeps its letters in
+//     order; the words of the line still follow each other right to left.
+//   * A sign of more than one character (`:=`, `=:`, `==`) keeps its shape, and
+//     so do `=>` and the function arrow `<=` (after `دالة`, `λ`, `fun` or `|`).
+//     Elsewhere `<=` is a comparison, mirrored like `<`.
+//
+// A line with no Arabic, or one that begins with an English keyword of Lean
+// (`theorem جمع …`), is English Lean: one left-to-right isolate.
+//
+// A comment ends the code: it has its own isolate, with the direction of its
+// text, or of the line when it has no letters, so `-- 7` stays at the end.
+const OPEN = "([{⟨⦃";
 const SIGNS = new Set(["Operator", "MathSymbol", "Punct"]);
+const LATIN_KEYWORDS = new Set(["Keyword", "Tactic", "HashCommand"]);
+const KEYWORDS = new Set(["ArabicKeyword", "ArabicTactic", ...LATIN_KEYWORDS]);
+const FUN_START = new Set(["دالة", "λ", "fun", "|"]);
 const LETTER = /\p{L}/u;
-
-function strongLtr(name: string, text: string): boolean {
-  if (ARABIC.test(text)) return false;
-  if (name === "String" || name === "Char") return true;
-  return [...text].some((c) => LETTER.test(c));
-}
+const NEGATIVE = /(^|[^\p{L}\p{N}_)\]])(-[0-9]+(?:\.[0-9]+)?)/gu;
 
 type Tok = { from: number; to: number; name: string; text: string };
 
-/** Index of the bracket that closes run[k] (an opener), or -1. */
-function closerOf(run: Tok[], k: number): number {
-  let depth = 0;
-  for (let j = k; j < run.length; j++) {
-    if (OPEN.includes(run[j].text)) depth++;
-    else if (CLOSE.includes(run[j].text) && --depth === 0) return j;
-  }
-  return -1;
-}
-/** Index of the bracket that opens run[k] (a closer), or -1. */
-function openerOf(run: Tok[], k: number): number {
-  let depth = 0;
-  for (let j = k; j >= 0; j--) {
-    if (CLOSE.includes(run[j].text)) depth++;
-    else if (OPEN.includes(run[j].text) && --depth === 0) return j;
-  }
-  return -1;
+function strongLtr(t: Tok): boolean {
+  return !ARABIC.test(t.text) && (t.name === "String" || t.name === "Char" || LETTER.test(t.text));
 }
 
-/** The left-to-right stretch of a run: first to last strong token, widened to
- *  its brackets. Null when the run has no strong token. */
-function ltrCore(run: Tok[]): [number, number] | null {
-  let lo = run.findIndex((t) => strongLtr(t.name, t.text));
-  if (lo < 0) return null;
-  let hi = run.length - 1;
-  while (!strongLtr(run[hi].name, run[hi].text)) hi--;
-  for (let changed = true; changed;) {
-    changed = false;
-    for (let k = lo; k <= hi; k++) {
-      if (OPEN.includes(run[k].text)) {
-        const j = closerOf(run, k);
-        if (j > hi) { hi = j; changed = true; }
-      } else if (CLOSE.includes(run[k].text)) {
-        const j = openerOf(run, k);
-        if (j >= 0 && j < lo) { lo = j; changed = true; }
-      }
-    }
+type Add = (from: number, to: number, value: Decoration) => void;
+
+/** The isolates of one line's code (its tokens, without comments). */
+function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
+  if (!toks.length) return;
+  const first = toks[0];
+  const arabic = toks.some((t) => ARABIC.test(t.text));
+  const english = !rtlFile || first.text !== "|" && toks.some(strongLtr) &&
+    (!arabic || LATIN_KEYWORDS.has(first.name) && strongLtr(first));
+  if (english) {
+    add(first.from, toks[toks.length - 1].to, ltrRun);
+    for (const t of toks) if (ARABIC.test(t.text)) add(t.from, t.to, t.name === "String" ? autoIsolate : rtlWord);
+    return;
   }
-  return [lo, hi];
-}
-
-// Operations read as in English, left to right, even with Arabic operands:
-// a stretch of operands (names, numbers, brackets) joined by an arithmetic,
-// comparison or logic sign (`س * س + 1`, `أ = ب`, `ن ≤ 5`) is one
-// left-to-right isolate. Keywords, `:`, `:=`/`=:`, the arrows (`→`, `←`, `⟵`,
-// `=>`, `↤`), commas and `|` end an operation, so the statement around it
-// still reads right to left. `<=` is the function arrow right after `دالة`,
-// `λ`, `fun` or `|` (as in `دالة س <= س + 1`) and a comparison elsewhere.
-const SEP = new Set([":", ":=", "=:", "=>", "↤", "↦", "→", "←", "⟵", "⟶", "|", ";", "."]);
-const FUN_START = new Set(["دالة", "λ", "fun", "|"]);
-const UNARY = new Set(["-", "¬", "!"]);
-const BREAKS = new Set(["ArabicKeyword", "ArabicTactic", "Keyword", "Tactic", "HashCommand", "Punct"]);
-
-/** Token-index ranges [lo, hi] of the operations in one line's code tokens
- *  (null marks a comment, which ends the code). */
-function operations(toks: (Tok | null)[]): [number, number][] {
-  const out: [number, number][] = [];
-  let seg: number[] = [];
-  const isOp = (t: Tok) => SIGNS.has(t.name) && t.name !== "Punct" && !SEP.has(t.text);
-  const piece = (ix: number[]) => {
-    let a = 0, b = ix.length - 1;
-    while (a <= b && isOp(toks[ix[a]]!) && !UNARY.has(toks[ix[a]]!.text)) a++;
-    while (b >= a && isOp(toks[ix[b]]!)) b--;
-    if (b > a && ix.slice(a, b + 1).some((k) => isOp(toks[k]!))) out.push([ix[a], ix[b]]);
-  };
-  const end = () => {
-    // Split at brackets that do not close inside the segment.
-    const stack: number[] = [], bad = new Set<number>();
-    seg.forEach((k, n) => {
-      const t = toks[k]!.text;
-      if (OPEN.includes(t)) stack.push(n);
-      else if (CLOSE.includes(t)) { if (stack.length) stack.pop(); else bad.add(n); }
-    });
-    stack.forEach((n) => bad.add(n));
-    let cur: number[] = [];
-    seg.forEach((k, n) => { if (bad.has(n)) { piece(cur); cur = []; } else cur.push(k); });
-    piece(cur);
-    seg = [];
-  };
   let expectArrow = false;
   toks.forEach((t, k) => {
-    if (!t) { end(); return; }
-    const arrow = t.text === "<=" && expectArrow;
+    const arrow = t.text === "=>" || t.text === "<=" && expectArrow;
     if (FUN_START.has(t.text)) expectArrow = true;
-    else if (arrow || t.text === "=>" || t.text === "↤") expectArrow = false;
-    if (arrow || BREAKS.has(t.name) || (SIGNS.has(t.name) && SEP.has(t.text))) end();
-    else seg.push(k);
+    else if (arrow || t.text === "↤") expectArrow = false;
+    if (t.name === "Number") {
+      // `-3` is one number: a minus right before it, with nothing to subtract from.
+      const minus = toks[k - 1], before = toks[k - 2];
+      const negative = minus?.text === "-" && minus.to === t.from &&
+        (!before || KEYWORDS.has(before.name) || SIGNS.has(before.name) || OPEN.includes(before.text));
+      add(negative ? minus.from : t.from, t.to, ltrRun);
+    } else if (t.name === "String" && ARABIC.test(t.text)) add(t.from, t.to, autoIsolate);
+    else if (strongLtr(t)) add(t.from, t.to, ltrRun);
+    else if (SIGNS.has(t.name) && t.to - t.from > 1 && (arrow || !/[<>]/.test(t.text))) add(t.from, t.to, ltrRun);
   });
-  end();
-  return out;
 }
 
 export function computeIsolates(state: EditorState, from: number, to: number): DecorationSet {
   const decos: { from: number; to: number; value: Decoration }[] = [];
-  const add = (a: number, b: number, value: Decoration) => decos.push({ from: a, to: b, value });
+  const add: Add = (a, b, value) => decos.push({ from: a, to: b, value });
   const doc = state.doc;
+  const rtlFile = fileDirection(state) === "rtl";
   let pos = doc.lineAt(from).from;
   const end = doc.lineAt(to).to;
   const all = leaves(state, pos, end);
   let i = 0;
   while (pos <= end) {
     const line = doc.lineAt(pos);
-    const toks: (Tok | null)[] = []; // the line's code tokens; null for a comment
-    const ltr: [number, number][] = []; // left-to-right stretches, as positions
-    let run: Tok[] = [];
-    const flush = () => {
-      const core = run.length ? ltrCore(run) : null;
-      if (core) ltr.push([run[core[0]].from, run[core[1]].to]);
-      run = [];
-    };
+    const toks: Tok[] = [];
     while (i < all.length && all[i].from < line.to) {
       const leaf = all[i++];
       const a = Math.max(leaf.from, line.from), b = Math.min(leaf.to, line.to);
-      if (a >= b) {
-        if (leaf.to > line.to) { i--; break; }
-        continue;
-      }
-      const text = doc.sliceString(a, b);
-      const tok: Tok = { from: a, to: b, name: leaf.name, text };
-      const comment = OWN_ISOLATE.has(leaf.name) && leaf.name !== "String";
-      if (comment) {
-        // A comment: its own isolate after the code it follows, direction
-        // from its text if Arabic, else left to right.
-        flush();
-        toks.push(null);
-        add(a, b, ARABIC.test(text) ? autoIsolate : ltrRun);
-      } else if (leaf.name === "String" && ARABIC.test(text)) {
-        flush();
-        toks.push(tok);
-        add(a, b, autoIsolate);
-      } else if (ARABIC_SIDE.has(leaf.name) || ARABIC.test(text)) {
-        flush();
-        toks.push(tok);
-      } else {
-        toks.push(tok);
-        run.push(tok);
+      if (a < b) {
+        const text = doc.sliceString(a, b);
+        if (COMMENTS.has(leaf.name)) {
+          const arabic = ARABIC.test(text), letters = LETTER.test(text);
+          // After Arabic code `-- true` starts on the right too, and only its text is English.
+          const after = /^--\s*/.exec(text);
+          if (rtlFile && after && letters && !arabic && toks.some((t) => ARABIC.test(t.text))) {
+            add(a, b, rtlWord);
+            add(a + after[0].length, b, ltrRun);
+          } else add(a, b, arabic ? autoIsolate : letters || !rtlFile ? ltrRun : rtlWord);
+          if (arabic || !letters && rtlFile) for (const m of text.matchAll(NEGATIVE))
+            add(a + m.index! + m[1].length, a + m.index! + m[0].length, ltrRun);
+        } else toks.push({ from: a, to: b, name: leaf.name, text });
       }
       if (leaf.to > line.to) { i--; break; } // multi-line token: revisit on next line
     }
-    flush();
-    for (const [lo, hi] of operations(toks)) ltr.push([toks[lo]!.from, toks[hi]!.to]);
-    // Overlapping stretches become one isolate.
-    ltr.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
-    const merged: [number, number][] = [];
-    for (const r of ltr) {
-      const last = merged[merged.length - 1];
-      if (last && r[0] < last[1]) last[1] = Math.max(last[1], r[1]);
-      else merged.push([r[0], r[1]]);
-    }
-    for (const [a, b] of merged) add(a, b, ltrRun);
-    for (const t of toks) {
-      if (t && t.name !== "String" && ARABIC.test(t.text) && merged.some(([a, b]) => t.from >= a && t.to <= b))
-        add(t.from, t.to, rtlWord);
-    }
-    // A sign of more than one character outside them keeps its shape.
-    for (const t of toks) {
-      if (t && t.to - t.from > 1 && SIGNS.has(t.name) && !merged.some(([a, b]) => t.from >= a && t.to <= b))
-        add(t.from, t.to, ltrRun);
-    }
+    codeLine(toks, rtlFile, add);
     pos = line.to + 1;
   }
   decos.sort((x, y) => x.from - y.from || y.to - x.to);
@@ -258,7 +159,8 @@ const isolatePlugin = ViewPlugin.fromClass(class {
   decorations: DecorationSet;
   constructor(view: EditorView) { this.decorations = this.build(view); }
   update(u: ViewUpdate) {
-    if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) != syntaxTree(u.state))
+    if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) != syntaxTree(u.state) ||
+        fileDirection(u.startState) !== fileDirection(u.state))
       this.decorations = this.build(u.view);
   }
   build(view: EditorView) {

@@ -142,10 +142,10 @@ Read it before changing anything. Version: **0.3.0** (12 December 2026).
   `/opt/alburhan/alburhan`. The pip server does not do this yet.
 * **Right-to-left AlBurhan lines** (0.3.0): `computeIsolates` in
   `src/editor/bidi.ts`. Arabic tokens and the signs between them are left
-  to the browser's bidi in the RTL line (brackets mirror); only the stretch
-  from the first to the last Latin-letter token is an LTR isolate, widened
-  to its brackets; multi-character signs (`:=`, `=>`) get their own LTR
-  isolate; comments end the run.
+  to the browser's bidi in the RTL line (brackets and `<` mirror), operations
+  included; each number and each Latin word is an LTR isolate, and so are
+  multi-character signs (`:=`, `=:`, the arrow `<=`); a line of English Lean
+  is one LTR isolate; comments have their own.
 * **Accessibility** (0.3.0): `src/ui/a11y.ts` sets `data-theme`,
   `data-contrast` and `--code-size` on `<html>`; `style.css` defines every
   colour as a variable in four sets (day, night, high contrast, both), and
@@ -260,8 +260,8 @@ the AlBurhan repository alone:
 
 * **Direction**: a file with Arabic letters opens right to left, one without
   opens left to right. Ctrl+Alt+Shift+D or the status-bar button switches the
-  whole file; Ctrl+Alt+D flips one line. Within a line, Lean/Latin/math runs
-  are left-to-right isolates (`bidi.ts`); the Left arrow moves left on screen.
+  whole file; Ctrl+Alt+D flips one line. Within a line, numbers and
+  Latin words are left-to-right isolates (`bidi.ts`); the Left arrow moves left on screen.
 * **Hamza warning**: see rule 1.
 * **Backslash input**: `\` + name, Tab completes, Escape cancels; Arabic aliases.
 * **Goals panel**: Arabic labels, hypotheses split into names and types, rows

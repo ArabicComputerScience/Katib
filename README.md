@@ -65,16 +65,15 @@ This is a working prototype, not a release yet.
 * **AlBurhan code reads right to left, brackets included.** `(س : عدد)` was
   drawn as `س) : عدد(`: brackets and signs between Arabic words were treated
   as left-to-right. Now Arabic code flows right to left with its brackets
-  mirrored, only Latin stretches (`(n : Nat) : n + 0 = n`) stay left to
-  right, `:=` and `=>` keep their shape, numbers keep their order
-  (`جمع 10 20`), and a comment stays at the end of its line.
-* **Operations read left to right, as in English.** In `عرف جمع (س ص : عدد)
-  : عدد := س + ص` the statement reads right to left, but `س + ص`,
-  `العدد > 3` or `(ن + 1) * مضروب ن` read left to right, each Arabic name
-  kept whole inside (`src/editor/bidi.ts`, `operations`). `:`, `:=`, the
-  arrows (`→`, `←`, `⟵`, `=>`, `↤`) and keywords end an operation, so
-  `أ = ب ⟵ ب = أ` keeps `⟵` in the middle. `<=` after `دالة`, `λ` or `|`
-  is the function arrow; elsewhere it is a comparison.
+  mirrored, `:=`, `=:` and the arrow `<=` keep their shape, and a comment
+  stays at the end of its line.
+* **Operations read right to left too.** In `عرف جمع (س ص : عدد) : عدد =: س + ص`
+  the sum starts with `س` on the right, and so do `العدد > 3` and
+  `(ن + 1) * مضروب ن`. Only the digits of a number (`123`, `-3`) and the
+  letters of a Latin word keep their order (`src/editor/bidi.ts`). `<`, `>`,
+  `≤` and `≥` are mirrored, as in Arabic mathematics. `<=` after `دالة`, `λ`
+  or `|` is the function arrow and is shown as typed; elsewhere it is a
+  comparison and is mirrored, so `≤` is clearer there.
 * **Accessibility** (◐ in the header, also on a phone): colours automatic
   (as the system), day or night; contrast automatic, normal or high; the
   size of the code text (A− / A+, 12 to 28 px, for the editor, goals and
@@ -286,7 +285,7 @@ that opens first.
 
 | Feature | How |
 |---|---|
-| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line is split into Arabic parts and Latin/math runs; every Latin/math run is a left-to-right isolate, so `ℕ → ℕ` or `n + 0 = n` never flips (`src/editor/bidi.ts`). |
+| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line with Arabic code reads right to left, operations included; numbers and Latin words are left-to-right isolates, and a line of English Lean is one, so `ℕ → ℕ` or `n + 0 = n` never flips in it (`src/editor/bidi.ts`). |
 | Visual cursor motion | The Left arrow always moves left on screen, also across Arabic/Latin boundaries (CodeMirror's visual motion plus `bidiIsolatedRanges`). Backspace and Delete stay logical. |
 | AlBurhan/Lean highlighting | Lezer grammar (`src/editor/alburhan.grammar`): Lean and Arabic keywords, tactics, `«…»` names, Western and Arabic-Indic digits, strings, nested `/- -/` comments, math symbols, bracket matching and folding. |
 | Backslash math input | `\lambda` `\forall` `\to` `\N` `\l` → `λ ∀ → ℕ ←`, using Lean's own table from `@leanprover/unicode-input`. Pending input is underlined, a completion list appears after `\`, Tab completes, Escape cancels. Arabic aliases: `\لكل` → `∀`, `\يوجد` → `∃`, `\طبيعي` → `ℕ`, `\يستلزم` → `→` … (`src/editor/abbrev.ts`). |
@@ -593,9 +592,9 @@ Screenshots and a results file land in `/tmp/alburhan-shots` (set `OUT` to chang
   declared by the open project's macros are highlighted. `alburhan-keywords.json`
   still holds a few common words (نظرية، تعريف، بـ) for files outside a project.
 * **How mixed lines are laid out.** Arabic keywords, the Arabic name after
-  them, and Arabic comments or strings follow right-to-left order. Every
-  stretch of Lean between them is one left-to-right block. A `:` or `:=` at
-  the edge of a block stays next to the Arabic word it belongs to. See
+  them, and Arabic comments or strings follow right-to-left order, and so does the whole line around
+  them. Numbers and Latin words keep their own order. A line of English
+  Lean is one left-to-right block. See
   `docs/screenshots/bidi-lines.png` for the test lines.
 * **Hamza check.** Hamza forms are different letters, so `«أمر»` and
   `«امر»`, or `«سئل»` and `«سيل»`, are different names and the editor never
