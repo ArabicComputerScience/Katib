@@ -68,8 +68,8 @@ function leaves(state: EditorState, from: number, to: number): Leaf[] {
 //   * A Latin word (`n`, `ℕ`, `Nat.succ`, `by`) or string keeps its letters in
 //     order; the words of the line still follow each other right to left.
 //   * A sign of more than one character (`:=`, `=:`, `==`) keeps its shape, and
-//     so do `=>` and the function arrow `<=` (after `دالة`, `λ`, `fun` or `|`).
-//     Elsewhere `<=` is a comparison, mirrored like `<`.
+//     so do `=>` and `<=`: mirrored, each would look like the other. Other
+//     comparisons (`>=`, `≤`) are mirrored like `<`.
 //
 // A line with no Arabic, or one that begins with an English keyword of Lean
 // (`theorem جمع …`), is English Lean: one left-to-right isolate.
@@ -80,7 +80,8 @@ const OPEN = "([{⟨⦃";
 const SIGNS = new Set(["Operator", "MathSymbol", "Punct"]);
 const LATIN_KEYWORDS = new Set(["Keyword", "Tactic", "HashCommand"]);
 const KEYWORDS = new Set(["ArabicKeyword", "ArabicTactic", ...LATIN_KEYWORDS]);
-const FUN_START = new Set(["دالة", "λ", "fun", "|"]);
+/** Signs with `<` or `>` that keep their shape: mirrored, `<=` would look like `=>`. */
+const ARROWS = new Set(["=>", "<="]);
 const LETTER = /\p{L}/u;
 /** A calculation with numbers in a comment: `-3`, `10 - 4`. */
 const CALCULATION = /(^|[^\p{L}\p{N}_)\]])(-?[0-9]+(?:\.[0-9]+)?(?: *[-+*\/%^] *-?[0-9]+(?:\.[0-9]+)?)*)/gu;
@@ -109,14 +110,9 @@ function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
     for (const t of toks) if (ARABIC.test(t.text)) add(t.from, t.to, t.name === "String" ? autoIsolate : rtlWord);
     return;
   }
-  // The function arrows `<=`, and the closing bracket of each opening one.
-  const arrows = new Set<number>(), closes = new Map<number, number>(), open: number[] = [];
-  let expectArrow = false;
+  // The closing bracket of each opening one.
+  const closes = new Map<number, number>(), open: number[] = [];
   toks.forEach((t, k) => {
-    const arrow = t.text === "=>" || t.text === "<=" && expectArrow;
-    if (arrow) arrows.add(k);
-    if (FUN_START.has(t.text)) expectArrow = true;
-    else if (arrow || t.text === "↤") expectArrow = false;
     if (OPEN.includes(t.text)) open.push(k);
     else if (CLOSE.includes(t.text) && open.length) closes.set(open.pop()!, k);
   });
@@ -134,8 +130,8 @@ function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
     const t = toks[k];
     if (t.name === "String" && ARABIC.test(t.text)) add(t.from, t.to, autoIsolate);
     else if (t.name === "Number" || strongLtr(t)) add(t.from, t.to, ltrRun);
-    // A sign keeps its shape, except a comparison, which is mirrored like `<`.
-    else if (SIGNS.has(t.name) && t.to - t.from > 1 && (arrows.has(k) || !/[<>]/.test(t.text))) add(t.from, t.to, ltrRun);
+    // A sign keeps its shape, except a comparison such as `>=`, which is mirrored like `>`.
+    else if (SIGNS.has(t.name) && t.to - t.from > 1 && (ARROWS.has(t.text) || !/[<>]/.test(t.text))) add(t.from, t.to, ltrRun);
   };
   /** Tokens lo to hi in a right-to-left context, split into operands
    *  ([from, to]: one token, or a bracket with its contents). */

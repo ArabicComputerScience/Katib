@@ -87,9 +87,10 @@ test("bidi: a number keeps its digits in order, with its minus", () => {
   assert.deepEqual(runs("قيم 10-4"), ["L:10-4"]);
 });
 
-test("bidi: the arrow <= keeps its shape, a comparison is mirrored", () => {
+test("bidi: <= always keeps its shape, other comparisons are mirrored", () => {
   assert.deepEqual(runs("عرف مضاعف := دالة (س : عدد) <= 2 * س"), ["L::=", "L:<=", "L:2 * س"]);
-  assert.deepEqual(runs("قيم إذا س <= 5 فإن 1 وإلا 2"), ["L:5", "L:1", "L:2"]);
+  assert.deepEqual(runs("قيم إذا س <= 5 فإن 1 وإلا 2"), ["L:<=", "L:5", "L:1", "L:2"]);
+  assert.deepEqual(runs("قيم إذا س >= 5 فإن 1 وإلا 2"), ["L:5", "L:1", "L:2"]);
   assert.deepEqual(runs("مبرهنة ر (أ ب : عبارة) : أ ← ب البرهان"), []);
 });
 
