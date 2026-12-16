@@ -12,6 +12,7 @@
 
 import type { Diagnostic } from "@codemirror/lint";
 import { ar } from "../i18n";
+import { layoutResult } from "./result";
 import type { PlainGoal, PlainTermGoal } from "../lsp/lean";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
@@ -67,6 +68,29 @@ function renderGoal(goal: string, index: number, count: number) {
   return box;
 }
 
+/** A message's text. What a program prints in a right-to-left file is laid out as its code. */
+function messageText(d: Diagnostic, rtl: boolean) {
+  const text = el("pre", "message-text");
+  if (!rtl || d.severity === "error" || d.severity === "warning") {
+    text.textContent = d.message;
+    text.setAttribute("dir", "auto");
+    return text;
+  }
+  for (const line of layoutResult(d.message)) {
+    const row = el("div", line.value ? "result-line" : undefined);
+    row.setAttribute("dir", line.value ? "rtl" : "auto");
+    for (const p of line.pieces) {
+      if (!p.dir) { row.append(p.text); continue; }
+      const word = el("bdi", undefined, p.text);
+      word.setAttribute("dir", p.dir);
+      row.append(word);
+    }
+    if (!row.textContent) row.append(el("br"));
+    text.append(row);
+  }
+  return text;
+}
+
 const severityLabel: Record<string, string> = {
   error: ar.error, warning: ar.warning, info: ar.info, hint: ar.hint,
 };
@@ -76,11 +100,14 @@ export class GoalsPanel {
   private goalsBox: HTMLElement;
   private termBox: HTMLElement;
   private msgBox: HTMLElement;
+  private messages: Diagnostic[] = [];
 
   /** Goal rows follow the file's direction: right to left in an Arabic
    *  file, left to right in a plain Lean file. Labels stay Arabic. */
   setCodeDirection(dir: "rtl" | "ltr") {
+    if (this.dom.dataset.codeDir === dir) return;
     this.dom.dataset.codeDir = dir;
+    this.showMessages();
   }
 
   constructor() {
@@ -114,14 +141,18 @@ export class GoalsPanel {
     else this.termBox.append(el("p", "muted", "—"));
     this.termBox.querySelector(".goal-title")?.remove();
 
+    this.messages = messages;
+    this.showMessages();
+  }
+
+  private showMessages() {
+    const rtl = this.dom.dataset.codeDir !== "ltr";
     this.msgBox.replaceChildren();
-    if (!messages.length) this.msgBox.append(el("p", "muted", ar.noMessages));
-    for (const d of messages) {
+    if (!this.messages.length) this.msgBox.append(el("p", "muted", ar.noMessages));
+    for (const d of this.messages) {
       const m = el("div", "message " + d.severity);
       m.append(el("span", "severity", severityLabel[d.severity] ?? d.severity));
-      const text = el("pre", "message-text", d.message);
-      text.setAttribute("dir", "auto");
-      m.append(text);
+      m.append(messageText(d, rtl));
       this.msgBox.append(m);
     }
   }

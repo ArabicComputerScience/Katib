@@ -322,6 +322,8 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 .message.error .severity { color: var(--error); }
 .message.warning .severity { color: var(--warning); }
 .message-text { margin: 2px 0 0; font-family: var(--code-font); font-size: calc(var(--code-size) - 3px); white-space: pre-wrap; unicode-bidi: plaintext; }
+.message-text > div { unicode-bidi: plaintext; }
+.message-text > .result-line { unicode-bidi: isolate; text-align: right; }
 
 .status-bar { display: flex; gap: 18px; align-items: center; padding-block: 3px; padding-inline: 14px; background: var(--accent-bg); color: var(--on-accent); font-size: 12px; }
 .status-server[data-state="failed"] { color: var(--on-accent-error); font-weight: 700; }
