@@ -98,6 +98,7 @@ export const ar = {
   resizeHint: "اسحب لتغيير العرض؛ نقرتان للعرض الأصلي",
   showFiles: "الملفات",
   showGoals: "الأهداف",
+  showSymbols: "الرموز",
   layoutReset: "الترتيب الأصلي",
   layoutResetHint: "أعد كل النوافذ إلى أماكنها وأحجامها الأولى",
   // Accessibility (src/ui/a11y.ts)
@@ -115,7 +116,7 @@ export const ar = {
   zoomIn: "تكبير",
   zoomOut: "تصغير",
   zoomReset: "الحجم الأصلي",
-  zoomRegion: { files: "المشروع", editor: "المحرر", goals: "الأهداف والرسائل" },
+  zoomRegion: { files: "المشروع", editor: "المحرر", goals: "الأهداف والرسائل", symbols: "رموز مفضّلة" },
   a11yReset: "الإعدادات الأصلية",
   // Tabs and panes
   closeTab: "إغلاق",

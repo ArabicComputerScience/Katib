@@ -1,4 +1,4 @@
-// Favourite symbols, under the goals: click one to write it at the cursor.
+// Favourite symbols, in a window of their own (see layout.ts): click one to write it at the cursor.
 // Beside each is how to type it with "\" (see editor/abbrev.ts). The user adds
 // and removes symbols; the list is kept in localStorage ("katib.symbols").
 
@@ -46,10 +46,11 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = ""
   return e;
 }
 
-/** The section of the panel. `insert` writes a symbol in the editor, the cursor `cursor` characters into it. */
-export function symbolsSection(insert: (text: string, cursor: number) => void): HTMLElement {
+/** The window. `insert` writes a symbol in the editor, the cursor `cursor` characters into it. */
+export function symbolsPanel(insert: (text: string, cursor: number) => void): HTMLElement {
   let symbols = loadSymbols();
-  const dom = h("section", "panel-section symbols");
+  const dom = h("aside", "symbols-panel");
+  dom.setAttribute("aria-label", ar.symbols);
   const list = h("ul", "symbol-list");
   const form = h("form", "symbol-add");
   const input = h("input", "symbol-input");
@@ -62,7 +63,7 @@ export function symbolsSection(insert: (text: string, cursor: number) => void): 
   const problem = h("p", "symbol-problem");
   problem.setAttribute("role", "status");
   form.append(input, add);
-  dom.append(h("h2", "", ar.symbols), list, form, problem, h("p", "muted symbol-hint", ar.symbolHint));
+  dom.append(list, form, problem, h("p", "muted symbol-hint", ar.symbolHint));
 
   const change = (next: string[]) => {
     symbols = next;

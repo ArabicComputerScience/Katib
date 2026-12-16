@@ -1,18 +1,19 @@
-// Windows that move: the project panel (files) and the Lean panel (goals and
-// messages) can be resized, undocked into floating windows that you drag
+// Windows that move: the project panel (files), the Lean panel (goals and
+// messages) and the favourite symbols can be resized, undocked into floating windows that you drag
 // anywhere and resize from a corner, hidden, and docked back. Dialogs
 // (preview, questions, module map, open a project) move by their title.
 //
 // Docked layout: a grid of five columns, right to left in Arabic:
 //   files | handle | editors | handle | goals
-// A floating or hidden panel gives its column back to the editors.
+// The symbols are docked below the goals, in the same column, with a handle
+// between the two. A floating or hidden panel gives its place back.
 // The two editor panes of the split view also have a handle between them.
 // Everything is remembered in localStorage ("katib.layout").
 // On narrow screens (a phone) the old stacked layout stays as it was.
 
 import { ar } from "../i18n";
 
-export type PanelId = "files" | "goals";
+export type PanelId = "files" | "goals" | "symbols";
 
 export interface PanelSpec {
   id: PanelId;
@@ -21,10 +22,15 @@ export interface PanelSpec {
   /** Docked width in px. */
   width: number;
   min: number;
+  /** Docked below this panel, in its column, instead of in a column of its own. */
+  under?: PanelId;
+  /** Docked height in px, for a panel under another. */
+  height?: number;
 }
 
 interface PanelState {
   width: number;
+  height: number;
   hidden: boolean;
   floating: boolean;
   x: number; y: number; w: number; h: number;
@@ -66,6 +72,7 @@ export class Layout {
       const p = saved.panels?.[s.id] ?? {};
       this.state.set(s.id, {
         width: typeof p.width === "number" ? p.width : s.width,
+        height: typeof p.height === "number" ? p.height : s.height ?? 0,
         hidden: !!p.hidden, floating: !!p.floating,
         x: p.x ?? 80, y: p.y ?? 80, w: p.w ?? Math.max(s.width, 300), h: p.h ?? 420,
       });
@@ -117,15 +124,21 @@ export class Layout {
 
     const handle = el("div", "splitter splitter-" + s.id);
     handle.setAttribute("role", "separator");
-    handle.setAttribute("aria-orientation", "vertical");
+    handle.setAttribute("aria-orientation", s.under ? "horizontal" : "vertical");
     handle.tabIndex = 0;
     handle.title = ar.resizeHint;
     // The files panel sits before the editors (on the right in Arabic), the goals after them.
     if (s.id === "files") s.el.after(handle); else s.el.before(handle);
     this.handles.set(s.id, handle);
     handle.addEventListener("pointerdown", (e) => this.startResize(s.id, e));
-    handle.addEventListener("dblclick", () => { this.get(s.id).width = s.width; this.apply(); this.save(); });
+    handle.addEventListener("dblclick", () => { Object.assign(this.get(s.id), { width: s.width, height: s.height ?? 0 }); this.apply(); this.save(); });
     handle.addEventListener("keydown", (e) => {
+      if (s.under) {
+        if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+        e.preventDefault();
+        this.setHeight(s.id, this.get(s.id).height + (e.key === "ArrowUp" ? 24 : -24));
+        return;
+      }
       const rtl = getComputedStyle(this.body).direction === "rtl";
       const grow = s.id === "files" ? (rtl ? "ArrowLeft" : "ArrowRight") : (rtl ? "ArrowRight" : "ArrowLeft");
       const shrink = grow === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
@@ -216,9 +229,9 @@ export class Layout {
     this.save();
   }
 
-  /** Back to the first layout: both panels docked, default widths, even split. */
+  /** Back to the first layout: every panel docked, default sizes, even split. */
   reset() {
-    for (const [id, s] of this.specs) Object.assign(this.get(id), { width: s.width, hidden: false, floating: false });
+    for (const [id, s] of this.specs) Object.assign(this.get(id), { width: s.width, height: s.height ?? 0, hidden: false, floating: false });
     this.split = 0.5;
     this.apply();
     this.save();
@@ -226,13 +239,26 @@ export class Layout {
 
   private setWidth(id: PanelId, w: number) {
     const s = this.specs.get(id)!;
-    const others = [...this.specs.keys()].filter((o) => o !== id)
-      .reduce((n, o) => n + (this.docked(o) ? this.get(o).width : 0), 0);
+    const others = [...this.specs.keys()].filter((o) => o !== id && !this.specs.get(o)!.under)
+      .reduce((n, o) => n + (this.columnOpen(o) ? this.get(o).width : 0), 0);
     const max = Math.max(s.min, this.body.clientWidth - others - 260);
     this.get(id).width = Math.round(clamp(w, s.min, max));
     this.apply();
     this.save();
   }
+
+  private setHeight(id: PanelId, h: number) {
+    const max = Math.max(100, this.body.clientHeight - 140);
+    this.get(id).height = Math.round(clamp(h, 100, max));
+    this.apply();
+    this.save();
+  }
+
+  /** The panels docked in the column of `id`: itself and those under it. */
+  private inColumn(id: PanelId): PanelId[] {
+    return [...this.specs.values()].filter((s) => (s.id === id || s.under === id) && this.docked(s.id)).map((s) => s.id);
+  }
+  private columnOpen(id: PanelId) { return this.inColumn(id).length > 0; }
 
   private docked(id: PanelId) { const st = this.get(id); return !st.hidden && !st.floating; }
 
@@ -246,10 +272,14 @@ export class Layout {
     if (e.button !== 0 || this.narrow.matches) return;
     e.preventDefault();
     const handle = this.handles.get(id)!;
-    const panel = this.specs.get(id)!.el;
+    const under = this.specs.get(id)!.under;
+    // When only the symbols are left in the goals' column, they give its width.
+    const panel = this.specs.get(this.inColumn(id)[0] ?? id)!.el;
     handle.setPointerCapture(e.pointerId);
     document.body.classList.add("resizing");
+    document.body.classList.toggle("resizing-rows", !!under);
     const move = (ev: PointerEvent) => {
+      if (under) { this.setHeight(id, panel.getBoundingClientRect().bottom - ev.clientY); return; }
       const r = panel.getBoundingClientRect();
       const h = handle.getBoundingClientRect();
       // The handle is on one side of the panel: the width runs from the far side to the pointer.
@@ -257,7 +287,7 @@ export class Layout {
     };
     const up = () => {
       handle.removeEventListener("pointermove", move);
-      document.body.classList.remove("resizing");
+      document.body.classList.remove("resizing", "resizing-rows");
       this.onChange();
     };
     handle.addEventListener("pointermove", move);
@@ -330,9 +360,19 @@ export class Layout {
     for (const [id, spec] of this.specs) {
       const st = this.get(id);
       const docked = !st.hidden && !st.floating;
-      this.body.style.setProperty(`--col-${id}`, docked ? st.width + "px" : "0px");
-      this.body.style.setProperty(`--col-${id}-handle`, docked ? "6px" : "0px");
-      this.handles.get(id)!.hidden = !docked;
+      if (spec.under) {
+        // Alone in the column, it takes the whole height.
+        const below = docked && this.docked(spec.under);
+        this.body.style.setProperty(`--row-${id}`, below ? `min(${st.height}px, 60vh)` : "0px");
+        this.body.style.setProperty(`--row-${id}-handle`, below ? "6px" : "0px");
+        this.handles.get(id)!.hidden = !below;
+        spec.el.classList.toggle("alone", docked && !below);
+      } else {
+        const open = this.columnOpen(id);
+        this.body.style.setProperty(`--col-${id}`, open ? st.width + "px" : "0px");
+        this.body.style.setProperty(`--col-${id}-handle`, open ? "6px" : "0px");
+        this.handles.get(id)!.hidden = !open;
+      }
       spec.el.hidden = st.hidden;
       spec.el.classList.toggle("floating", st.floating);
       if (st.floating) this.placeFloating(id);

@@ -319,7 +319,8 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 .turnstile { color: var(--teal); font-weight: 700; }
 .goal-row.case { font-family: var(--ui-font); color: var(--muted); font-size: 13px; }
 
-/* Favourite symbols */
+/* Favourite symbols, a window of their own */
+.symbols-panel { background: var(--surface); border-inline-start: 1px solid var(--border); overflow: auto; }
 .symbol-list { list-style: none; margin: 0; padding-block: 0; padding-inline: 12px; }
 .symbol-row { display: flex; align-items: center; gap: 8px; margin-block-end: 4px; }
 .symbol-btn { flex: none; min-width: 44px; font-family: var(--code-font); font-size: 16px; line-height: 1.4; }
@@ -354,7 +355,7 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
   .app-header { gap: 6px 10px; padding-inline: 10px; flex-wrap: wrap; }
   .open-folder-btn { white-space: nowrap; }
   .project-path { display: none; }
-  .app-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 36%); }
+  .app-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 36%) auto; }
   .sidebar { border-inline-end: none; border-block-end: 1px solid var(--border); padding-block: 4px; overflow-x: auto; overflow-y: hidden; }
   .sidebar { display: flex; align-items: center; }
   .sidebar h2, .relations, .vocabulary, .lake-note, .folder-btn, .file-name { display: none; }
@@ -399,23 +400,31 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 @media (max-width: 700px) { .preview-row { grid-template-columns: 2.5em 1fr; } .preview-after { grid-column: 2; } }
 
 /* ---- Windows that move (src/ui/layout.ts) -------------------------------
-   Docked: five columns, right to left: files | handle | editors | handle | goals.
-   A floating or hidden panel's columns shrink to 0 (set by layout.ts). */
+   Docked: five columns, right to left: files | handle | editors | handle | goals,
+   with the symbols below the goals.
+   A floating or hidden panel's columns and rows shrink to 0 (set by layout.ts). */
 @media (min-width: 821px) {
-  .app-body { grid-template-columns: var(--col-files, 240px) var(--col-files-handle, 6px) minmax(0, 1fr) var(--col-goals-handle, 6px) var(--col-goals, 380px); }
-  .app-body > .sidebar { grid-column: 1; grid-row: 1; }
-  .app-body > .splitter-files { grid-column: 2; grid-row: 1; }
-  .app-body > .editor-area { grid-column: 3; grid-row: 1; }
-  .app-body > .splitter-goals { grid-column: 4; grid-row: 1; }
+  .app-body { grid-template-columns: var(--col-files, 240px) var(--col-files-handle, 6px) minmax(0, 1fr) var(--col-goals-handle, 6px) var(--col-goals, 380px);
+    grid-template-rows: minmax(0, 1fr) var(--row-symbols-handle, 6px) var(--row-symbols, 250px); }
+  .app-body > .sidebar { grid-column: 1; grid-row: 1 / -1; }
+  .app-body > .splitter-files { grid-column: 2; grid-row: 1 / -1; }
+  .app-body > .editor-area { grid-column: 3; grid-row: 1 / -1; }
+  .app-body > .splitter-goals { grid-column: 4; grid-row: 1 / -1; }
   .app-body > .goals-panel { grid-column: 5; grid-row: 1; }
+  .app-body > .splitter-symbols { grid-column: 5; grid-row: 2; }
+  .app-body > .symbols-panel { grid-column: 5; grid-row: 3; }
+  .app-body > .symbols-panel.alone { grid-row: 1 / -1; }
 }
 .splitter { cursor: col-resize; touch-action: none; background: var(--panel); position: relative; z-index: 1; }
 .splitter::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 2px; width: 2px; background: transparent; transition: background .15s; }
 .splitter:hover::after, .splitter:focus-visible::after, body.resizing .splitter:active::after { background: var(--teal); }
 .splitter:focus-visible { outline: none; }
+.splitter-symbols { cursor: row-resize; }
+.splitter-symbols::after { inset-block: 2px auto; inset-inline: 0; width: auto; height: 2px; }
 .splitter-panes { flex: none; width: 6px; border-inline: 1px solid var(--border); }
 .editor-area:not(.split) .splitter-panes { display: none; }
 body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }
+body.resizing-rows, body.resizing-rows * { cursor: row-resize !important; }
 body.resizing .panel-bar, body.resizing .panel-bar * { cursor: grabbing !important; }
 
 .movable-panel { padding-block-start: 0; }
@@ -493,6 +502,7 @@ input, select, textarea { color: var(--text); background: var(--surface); border
 .sidebar > :not(.panel-bar) { zoom: var(--zoom-files, 1); }
 .goals-panel { --code-size: 16px; }
 .goals-panel > :not(.panel-bar) { zoom: var(--zoom-goals, 1); }
+.symbols-panel > :not(.panel-bar) { zoom: var(--zoom-symbols, 1); }
 .zoom-target > .panel-bar, .zoom-target .tab-bar { box-shadow: inset 0 -2px 0 var(--teal); }
 .zoom-target > .panel-bar .panel-title { color: var(--teal); }
 .zoom .btn { line-height: 1.2; padding-inline: 8px; border-radius: 0; }
@@ -521,6 +531,14 @@ input, select, textarea { color: var(--text); background: var(--surface); border
   .movable-panel.floating { position: static; resize: none; border: none; border-radius: 0; box-shadow: none; width: auto !important; height: auto !important; }
   .app-body > .sidebar[hidden] { display: flex !important; }
   .app-body > .goals-panel[hidden] { display: block !important; }
+  /* The symbols are one line at the bottom, which scrolls sideways. */
+  .app-body > .symbols-panel { display: flex !important; align-items: center; overflow-x: auto; border-inline-start: none; border-block-start: 1px solid var(--border); padding-block: 4px; }
+  .symbol-list { display: flex; gap: 14px; }
+  .symbol-row { flex: none; gap: 4px; margin: 0; }
+  .symbol-how { flex-wrap: nowrap; white-space: nowrap; }
+  .symbol-how kbd + kbd, .symbol-hint { display: none; }
+  .symbol-add { flex: none; margin-block: 0; }
+  .symbol-problem { flex: none; }
   .picker-hint { display: none; }
 }
 

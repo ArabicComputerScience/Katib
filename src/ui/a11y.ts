@@ -1,27 +1,27 @@
 // Accessibility: night mode, high contrast and the size of the code text.
 //
 // Two buttons in the header, − and +, zoom one area of the window: the files,
-// the editor or the goals, the one last clicked (or typed in). The percentage
+// the editor, the goals or the symbols, the one last clicked (or typed in). The percentage
 // between them goes back to 100%. A third button opens a small menu. The choices are kept in
 // localStorage ("katib.a11y") and applied as attributes on <html>:
 //   data-theme="light" | "dark"      (from "auto": the system's setting)
 //   data-contrast="normal" | "high"  (from "auto": the system's setting)
 //   --code-size: 12px … 40px         (the editor)
-//   --zoom-files, --zoom-goals       (the two panels: 0.75 … 2.5)
+//   --zoom-files, --zoom-goals, --zoom-symbols   (the panels: 0.75 … 2.5)
 // style.css defines every colour of the page and of the code from these.
 
 import { ar } from "../i18n";
 
 export type ThemeChoice = "auto" | "light" | "dark";
 export type ContrastChoice = "auto" | "normal" | "high";
-/** The three areas of the window, each with its own zoom. */
-export type Region = "files" | "editor" | "goals";
+/** The areas of the window, each with its own zoom. */
+export type Region = "files" | "editor" | "goals" | "symbols";
 /** Sizes are in px of code text; DEFAULTS.codeSize is 100%. */
-export interface A11ySettings { theme: ThemeChoice; contrast: ContrastChoice; codeSize: number; filesSize: number; goalsSize: number }
-const SIZE = { files: "filesSize", editor: "codeSize", goals: "goalsSize" } as const;
+export interface A11ySettings { theme: ThemeChoice; contrast: ContrastChoice; codeSize: number; filesSize: number; goalsSize: number; symbolsSize: number }
+const SIZE = { files: "filesSize", editor: "codeSize", goals: "goalsSize", symbols: "symbolsSize" } as const;
 
 const KEY = "katib.a11y";
-export const DEFAULTS: A11ySettings = { theme: "auto", contrast: "auto", codeSize: 16, filesSize: 16, goalsSize: 16 };
+export const DEFAULTS: A11ySettings = { theme: "auto", contrast: "auto", codeSize: 16, filesSize: 16, goalsSize: 16, symbolsSize: 16 };
 const MIN = 12, MAX = 40, STEP = 2;
 
 export function loadSettings(): A11ySettings {
@@ -44,7 +44,7 @@ const systemHigh = media("(prefers-contrast: more)");
 export function effective(s: A11ySettings) {
   const theme = s.theme === "auto" ? (systemDark?.matches ? "dark" : "light") : s.theme;
   const contrast = s.contrast === "auto" ? (systemHigh?.matches ? "high" : "normal") : s.contrast;
-  return { theme, contrast, codeSize: s.codeSize, filesSize: s.filesSize, goalsSize: s.goalsSize };
+  return { theme, contrast, codeSize: s.codeSize, filesSize: s.filesSize, goalsSize: s.goalsSize, symbolsSize: s.symbolsSize };
 }
 
 export function applySettings(s: A11ySettings, root: HTMLElement = document.documentElement) {
@@ -54,6 +54,7 @@ export function applySettings(s: A11ySettings, root: HTMLElement = document.docu
   root.style.setProperty("--code-size", e.codeSize + "px");
   root.style.setProperty("--zoom-files", String(e.filesSize / DEFAULTS.filesSize));
   root.style.setProperty("--zoom-goals", String(e.goalsSize / DEFAULTS.goalsSize));
+  root.style.setProperty("--zoom-symbols", String(e.symbolsSize / DEFAULTS.symbolsSize));
 }
 
 /** The code size after one step of zoom: 1 bigger, -1 smaller, 0 the original size. */

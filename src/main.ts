@@ -34,7 +34,7 @@ import { abbreviations, abbrevCompletions, typingAbbreviation } from "./editor/a
 import { hamzaCheck } from "./editor/hamza";
 import { alburhanKeywords, alburhanTactics, setProjectVocabulary, vocabularySource } from "./editor/keywords";
 import { GoalsPanel } from "./ui/goals";
-import { symbolsSection } from "./ui/symbols";
+import { symbolsPanel } from "./ui/symbols";
 import { progressGutter, setProcessing } from "./ui/progress";
 import { FileTree } from "./ui/filetree";
 import { RelationsPanel, showGraph } from "./ui/relations";
@@ -120,8 +120,8 @@ editorArea.append(panes[0].dom, panes[1].dom);
 let activePane: 0 | 1 = 0;
 
 const goals = new GoalsPanel();
-// Favourite symbols, right under the goals.
-goals.dom.querySelector(".panel-section")!.after(symbolsSection((text, cursor) => {
+// Favourite symbols, in their own window.
+const symbols = symbolsPanel((text, cursor) => {
   const view = currentView();
   if (!view) return;
   if (!view.state.readOnly) {
@@ -132,7 +132,7 @@ goals.dom.querySelector(".panel-section")!.after(symbolsSection((text, cursor) =
     });
   }
   view.focus();
-}));
+});
 
 const statusBar = h("footer", "status-bar");
 const serverStatus = h("span", "status-server", ar.serverStarting);
@@ -154,10 +154,10 @@ logPanel.hidden = true;
 logToggle.onclick = () => { logPanel.hidden = !logPanel.hidden; };
 
 const body = h("div", "app-body");
-body.append(sidebar, editorArea, goals.dom);
+body.append(sidebar, editorArea, goals.dom, symbols);
 root.append(header, body, logPanel, statusBar);
 // Night mode, contrast and zoom (also on a phone, unlike the window tools).
-header.append(accessibilityMenu({ files: sidebar, editor: editorArea, goals: goals.dom },
+header.append(accessibilityMenu({ files: sidebar, editor: editorArea, goals: goals.dom, symbols },
   () => { for (const d of docs.values()) d.view.requestMeasure(); }));
 
 // The project panel and the Lean panel can be resized, undocked and moved
@@ -165,11 +165,12 @@ header.append(accessibilityMenu({ files: sidebar, editor: editorArea, goals: goa
 const layout = new Layout(body, editorArea, [
   { id: "files", el: sidebar, title: ar.panelFiles, width: 240, min: 160 },
   { id: "goals", el: goals.dom, title: ar.panelGoals, width: 380, min: 220 },
+  { id: "symbols", el: symbols, title: ar.symbols, width: 300, min: 200, under: "goals", height: 250 },
 ], () => requestAnimationFrame(() => { for (const p of panes) if (p.active) docs.get(p.active)?.view.requestMeasure(); }));
 const resetLayoutBtn = h("button", "btn panel-toggle", ar.layoutReset);
 resetLayoutBtn.title = ar.layoutResetHint;
 resetLayoutBtn.onclick = () => layout.reset();
-windowTools.append(layout.toggleButton("files", ar.showFiles), layout.toggleButton("goals", ar.showGoals), resetLayoutBtn);
+windowTools.append(layout.toggleButton("files", ar.showFiles), layout.toggleButton("goals", ar.showGoals), layout.toggleButton("symbols", ar.showSymbols), resetLayoutBtn);
 movableDialogs();
 
 function log(line: string) {
