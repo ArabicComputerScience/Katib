@@ -31,6 +31,13 @@ test("messages: writing, and an instance whose type is not known yet", () => {
   assert.equal(stuck, "لم يبحث Lean عن المثيل بعد: في نوعه مجهول\n  «موناد_حالة» ?m.4 ?m.5\n\nملاحظة: لن يبحث Lean عن هذا المثيل لأن معامل النوع الثاني في `«موناد_حالة»` مجهول بعد. يجب أن يُعرف هذا المعامل قبل أن يبحث Lean عن المثيل.\n\nتلميح: اكتب الأنواع، وأعط الدوال معاملاتها الضمنية، فيعرف Lean أكثر عند البحث عن المثيل. مثلًا: إذا أردت أن يكون `س` عددًا، وأظهر Lean نوعه مجهولًا مثل `?m`، فاكتب `(س : عدد)` مكان `س`.");
 });
 
+test("messages: a value that قيم cannot show, and a function", () => {
+  assert.equal(arabicMessage("Could not synthesize a `ToExpr`, `Repr`, or `ToString` instance for type\n  عدد → عدد"),
+    "لا يعرف `قيم` كيف يعرض قيمة من هذا النوع (لا تمثيل له، ولا `إلى_نص`):\n  عدد → عدد\n\nتلميح: هذه دالة، والدالة لا تُعرض. أعطها معاملاتها لترى النتيجة، مثل `قيم مربع 5`.");
+  assert.equal(arabicMessage("Could not synthesize a `ToExpr`, `Repr`, or `ToString` instance for type\n  نقطة"),
+    "لا يعرف `قيم` كيف يعرض قيمة من هذا النوع (لا تمثيل له، ولا `إلى_نص`):\n  نقطة");
+});
+
 test("messages: what is not in the list stays as it is", () => {
   assert.equal(arabicMessage("some new message of Lean"), "some new message of Lean");
   assert.equal(arabicMessage("صحيح"), "صحيح");

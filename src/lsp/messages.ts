@@ -65,6 +65,8 @@ const PHRASES: [string, string][] = [
   ["Hint: Adding type annotations and supplying implicit arguments to functions can give Lean more information for typeclass resolution. For example, if you have a variable `x` that you intend to be a `Nat`, but Lean reports it as having an unresolved type like `?m`, replacing `x` with `(x : Nat)` can get typeclass resolution un-stuck.",
     "تلميح: اكتب الأنواع، وأعط الدوال معاملاتها الضمنية، فيعرف Lean أكثر عند البحث عن المثيل. مثلًا: إذا أردت أن يكون `س` عددًا، وأظهر Lean نوعه مجهولًا مثل `?m`، فاكتب `(س : عدد)` مكان `س`."],
   // evaluation
+  ["Could not synthesize a `ToExpr`, `Repr`, or `ToString` instance for type",
+    "لا يعرف `قيم` كيف يعرض قيمة من هذا النوع (لا تمثيل له، ولا `إلى_نص`):"],
   ["Aborting evaluation since the expression depends on the 'sorry' axiom, which can lead to runtime instability and crashes.", "لم يُحسب التعبير لأنه يعتمد على `sorry`، وحسابه قد يوقف البرنامج."],
   ["To attempt to evaluate anyway despite the risks, use the '#eval!' command.", "لتحسبه رغم ذلك، استعمل `#eval!`."],
   ["cannot evaluate code because ", "لا يمكن حساب الشيفرة لأن "],
@@ -78,10 +80,15 @@ const PHRASES: [string, string][] = [
   [" uses 'sorry' and/or contains errors", " فيه `sorry` أو أخطاء"]
 ];
 
+/** `قيم مربع`: a function has no value to show, only a result once it has its arguments. */
+const NOT_SHOWN = "لا يعرف `قيم` كيف يعرض قيمة من هذا النوع";
+const FUNCTION_HINT = "\n\nتلميح: هذه دالة، والدالة لا تُعرض. أعطها معاملاتها لترى النتيجة، مثل `قيم مربع 5`.";
+
 /** The message in Arabic, as far as its phrases are known. */
 export function arabicMessage(text: string): string {
   let s = text;
   for (const [en, ar] of PHRASES) s = s.split(en).join(ar);
+  if (s.startsWith(NOT_SHOWN) && /[→⟵]/.test(s.split("\n")[1] ?? "")) s += FUNCTION_HINT;
   // `simp made no progress`, `simp_all made no progress`…
   return s.replace(/^(\S+) made no progress$/gm, "لم يغيّر `$1` شيئًا")
     // `expected اسم عربي`, `expected ']'`
