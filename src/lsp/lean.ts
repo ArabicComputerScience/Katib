@@ -14,6 +14,7 @@ import { typingAbbreviation } from "../editor/abbrev";
 import type { Host } from "../host";
 import { KatibWorkspace } from "./workspace";
 import { withoutGuillemetsDeep } from "../project/sources";
+import { arabicMessage } from "./messages";
 import { HIDDEN_HEADER, HIDDEN_LINES, applyChange, needsHiddenHeader, shiftLines } from "./header";
 
 function leanCompletions(ctx: CompletionContext) {
@@ -43,7 +44,8 @@ const SHOWN = /"method"\s*:\s*"(?:textDocument\/(?:hover|completion|signatureHel
  *  In an AlBurhan file, Arabic names are written as they are: `مربع`, not
  *  `«مربع»`. Lean's answers still put them in «» (its own parser needs them),
  *  so for AlBurhan files the transport takes the «» off goals, hovers,
- *  completions and messages before the editor sees them. */
+ *  completions and messages before the editor sees them, and translates the
+ *  common phrases of its messages into Arabic (src/lsp/messages.ts). */
 export class HostTransport implements Transport {
   private handlers = new Set<(m: string) => void>();
   /** Ids of pending requests about an AlBurhan file. */
@@ -125,6 +127,7 @@ export class HostTransport implements Transport {
   unsubscribe(h: (m: string) => void) { this.handlers.delete(h); }
   deliver(m: string) {
     if ([...this.open.values()].some((d) => d.hidden)) m = this.unshift(m);
+    if (m.includes('"textDocument/publishDiagnostics"')) m = this.inArabic(m);
     if (m.includes("«")) m = this.forAlBurhan(m);
     for (const h of this.handlers) h(m);
   }
@@ -148,6 +151,16 @@ export class HostTransport implements Transport {
       }
     } catch { /* not JSON: pass it on */ }
     return m;
+  }
+  /** The messages of an AlBurhan file, in Arabic. */
+  private inArabic(m: string): string {
+    try {
+      const msg = JSON.parse(m);
+      if (msg.method !== "textDocument/publishDiagnostics" || typeof msg.params?.uri !== "string" ||
+        !this.isAlBurhan(msg.params.uri) || !Array.isArray(msg.params.diagnostics)) return m;
+      for (const d of msg.params.diagnostics) if (typeof d.message === "string") d.message = arabicMessage(d.message);
+      return JSON.stringify(msg);
+    } catch { return m; }
   }
   private forAlBurhan(m: string): string {
     try {

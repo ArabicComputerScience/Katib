@@ -1,0 +1,69 @@
+// Lean's messages in Arabic, for AlBurhan files.
+//
+// Lean writes its messages in English and has no way to translate them, so
+// Katib translates the phrases of the most common ones before showing them
+// (src/lsp/lean.ts). The rest of a message stays as it is: the terms, types
+// and goals in it are Lean's, already with Arabic names. A phrase that is
+// not in the list stays in English.
+//
+// The phrases are tried in order, so a longer phrase comes before a shorter
+// one that it contains.
+
+const PHRASES: [string, string][] = [
+  // names
+  ["Unknown identifier ", "اسم غير معروف: "],
+  ["Unknown constant ", "ثابت غير معروف: "],
+  [" has already been declared", " معرّف من قبل"],
+  ["Variable name ", "المتغير "],
+  [" is not explicitly referenced.", " غير مستعمل."],
+  ["Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:", "تلميح: احذفه، أو سمّه `_`، أو ابدأ اسمه بـ `_` فيسكت هذا التنبيه:"],
+  ["Note: This linter can be disabled with `set_option linter.unusedVariables false`", "ملاحظة: لإيقاف هذا التنبيه اكتب `set_option linter.unusedVariables false`"],
+  [" has been deprecated: ", " اسم قديم: "],
+  [" has been deprecated", " اسم قديم"],
+  // types
+  ["Application type mismatch: The argument", "نوع المعامل لا يناسب الدالة. المعامل"],
+  ["Type mismatch", "الأنواع لا تتطابق:"],
+  ["\nhas type\n", "\nنوعه\n"],
+  ["\nbut is expected to have type\n", "\nوالنوع المتوقع\n"],
+  ["\nin the application\n", "\nفي التطبيق\n"],
+  ["Function expected at", "المتوقع دالة عند"],
+  ["\nbut this term has type\n", "\nلكن نوع هذا الحد\n"],
+  ["Note: Expected a function because this term is being applied to the argument", "ملاحظة: المتوقع دالة لأن هذا الحد يُعطى المعامل"],
+  // instances
+  ["failed to synthesize instance of type class", "لم يجد Lean مثيلًا للصنف"],
+  ["failed to synthesize", "لم يجد Lean مثيلًا لـ"],
+  ["numerals are polymorphic in Lean, but the numeral ", "العدد في Lean يصلح لأنواع كثيرة، لكن العدد "],
+  [" cannot be used in a context where the expected type is", " لا يصلح هنا، والنوع المتوقع"],
+  ["due to the absence of the instance above", "لأن المثيل أعلاه غير موجود"],
+  ["Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.", "تلميح: لترى كيف بحث Lean عن المثيل، اكتب `set_option trace.Meta.synthInstance true`."],
+  ["Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.", "تلميح: لمعلومات أكثر، اكتب `set_option diagnostics true`."],
+  // proofs
+  ["unsolved goals", "أهداف لم تُبرهن بعد:"],
+  ["No goals to be solved", "لا هدف باقيًا ليُبرهن"],
+  ["declaration uses `sorry`", "التعريف فيه `sorry`: ما زال ناقصًا"],
+  ["declaration uses 'sorry'", "التعريف فيه `sorry`: ما زال ناقصًا"],
+  ["Tactic `rfl` failed: The left-hand side", "فشل `rfl`: الطرف الأول"],
+  ["\nis not definitionally equal to the right-hand side\n", "\nلا يساوي بالتعريف الطرف الثاني\n"],
+  ["Tactic `decide` proved that the proposition", "أثبت `decide` أن العبارة"],
+  ["\nis false", "\nخاطئة"],
+  ["omega could not prove the goal:", "لم يستطع `omega` (بالحساب) إثبات الهدف:"],
+  ["a possible counterexample may satisfy the constraints", "مثال مضاد ممكن يحقق الشروط"],
+  ["\nwhere\n", "\nحيث\n"],
+  ["Missing cases:", "حالات ناقصة:"],
+  ["fail to show termination for", "تعذّر إثبات أن الدالة تنتهي:"],
+  ["\nwith errors\n", "\nوالأسباب:\n"],
+  ["failed to prove termination, possible solutions:", "تعذّر إثبات الانتهاء. حلول ممكنة:"],
+  // evaluation
+  ["Aborting evaluation since the expression depends on the 'sorry' axiom, which can lead to runtime instability and crashes.", "لم يُحسب التعبير لأنه يعتمد على `sorry`، وحسابه قد يوقف البرنامج."],
+  ["To attempt to evaluate anyway despite the risks, use the '#eval!' command.", "لتحسبه رغم ذلك، استعمل `#eval!`."],
+  ["cannot evaluate code because ", "لا يمكن حساب الشيفرة لأن "],
+  [" uses 'sorry' and/or contains errors", " فيه `sorry` أو أخطاء"]
+];
+
+/** The message in Arabic, as far as its phrases are known. */
+export function arabicMessage(text: string): string {
+  let s = text;
+  for (const [en, ar] of PHRASES) s = s.split(en).join(ar);
+  // `simp made no progress`, `simp_all made no progress`…
+  return s.replace(/^(\S+) made no progress$/gm, "لم يغيّر `$1` شيئًا");
+}

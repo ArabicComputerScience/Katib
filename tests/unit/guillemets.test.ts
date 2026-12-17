@@ -85,4 +85,13 @@ test("the transport cleans Lean's answers about AlBurhan files only", async () =
   assert.equal(got[2].result.contents.value, "مربع (س : عدد) : عدد");
   assert.equal(got[3].params.diagnostics[0].message, "unknown identifier 'مضروب'");
   assert.equal(got[4].params.diagnostics[0].message, "unknown identifier '«مضروب»'");
+  // Lean's common messages are in Arabic for AlBurhan files, and stay as they are for Lean files.
+  const diag = (uri: string, message: string) => t.deliver(JSON.stringify({ jsonrpc: "2.0",
+    method: "textDocument/publishDiagnostics", params: { uri, diagnostics: [{ message, range: {} }] } }));
+  diag("file:///p/Examples.brhn", "Unknown identifier `«مضروب»`");
+  diag("file:///p/Examples.brhn", "Type mismatch\n  \"نص\"\nhas type\n  نص\nbut is expected to have type\n  عدد");
+  diag("file:///p/Lib.lean", "Unknown identifier `x`");
+  assert.equal(got[5].params.diagnostics[0].message, "اسم غير معروف: `مضروب`");
+  assert.equal(got[6].params.diagnostics[0].message, "الأنواع لا تتطابق:\n  \"نص\"\nنوعه\n  نص\nوالنوع المتوقع\n  عدد");
+  assert.equal(got[7].params.diagnostics[0].message, "Unknown identifier `x`");
 });

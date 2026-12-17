@@ -500,6 +500,7 @@ $env:ALBURHAN_LSP_CMD="node scripts/mock-lean-server.mjs"; npm run tauri dev
 | `\` + name | math symbol (`\to` → `→`); Tab completes, Escape cancels |
 | Ctrl+S / Ctrl+Shift+S | save / save all |
 | Ctrl+O | open a project: a folder, or a `.lean` / `.brhn` file |
+| Messages in Arabic | the common messages of Lean (unknown name, type mismatch, missing instance, unsolved goals, `sorry`, failed tactics…) are translated for AlBurhan files (`src/lsp/messages.ts`); a message not in the list stays in English |
 | Enter (right-to-left file) | leaves one space at the end of the line it ends, as the AlBurhan guide advises (not in a paste, an empty line, or a left-to-right file) |
 | `\from` / `\mf` | AlBurhan's arrows `⟵` / `↤` |
 | «رموز مفضّلة» (a window of its own) | click a symbol to write it at the cursor; each shows its `\` shortcut. Add your own by the symbol or its shortcut (`\to`), remove with ×. Starts with `↤` and `<=` |
