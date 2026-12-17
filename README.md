@@ -1,4 +1,4 @@
-# كاتب · Katib, the AlBurhan editor (0.3.11)
+# كاتب · Katib, the AlBurhan editor (0.3.12)
 
 Katib (كاتب) is an editor for AlBurhan and Lean 4 that is right-to-left
 from the ground up: CodeMirror 6 talking to Lean's own language server
@@ -286,7 +286,7 @@ that opens first.
 
 | Feature | How |
 |---|---|
-| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line with Arabic code reads right to left; arithmetic, numbers and Latin words are left-to-right isolates, and a line of English Lean is one, so `ℕ → ℕ` or `n + 0 = n` never flips in it (`src/editor/bidi.ts`). |
+| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line with Arabic code reads right to left; arithmetic, numbers and Latin words are left-to-right isolates, and a line of English Lean is one, so `ℕ → ℕ` or `n + 0 = n` never flips in it. In Arabic code the arrows `→ ← ⟵ ↦` are drawn mirrored, so on screen they point at the result: `لون → نص` and `نص ← لون` both point at نص (`src/editor/bidi.ts`). |
 | Visual cursor motion | The Left arrow always moves left on screen, also across Arabic/Latin boundaries (CodeMirror's visual motion plus `bidiIsolatedRanges`). Backspace and Delete stay logical. |
 | AlBurhan/Lean highlighting | Lezer grammar (`src/editor/alburhan.grammar`): Lean and Arabic keywords, tactics, `«…»` names, Western and Arabic-Indic digits, strings, nested `/- -/` comments, math symbols, bracket matching and folding. |
 | Backslash math input | `\lambda` `\forall` `\to` `\N` `\l` → `λ ∀ → ℕ ←`, using Lean's own table from `@leanprover/unicode-input`. Pending input is underlined, a completion list appears after `\`, Tab completes, Escape cancels. Arabic aliases: `\لكل` → `∀`, `\يوجد` → `∃`, `\طبيعي` → `ℕ`, `\يستلزم` → `→` … (`src/editor/abbrev.ts`). |
