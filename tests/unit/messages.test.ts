@@ -22,6 +22,15 @@ test("messages: proofs", () => {
   assert.equal(arabicMessage("No goals to be solved"), "لا هدف باقيًا ليُبرهن");
 });
 
+test("messages: writing, and an instance whose type is not known yet", () => {
+  assert.equal(arabicMessage("expected command"), "المتوقع هنا بداية أمر، مثل `عرف` أو `قيم` أو `مبرهنة`");
+  assert.equal(arabicMessage("expected اسم عربي"), "المتوقع هنا: اسم عربي");
+  assert.equal(arabicMessage("unexpected end of input; expected ']'"), "انتهى النص قبل أن يكتمل الأمر؛ والمتوقع ']'");
+  assert.equal(arabicMessage("unexpected token ')'; expected term"), "رمز غير متوقع: ')'؛ والمتوقع هنا حد: قيمة أو تعبير");
+  const stuck = arabicMessage("typeclass instance problem is stuck\n  «موناد_حالة» ?m.4 ?m.5\n\nNote: Lean will not try to resolve this typeclass instance problem because the second type argument to `«موناد_حالة»` is a metavariable. This argument must be fully determined before Lean will try to resolve the typeclass.\n\nHint: Adding type annotations and supplying implicit arguments to functions can give Lean more information for typeclass resolution. For example, if you have a variable `x` that you intend to be a `Nat`, but Lean reports it as having an unresolved type like `?m`, replacing `x` with `(x : Nat)` can get typeclass resolution un-stuck.");
+  assert.equal(stuck, "لم يبحث Lean عن المثيل بعد: في نوعه مجهول\n  «موناد_حالة» ?m.4 ?m.5\n\nملاحظة: لن يبحث Lean عن هذا المثيل لأن معامل النوع الثاني في `«موناد_حالة»` مجهول بعد. يجب أن يُعرف هذا المعامل قبل أن يبحث Lean عن المثيل.\n\nتلميح: اكتب الأنواع، وأعط الدوال معاملاتها الضمنية، فيعرف Lean أكثر عند البحث عن المثيل. مثلًا: إذا أردت أن يكون `س` عددًا، وأظهر Lean نوعه مجهولًا مثل `?m`، فاكتب `(س : عدد)` مكان `س`.");
+});
+
 test("messages: what is not in the list stays as it is", () => {
   assert.equal(arabicMessage("some new message of Lean"), "some new message of Lean");
   assert.equal(arabicMessage("صحيح"), "صحيح");

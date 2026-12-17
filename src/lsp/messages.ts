@@ -53,10 +53,28 @@ const PHRASES: [string, string][] = [
   ["fail to show termination for", "تعذّر إثبات أن الدالة تنتهي:"],
   ["\nwith errors\n", "\nوالأسباب:\n"],
   ["failed to prove termination, possible solutions:", "تعذّر إثبات الانتهاء. حلول ممكنة:"],
+  // an instance whose type is not known yet
+  ["typeclass instance problem is stuck", "لم يبحث Lean عن المثيل بعد: في نوعه مجهول"],
+  ["Note: Lean will not try to resolve this typeclass instance problem because the ", "ملاحظة: لن يبحث Lean عن هذا المثيل لأن "],
+  ["first type argument to `", "معامل النوع الأول في `"],
+  ["second type argument to `", "معامل النوع الثاني في `"],
+  ["third type argument to `", "معامل النوع الثالث في `"],
+  ["type argument to `", "معامل النوع في `"],
+  ["` is a metavariable. This argument must be fully determined before Lean will try to resolve the typeclass.",
+    "` مجهول بعد. يجب أن يُعرف هذا المعامل قبل أن يبحث Lean عن المثيل."],
+  ["Hint: Adding type annotations and supplying implicit arguments to functions can give Lean more information for typeclass resolution. For example, if you have a variable `x` that you intend to be a `Nat`, but Lean reports it as having an unresolved type like `?m`, replacing `x` with `(x : Nat)` can get typeclass resolution un-stuck.",
+    "تلميح: اكتب الأنواع، وأعط الدوال معاملاتها الضمنية، فيعرف Lean أكثر عند البحث عن المثيل. مثلًا: إذا أردت أن يكون `س` عددًا، وأظهر Lean نوعه مجهولًا مثل `?m`، فاكتب `(س : عدد)` مكان `س`."],
   // evaluation
   ["Aborting evaluation since the expression depends on the 'sorry' axiom, which can lead to runtime instability and crashes.", "لم يُحسب التعبير لأنه يعتمد على `sorry`، وحسابه قد يوقف البرنامج."],
   ["To attempt to evaluate anyway despite the risks, use the '#eval!' command.", "لتحسبه رغم ذلك، استعمل `#eval!`."],
   ["cannot evaluate code because ", "لا يمكن حساب الشيفرة لأن "],
+  // writing (the parser)
+  ["unexpected end of input", "انتهى النص قبل أن يكتمل الأمر"],
+  ["unexpected token ", "رمز غير متوقع: "],
+  ["expected command", "المتوقع هنا بداية أمر، مثل `عرف` أو `قيم` أو `مبرهنة`"],
+  ["expected term", "المتوقع هنا حد: قيمة أو تعبير"],
+  ["; expected ", "؛ والمتوقع "],
+  ["; المتوقع هنا", "؛ والمتوقع هنا"],
   [" uses 'sorry' and/or contains errors", " فيه `sorry` أو أخطاء"]
 ];
 
@@ -65,5 +83,7 @@ export function arabicMessage(text: string): string {
   let s = text;
   for (const [en, ar] of PHRASES) s = s.split(en).join(ar);
   // `simp made no progress`, `simp_all made no progress`…
-  return s.replace(/^(\S+) made no progress$/gm, "لم يغيّر `$1` شيئًا");
+  return s.replace(/^(\S+) made no progress$/gm, "لم يغيّر `$1` شيئًا")
+    // `expected اسم عربي`, `expected ']'`
+    .replace(/^expected /gm, "المتوقع هنا: ");
 }
