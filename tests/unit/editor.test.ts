@@ -29,7 +29,7 @@ function runs(doc: string, words = false) {
   const state = stateOf(doc);
   const out: string[] = [];
   computeIsolates(state, 0, doc.length).between(0, doc.length, (from, to, deco) => {
-    if (deco.spec.class === "cm-mirrored" || (deco.spec.class === "cm-rtl-word") !== words) return;
+    if ((deco.spec.class === "cm-rtl-word") !== words) return;
     out.push((deco.spec.attributes.dir === "ltr" ? "L:" : "A:") + doc.slice(from, to));
   });
   return out;
@@ -152,25 +152,4 @@ test("file URIs for Unix and Windows paths", () => {
 test("tokens: plain Lean commands like #eval and #check", () => {
   assert.deepEqual(tokens("#eval double 21"), ["HashCommand:#eval", "Identifier:double", "Number:21"]);
   assert.deepEqual(tokens("#check Nat.add"), ["HashCommand:#check", "Identifier:Nat.add"]);
-});
-
-/** The arrows drawn mirrored. */
-function mirroredArrows(doc: string) {
-  const out: string[] = [];
-  computeIsolates(stateOf(doc), 0, doc.length).between(0, doc.length, (from, to, deco) => {
-    if (deco.spec.class === "cm-mirrored") out.push(doc.slice(from, to));
-  });
-  return out;
-}
-
-test("bidi: in Arabic code an arrow points at the result on screen", () => {
-  // `نص ← لون` is Lean's `لون → نص`: both are drawn mirrored, pointing left at نص.
-  assert.deepEqual(mirroredArrows("عرف اسم_اللون : نص ← لون"), ["←"]);
-  assert.deepEqual(mirroredArrows("عرف اسم_اللون : لون → نص"), ["→"]);
-  assert.deepEqual(mirroredArrows("عرف ف : عدد ⟵ عدد ⟵ عدد"), ["⟵", "⟵"]);
-  // `↤` already points left, at the body; `=>` and `<=` keep their shape.
-  assert.deepEqual(mirroredArrows("عرف زد := دالة س ↤ س + 1"), []);
-  assert.deepEqual(mirroredArrows("  | .أحمر <= \"أحمر\""), []);
-  // English Lean is left to right: nothing is mirrored.
-  assert.deepEqual(mirroredArrows("def f : Nat → Nat := id"), []);
 });

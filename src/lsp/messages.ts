@@ -104,7 +104,7 @@ export function arabicMessage(text: string): string {
     .replace(/^Cannot use parameter (.+):$/gm, "لا يصلح المعامل $1:")
     .replace(/^well-founded recursion cannot be used, (.+) does not take any \(non-fixed\) arguments$/gm,
       "ولا تصلح العودية المؤسسة جيدًا، لأن $1 لا تأخذ معاملًا يتغير." + SAME_ARGUMENTS_HINT);
-  if (s.startsWith(NOT_SHOWN) && /[→⟵]/.test(s.split("\n")[1] ?? "")) s += FUNCTION_HINT;
+  if (s.startsWith(NOT_SHOWN) && /[→←⟵]/.test(s.split("\n")[1] ?? "")) s += FUNCTION_HINT;
   // `simp made no progress`, `simp_all made no progress`…
   return s.replace(/^(\S+) made no progress$/gm, "لم يغيّر `$1` شيئًا")
     // `expected اسم عربي`, `expected ']'`

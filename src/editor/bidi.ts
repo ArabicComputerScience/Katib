@@ -40,18 +40,6 @@ const rtlWord = Decoration.mark({
   bidiIsolate: Direction.RTL,
 });
 
-// An arrow in Arabic code, drawn mirrored so that on screen it points at the
-// result, as the line reads right to left: `نص ← لون` (Lean: from لون to نص)
-// and `لون → نص` both show an arrow from لون to نص. Only the drawing changes,
-// not the text, nor what Lean reads.
-const mirrored = Decoration.mark({
-  class: "cm-mirrored",
-  attributes: { dir: "rtl", style: "display: inline-block; transform: scaleX(-1)" },
-  bidiIsolate: Direction.RTL,
-});
-/** Arrows that are mirrored in a right-to-left line. `↤` already points left, at the result. */
-export const MIRRORED = new Set(["→", "←", "⟶", "⟵", "↦"]);
-
 interface Leaf { from: number; to: number; name: string }
 
 function leaves(state: EditorState, from: number, to: number): Leaf[] {
@@ -85,9 +73,6 @@ function leaves(state: EditorState, from: number, to: number): Leaf[] {
 //   * A sign of more than one character (`:=`, `=:`, `==`) keeps its shape, and
 //     so do `=>` and `<=`: mirrored, each would look like the other. Other
 //     comparisons (`>=`, `≤`) are mirrored like `<`.
-//   * An arrow (`→`, `←`, `⟵`, `↦`) is drawn mirrored, so that it points at
-//     the result: `لون → نص` and `نص ← لون` both show لون, then an arrow
-//     pointing left at نص.
 //
 // A line with no Arabic, or one that begins with an English keyword of Lean
 // (`theorem جمع …`), is English Lean: one left-to-right isolate.
@@ -158,7 +143,6 @@ function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
     if (signed.has(k)) return; // with its minus, in walk
     if (t.name === "String" && ARABIC.test(t.text)) add(t.from, t.to, autoIsolate);
     else if (t.name === "Number" || strongLtr(t)) add(t.from, t.to, ltrRun);
-    else if (MIRRORED.has(t.text)) add(t.from, t.to, mirrored);
     // A sign keeps its shape, except a comparison such as `>=`, which is mirrored like `>`.
     else if (SIGNS.has(t.name) && t.to - t.from > 1 && (ARROWS.has(t.text) || !/[<>]/.test(t.text))) add(t.from, t.to, ltrRun);
   };

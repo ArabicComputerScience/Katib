@@ -13,7 +13,7 @@ import { autocompletion, type CompletionContext } from "@codemirror/autocomplete
 import { typingAbbreviation } from "../editor/abbrev";
 import type { Host } from "../host";
 import { KatibWorkspace } from "./workspace";
-import { withoutGuillemetsDeep } from "../project/sources";
+import { forAlBurhanDeep } from "../project/sources";
 import { arabicMessage } from "./messages";
 import { HIDDEN_HEADER, HIDDEN_LINES, applyChange, needsHiddenHeader, shiftLines } from "./header";
 
@@ -128,7 +128,7 @@ export class HostTransport implements Transport {
   deliver(m: string) {
     if ([...this.open.values()].some((d) => d.hidden)) m = this.unshift(m);
     if (m.includes('"textDocument/publishDiagnostics"')) m = this.inArabic(m);
-    if (m.includes("«")) m = this.forAlBurhan(m);
+    if (m.includes("«") || m.includes(" → ")) m = this.forAlBurhan(m);
     for (const h of this.handlers) h(m);
   }
   /** Lean's positions in files with the hidden line, one line up for the editor. */
@@ -162,15 +162,16 @@ export class HostTransport implements Transport {
       return JSON.stringify(msg);
     } catch { return m; }
   }
+  /** Lean's answers and messages for an AlBurhan file, as AlBurhan writes them (forAlBurhanText). */
   private forAlBurhan(m: string): string {
     try {
       const msg = JSON.parse(m);
       if (msg.id !== undefined && msg.method === undefined && this.alburhanIds.delete(msg.id)) {
-        msg.result = withoutGuillemetsDeep(msg.result);
+        msg.result = forAlBurhanDeep(msg.result);
         return JSON.stringify(msg);
       }
       if (msg.method === "textDocument/publishDiagnostics" && typeof msg.params?.uri === "string" && this.isAlBurhan(msg.params.uri)) {
-        msg.params.diagnostics = withoutGuillemetsDeep(msg.params.diagnostics);
+        msg.params.diagnostics = forAlBurhanDeep(msg.params.diagnostics);
         return JSON.stringify(msg);
       }
     } catch { /* not JSON: pass it on */ }

@@ -4,7 +4,6 @@
 
 import { ar } from "../i18n";
 import { ARABIC_ALIASES, expand, provider } from "../editor/abbrev";
-import { MIRRORED } from "../editor/bidi";
 
 const KEY = "katib.symbols";
 export const DEFAULT_SYMBOLS = ["↤", "<="];
@@ -75,9 +74,7 @@ export function symbolsPanel(insert: (text: string, cursor: number) => void): HT
   const render = () => list.replaceChildren(...symbols.map((symbol) => {
     const row = h("li", "symbol-row");
     const keys = shortcutsFor(symbol);
-    const button = h("button", "btn symbol-btn");
-    // An arrow is drawn as in Arabic code (editor/bidi.ts): mirrored, pointing at the result.
-    button.append(MIRRORED.has(symbol) ? h("span", "symbol-mirrored", symbol) : symbol);
+    const button = h("button", "btn symbol-btn", symbol);
     button.type = "button";
     button.dir = "ltr";
     button.title = ar.symbolInsert(symbol);

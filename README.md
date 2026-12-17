@@ -25,7 +25,10 @@ This is a working prototype, not a release yet.
   modules from `.lean` files only, so no file can `import` a `.brhn` file.
   A new file in a project with `.brhn` files is a `.brhn` file and starts
   with `import AlBurhan`. AlBurhan's arrows are typed `\from` (⟵) and `\mf` (↤),
-  `\l` (←) and `\r` (→); its function arrow `<=` is shown as typed (the
+  `\l` (←) and `\r` (→), the characters of Lean in VS Code. A line reads
+  right to left, and so does `←`: `عدد ← نص` is a function from عدد to نص.
+  For AlBurhan files Katib shows Lean's `→` in goals, hovers and messages
+  as `←`, in the same order (`عدد ← نص`), as `افحص` does; its function arrow `<=` is shown as typed (the
   right-to-left layout would otherwise mirror it into `=>`). In the list
   after `\`, the arrow keys choose an abbreviation and Enter or Tab takes
   the chosen one (Lean's own completions wait until the abbreviation is
@@ -286,7 +289,7 @@ that opens first.
 
 | Feature | How |
 |---|---|
-| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line with Arabic code reads right to left; arithmetic, numbers and Latin words are left-to-right isolates, and a line of English Lean is one, so `ℕ → ℕ` or `n + 0 = n` never flips in it. In Arabic code the arrows `→ ← ⟵ ↦` are drawn mirrored, so on screen they point at the result: `لون → نص` and `نص ← لون` both point at نص (`src/editor/bidi.ts`). |
+| Right-to-left editing of mixed Arabic, Latin and math | Every line starts on the right. Each line with Arabic code reads right to left; arithmetic, numbers and Latin words are left-to-right isolates, and a line of English Lean is one, so `ℕ → ℕ` or `n + 0 = n` never flips in it. Arrows are drawn as typed: in AlBurhan `عدد ← نص` (`\l`) is a function from عدد to نص, the arrow going to the result on the left (`src/editor/bidi.ts`). |
 | Visual cursor motion | The Left arrow always moves left on screen, also across Arabic/Latin boundaries (CodeMirror's visual motion plus `bidiIsolatedRanges`). Backspace and Delete stay logical. |
 | AlBurhan/Lean highlighting | Lezer grammar (`src/editor/alburhan.grammar`): Lean and Arabic keywords, tactics, `«…»` names, Western and Arabic-Indic digits, strings, nested `/- -/` comments, math symbols, bracket matching and folding. |
 | Backslash math input | `\lambda` `\forall` `\to` `\N` `\l` → `λ ∀ → ℕ ←`, using Lean's own table from `@leanprover/unicode-input`. Pending input is underlined, a completion list appears after `\`, Tab completes, Escape cancels. Arabic aliases: `\لكل` → `∀`, `\يوجد` → `∃`, `\طبيعي` → `ℕ`, `\يستلزم` → `→` … (`src/editor/abbrev.ts`). |

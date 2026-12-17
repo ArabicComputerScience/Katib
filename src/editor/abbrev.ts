@@ -36,8 +36,8 @@ export const ARABIC_ALIASES: Record<string, string> = {
   "أكبر": "≥",
   "لايساوي": "≠",
   "إذن": "⊢",
-  // AlBurhan's own arrows (its .vscode/settings.json): `عدد ⟵ عدد` is a function
-  // type read right to left, and `دالة س ↤ س + 1` a function.
+  // AlBurhan's own arrows (its .vscode/settings.json): `عدد ⟵ نص` is a function
+  // type read right to left (from عدد to نص), and `دالة س ↤ س + 1` a function.
   "from": "⟵",
   "mf": "↤",
 };

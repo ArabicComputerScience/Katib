@@ -3,7 +3,7 @@
 // without them there.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { speaksAlBurhan, withoutGuillemets, withoutGuillemetsDeep } from "../../src/project/sources";
+import { forAlBurhanDeep, forAlBurhanText, speaksAlBurhan, withoutGuillemets, withoutGuillemetsDeep } from "../../src/project/sources";
 import { alburhanSpelling, type FileEdits } from "../../src/project/refactor";
 import { HostTransport } from "../../src/lsp/lean";
 
@@ -94,4 +94,14 @@ test("the transport cleans Lean's answers about AlBurhan files only", async () =
   assert.equal(got[5].params.diagnostics[0].message, "اسم غير معروف: `مضروب`");
   assert.equal(got[6].params.diagnostics[0].message, "الأنواع لا تتطابق:\n  \"نص\"\nنوعه\n  نص\nوالنوع المتوقع\n  عدد");
   assert.equal(got[7].params.diagnostics[0].message, "Unknown identifier `x`");
+});
+
+test("Lean's → is shown as AlBurhan's ←, in the same order", () => {
+  // `أ ← ب` is `أ → ب` in AlBurhan: the arrow goes to the result, on the left.
+  assert.equal(forAlBurhanText("«مربع» : عدد → عدد"), "مربع : عدد ← عدد");
+  assert.equal(forAlBurhanText("ف : عدد → منطقي → نص"), "ف : عدد ← منطقي ← نص");
+  assert.equal(forAlBurhanText("س ≤ ص"), "س ≤ ص");
+  // positions and edits that go back to Lean stay as they are
+  assert.deepEqual(forAlBurhanDeep({ contents: { value: "ف : عدد → عدد" }, range: { start: 1 }, data: "أ → ب" }),
+    { contents: { value: "ف : عدد ← عدد" }, range: { start: 1 }, data: "أ → ب" });
 });
