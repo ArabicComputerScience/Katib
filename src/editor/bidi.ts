@@ -64,7 +64,7 @@ function leaves(state: EditorState, from: number, to: number): Leaf[] {
 //     `(ن + 1) * مضروب ن`. What it is made of keeps its own direction: a call
 //     (`مضروب ن`) or a typed term (`(س : عدد)`) reads right to left inside.
 //     Comparisons, `==`, logic, arrows, commas and keywords end it.
-//   * A number keeps its digits in order: `123`. After a word or a number, a
+//   * A number keeps its digits in order: `123`. After a name, a
 //     minus with a space before it and none after it is the sign of a number
 //     given to a function (`القيمة_المطلقة -19`), as AlBurhan reads it: `-19`
 //     is one argument, not a subtraction.
@@ -125,8 +125,8 @@ function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
   toks.forEach((t, k) => {
     const before = toks[k - 1], after = toks[k + 1];
     if (t.text === "-" && before && after && before.to < t.from && after.from === t.to && after.name === "Number" &&
-      (before.name === "Number" || before.name === "String" ||
-        !(SIGNS.has(before.name) || KEYWORDS.has(before.name) || OPEN.includes(before.text) || CLOSE.includes(before.text))))
+      !["Number", "String", "Char"].includes(before.name) &&
+      !(SIGNS.has(before.name) || KEYWORDS.has(before.name) || OPEN.includes(before.text) || CLOSE.includes(before.text)))
       signed.add(k + 1);
   });
   const arithmetic = (k: number) => {
