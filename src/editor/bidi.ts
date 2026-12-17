@@ -17,7 +17,7 @@
 
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, Direction, keymap } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
-import { Prec, StateEffect, StateField, type EditorState } from "@codemirror/state";
+import { Prec, StateEffect, StateField, EditorState } from "@codemirror/state";
 
 const COMMENTS = new Set(["LineComment", "BlockComment", "DocComment"]);
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
@@ -297,7 +297,25 @@ export function toggleLineDirection(view: EditorView): boolean {
   return true;
 }
 
+/** Enter in a right-to-left file leaves a space at the end of the line it ends
+ *  (the guide's advice, «البداية»): the caret then comes back to the end of a
+ *  line that ends with Latin words or numbers more easily. An empty line, or one
+ *  that ends with a space already, stays as it is. Only Enter: not a paste. */
+export const endSpace = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !tr.isUserEvent("input") || tr.isUserEvent("input.paste") ||
+    fileDirection(tr.startState) !== "rtl") return tr;
+  const doc = tr.startState.doc, at: number[] = [];
+  tr.changes.iterChanges((fromA, _toA, fromB, _toB, inserted) => {
+    if (!/^\n[ \t]*$/.test(inserted.toString())) return;
+    const line = doc.lineAt(fromA), before = doc.sliceString(line.from, fromA);
+    if (before.trim() && !/\s$/.test(before)) at.push(fromB);
+  });
+  if (!at.length) return tr;
+  return [tr, { changes: at.map((p) => ({ from: p, insert: " " })), sequential: true }];
+});
+
 export const rtlCode = [
+  endSpace,
   fileDir,
   EditorView.perLineTextDirection.of(true),
   // Lowest precedence makes each isolate the OUTER element (CodeMirror puts
