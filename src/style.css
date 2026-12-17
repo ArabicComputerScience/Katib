@@ -324,6 +324,7 @@ body { font-family: var(--ui-font); color: var(--text); background: var(--bg); f
 .symbol-list { list-style: none; margin: 0; padding-block: 0; padding-inline: 12px; }
 .symbol-row { display: flex; align-items: center; gap: 8px; margin-block-end: 4px; }
 .symbol-btn { flex: none; min-width: 44px; font-family: var(--code-font); font-size: 16px; line-height: 1.4; }
+.symbol-mirrored { display: inline-block; transform: scaleX(-1); }
 .symbol-how { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; color: var(--muted); }
 .symbol-how kbd { font-family: var(--code-font); font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding-inline: 5px; }
 .symbol-remove { font: inherit; flex: none; border: none; background: none; color: var(--muted); cursor: pointer; padding-inline: 6px; }

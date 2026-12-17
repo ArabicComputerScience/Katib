@@ -50,7 +50,7 @@ const mirrored = Decoration.mark({
   bidiIsolate: Direction.RTL,
 });
 /** Arrows that are mirrored in a right-to-left line. `↤` already points left, at the result. */
-const MIRRORED = new Set(["→", "←", "⟶", "⟵", "↦"]);
+export const MIRRORED = new Set(["→", "←", "⟶", "⟵", "↦"]);
 
 interface Leaf { from: number; to: number; name: string }
 
