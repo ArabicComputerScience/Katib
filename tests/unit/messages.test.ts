@@ -38,6 +38,23 @@ test("messages: a value that قيم cannot show, and a function", () => {
     "لا يعرف `قيم` كيف يعرض قيمة من هذا النوع (لا تمثيل له، ولا `إلى_نص`):\n  نقطة");
 });
 
+test("messages: a function that does not end", () => {
+  const en = "fail to show termination for\n  الاصغر\nwith errors\nfailed to infer structural recursion:\n" +
+    "Not considering parameter س of الاصغر:\n  it is unchanged in the recursive calls\n" +
+    "Not considering parameter ص of الاصغر:\n  it is unchanged in the recursive calls\n" +
+    "no parameters suitable for structural recursion\n\n" +
+    "well-founded recursion cannot be used, `الاصغر` does not take any (non-fixed) arguments";
+  assert.equal(arabicMessage(en), "تعذّر إثبات أن الدالة تنتهي:\n  الاصغر\nوالأسباب:\n" +
+    "لم يجد Lean معاملًا يصغر في كل استدعاء (عودية بنيوية):\n" +
+    "لم يُعتمد المعامل س في الاصغر:\n  لا يتغير في الاستدعاءات العودية\n" +
+    "لم يُعتمد المعامل ص في الاصغر:\n  لا يتغير في الاستدعاءات العودية\n" +
+    "لا معامل يصلح للعودية البنيوية\n\n" +
+    "ولا تصلح العودية المؤسسة جيدًا، لأن `الاصغر` لا تأخذ معاملًا يتغير.\n\n" +
+    "تلميح: الدالة تستدعي نفسها بالمعاملات نفسها، فلن تنتهي أبدًا. غيّر معاملًا في كل استدعاء حتى يصل إلى حالة تنتهي فيها، مثل `ن - 1` حتى `0`.");
+  assert.equal(arabicMessage("Cannot use parameter «ن»:\n  failed to eliminate recursive application\n    «ل» («ن» + 1)"),
+    "لا يصلح المعامل «ن»:\n  لم يُثبت أن هذا الاستدعاء أصغر\n    «ل» («ن» + 1)");
+});
+
 test("messages: what is not in the list stays as it is", () => {
   assert.equal(arabicMessage("some new message of Lean"), "some new message of Lean");
   assert.equal(arabicMessage("صحيح"), "صحيح");
