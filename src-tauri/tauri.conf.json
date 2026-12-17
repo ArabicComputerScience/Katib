@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Katib",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "identifier": "ma.alburhan.editor",
   "build": {
     "frontendDist": "../dist",
