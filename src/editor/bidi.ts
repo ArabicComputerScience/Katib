@@ -64,7 +64,10 @@ function leaves(state: EditorState, from: number, to: number): Leaf[] {
 //     `(ن + 1) * مضروب ن`. What it is made of keeps its own direction: a call
 //     (`مضروب ن`) or a typed term (`(س : عدد)`) reads right to left inside.
 //     Comparisons, `==`, logic, arrows, commas and keywords end it.
-//   * A number keeps its digits in order: `123`.
+//   * A number keeps its digits in order: `123`. After a word or a number, a
+//     minus with a space before it and none after it is the sign of a number
+//     given to a function (`القيمة_المطلقة -19`), as AlBurhan reads it: `-19`
+//     is one argument, not a subtraction.
 //   * A Latin word (`n`, `ℕ`, `Nat.succ`, `by`) or string keeps its letters in
 //     order; the words of the line still follow each other right to left.
 //   * A sign of more than one character (`:=`, `=:`, `==`) keeps its shape, and
@@ -117,9 +120,18 @@ function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
     else if (CLOSE.includes(t.text) && open.length) closes.set(open.pop()!, k);
   });
 
+  /** `ف -19`: the minus at k is the sign of the number after it (AlBurhan/Engine.lean). */
+  const signed = new Set<number>();
+  toks.forEach((t, k) => {
+    const before = toks[k - 1], after = toks[k + 1];
+    if (t.text === "-" && before && after && before.to < t.from && after.from === t.to && after.name === "Number" &&
+      (before.name === "Number" || before.name === "String" ||
+        !(SIGNS.has(before.name) || KEYWORDS.has(before.name) || OPEN.includes(before.text) || CLOSE.includes(before.text))))
+      signed.add(k + 1);
+  });
   const arithmetic = (k: number) => {
     const t = toks[k], before = toks[k - 1], after = toks[k + 1];
-    if (!ARITHMETIC.has(t.text)) return false;
+    if (!ARITHMETIC.has(t.text) || signed.has(k + 1)) return false;
     const gapBefore = !before || before.to < t.from, gapAfter = !after || after.from > t.to;
     // Repetition in a macro (`$س,*`, `حد* `) and an option (`+سياقيا`) are not arithmetic.
     return !(!gapBefore && (gapAfter || SIGNS.has(after.name) || CLOSE.includes(after.text))) &&
@@ -128,6 +140,7 @@ function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
   /** One token in a right-to-left context. */
   const word = (k: number) => {
     const t = toks[k];
+    if (signed.has(k)) return; // with its minus, in walk
     if (t.name === "String" && ARABIC.test(t.text)) add(t.from, t.to, autoIsolate);
     else if (t.name === "Number" || strongLtr(t)) add(t.from, t.to, ltrRun);
     // A sign keeps its shape, except a comparison such as `>=`, which is mirrored like `>`.
@@ -141,6 +154,7 @@ function codeLine(toks: Tok[], rtlFile: boolean, add: Add) {
     for (let k = lo; k <= hi; k++) {
       const t = toks[k], close = closes.get(k);
       if (close !== undefined && close <= hi) { run.push([k, close]); k = close; }
+      else if (signed.has(k + 1) && k < hi) { add(t.from, toks[k + 1].to, ltrRun); run.push([k + 1, k + 1]); k++; }
       else if (KEYWORDS.has(t.name) || OPEN.includes(t.text) || CLOSE.includes(t.text) ||
         SIGNS.has(t.name) && !INSIDE.has(t.text) && !arithmetic(k)) { end(); word(k); }
       else run.push([k, k]);

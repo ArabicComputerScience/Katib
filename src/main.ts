@@ -165,7 +165,7 @@ header.append(accessibilityMenu({ files: sidebar, editor: editorArea, goals: goa
 const layout = new Layout(body, editorArea, [
   { id: "files", el: sidebar, title: ar.panelFiles, width: 240, min: 160 },
   { id: "goals", el: goals.dom, title: ar.panelGoals, width: 380, min: 220 },
-  { id: "symbols", el: symbols, title: ar.symbols, width: 300, min: 200, under: "goals", height: 250 },
+  { id: "symbols", el: symbols, title: ar.symbols, width: 300, min: 200, under: "goals", height: 250, hidden: true },
 ], () => requestAnimationFrame(() => { for (const p of panes) if (p.active) docs.get(p.active)?.view.requestMeasure(); }));
 const resetLayoutBtn = h("button", "btn panel-toggle", ar.layoutReset);
 resetLayoutBtn.title = ar.layoutResetHint;

@@ -85,6 +85,16 @@ test("bidi: a number keeps its digits in order, with its minus", () => {
   assert.deepEqual(runs("قيم -3 + 10"), ["L:-3 + 10"]);
   assert.deepEqual(runs("قيم مطلق (-3)"), ["L:-3"]);
   assert.deepEqual(runs("قيم 10-4"), ["L:10-4"]);
+  // After a word or a number, `-19` is one argument (AlBurhan gives Lean `(-19)`).
+  assert.deepEqual(runs("قيم القيمة_المطلقة -19"), ["L:-19"]);
+  assert.deepEqual(runs("قيم جمع -2 -3"), ["L:-2", "L:-3"]);
+  assert.deepEqual(runs("قيم جمع 10 -4"), ["L:10", "L:-4"]);
+  assert.deepEqual(runs("قيم القيمة_المطلقة -19 + 1"), ["L:القيمة_المطلقة -19 + 1", "L:-19"]);
+  assert.deepEqual(runs("قيم القيمة_المطلقة -19 + 1", true), ["A:القيمة_المطلقة -19"]);
+  // still subtraction
+  assert.deepEqual(runs("قيم ن - 1"), ["L:ن - 1"]);
+  assert.deepEqual(runs("قيم (ن + 1) -1"), ["L:(ن + 1) -1", "L:ن + 1"]);
+  assert.deepEqual(runs("قيم ن - -1"), ["L:ن - -1"]);
 });
 
 test("bidi: <= always keeps its shape, other comparisons are mirrored", () => {

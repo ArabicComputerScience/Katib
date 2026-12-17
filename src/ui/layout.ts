@@ -24,6 +24,8 @@ export interface PanelSpec {
   min: number;
   /** Docked below this panel, in its column, instead of in a column of its own. */
   under?: PanelId;
+  /** Hidden until the user shows it. */
+  hidden?: boolean;
   /** Docked height in px, for a panel under another. */
   height?: number;
 }
@@ -36,7 +38,10 @@ interface PanelState {
   x: number; y: number; w: number; h: number;
 }
 
-interface Saved { panels: Partial<Record<PanelId, Partial<PanelState>>>; split?: number }
+interface Saved { panels: Partial<Record<PanelId, Partial<PanelState>>>; split?: number; version?: number }
+
+/** 2: the symbols start hidden (0.3.9 saved them as shown for everyone). */
+const VERSION = 2;
 
 const KEY = "katib.layout";
 const NARROW = "(max-width: 820px)";
@@ -66,6 +71,7 @@ export class Layout {
               private onChange: () => void) {
     let saved: Saved = { panels: {} };
     try { saved = { panels: {}, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { /* first visit */ }
+    if ((saved.version ?? 1) < VERSION) delete saved.panels?.symbols?.hidden;
     if (typeof saved.split === "number") this.split = clamp(saved.split, 0.15, 0.85);
     for (const s of specs) {
       this.specs.set(s.id, s);
@@ -73,7 +79,7 @@ export class Layout {
       this.state.set(s.id, {
         width: typeof p.width === "number" ? p.width : s.width,
         height: typeof p.height === "number" ? p.height : s.height ?? 0,
-        hidden: !!p.hidden, floating: !!p.floating,
+        hidden: p.hidden ?? !!s.hidden, floating: !!p.floating,
         x: p.x ?? 80, y: p.y ?? 80, w: p.w ?? Math.max(s.width, 300), h: p.h ?? 420,
       });
       this.decorate(s);
@@ -231,7 +237,7 @@ export class Layout {
 
   /** Back to the first layout: every panel docked, default sizes, even split. */
   reset() {
-    for (const [id, s] of this.specs) Object.assign(this.get(id), { width: s.width, height: s.height ?? 0, hidden: false, floating: false });
+    for (const [id, s] of this.specs) Object.assign(this.get(id), { width: s.width, height: s.height ?? 0, hidden: !!s.hidden, floating: false });
     this.split = 0.5;
     this.apply();
     this.save();
@@ -393,7 +399,7 @@ export class Layout {
     this.saveTimer = setTimeout(() => {
       const panels: Saved["panels"] = {};
       for (const [id, st] of this.state) panels[id] = { ...st };
-      localStorage.setItem(KEY, JSON.stringify({ panels, split: this.split }));
+      localStorage.setItem(KEY, JSON.stringify({ panels, split: this.split, version: VERSION }));
     }, 150);
   }
 }
