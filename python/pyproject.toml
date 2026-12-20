@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "alkatib"
-version = "0.3.12"
+version = "0.3.13"
 description = "Katib (كاتب): an Arabic, right-to-left editor for AlBurhan and Lean 4 that runs in your browser, like Jupyter."
 readme = "README.md"
 license = "Apache-2.0"
@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.9"
 # AlBurhan, built for its Lean version; its package also installs the `katib`
 # command, which hands every word but `alburhan` to this package.
-dependencies = ["alburhan>=0.2.4"]
+dependencies = ["alburhan>=0.2.5"]
 keywords = ["lean", "lean4", "arabic", "alburhan", "editor", "theorem-prover", "rtl"]
 classifiers = [
   "Programming Language :: Python :: 3",
